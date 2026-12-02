@@ -7,6 +7,7 @@ Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
 - [Widoki interfejsu w Figma — desktop i mobile](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=18-42)
+- [Koncepcje Sahara light/dark w Stitch](https://stitch.google.com/projects/2785863128548274388) — [źródła i ustalenia stylistyki etapu 2](PROJECT.md#materiały-koncepcyjne-interfejsu--etap-2).
 - [Przykładowe repozytorium od prowadzącego](https://github.com/AdrianWii/wdpai-2027)
 - [Instrukcje dla agentów](AGENTS.md)
 - [Lista 36 kryteriów zaliczenia](docs/REQUIREMENTS.md)

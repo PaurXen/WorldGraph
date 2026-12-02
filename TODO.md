@@ -80,6 +80,8 @@ Zależność: etap 0.
 
 Zależność: etap 1.
 
+Materiały koncepcyjne Sahara light/dark, ich ograniczenia i ustalenia do realizacji: [PROJECT.md — etap 2](PROJECT.md#materiały-koncepcyjne-interfejsu--etap-2). Przygotowanie dokumentacji nie oznacza rozpoczęcia ani ukończenia poniższych zadań.
+
 - [ ] 2.1 Uporządkuj tokeny CSS: kolory, typografia, odstępy i zaokrąglenia; minimum 8 zmiennych.
 - [ ] 2.2 Przygotuj współdzielone przyciski, formularze, komunikaty i karty.
 - [ ] 2.3 Przygotuj nawigację desktopową i mobilną.

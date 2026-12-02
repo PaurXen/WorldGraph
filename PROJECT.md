@@ -39,6 +39,7 @@
 - [Extended MVP — etap 10](#extended-mvp--etap-10)
 - [Dalsze etapy projektu](#dalsze-etapy-projektu)
 - [Funkcje odłożone poza pierwszą wersję](#funkcje-odłożone-poza-pierwszą-wersję)
+- [Materiały koncepcyjne interfejsu — etap 2](#materiały-koncepcyjne-interfejsu--etap-2)
 - [Realizacja na WdPAI](#realizacja-na-wdpai)
 
 ## Problem
@@ -412,6 +413,43 @@ Pierwszy zakres analizy obejmie 2–3 jawne, testowalne reguły, doprecyzowane p
 - Współpraca w czasie rzeczywistym.
 - AI i automatyczne generowanie fikcji.
 - Tworzenie relacji przeciąganiem i zapis własnych układów grafu.
+
+## Materiały koncepcyjne interfejsu — etap 2
+
+Materiały przejrzane 2026-12-02 stanowią punkt odniesienia do przygotowania wspólnego interfejsu. Stylistyka Sahara została wybrana dla całej aplikacji w miejsce dotychczasowej zielonej stylistyki. Koncepcje biblioteki światów nie są kompletną specyfikacją wszystkich ekranów ani potwierdzeniem wykonania TODO 0.5 lub 2.x.
+
+Źródła: [projekt Stitch](https://stitch.google.com/projects/2785863128548274388) oraz [plik Figma — All Stitch Views](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=0-1).
+
+| Widok | Ekran w projekcie Stitch | Odpowiednik w Figma |
+|---|---|---|
+| Biblioteka — Sahara, jasny | `18e5c6c9a16e4ebe8dafd4b95208e333` | [ramka 18:2](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=18-2) |
+| Biblioteka — Sahara, ciemny | `6aff5edb20fe40e89e19d7d6a4fe831e` | [ramka 23:2](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=23-2) |
+| Biblioteka — starsza koncepcja mobilna | — | [ramka 7:2](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=7-2) |
+
+Para Sahara przedstawia ten sam układ desktopowy: górną nawigację, sekcję kontynuowania pracy, wyszukiwanie i filtrowanie biblioteki oraz dwukolumnową listę kart światów. Ramki Figma mają 1280 × 1474; nie ustala to breakpointów aplikacji. Starszy widok mobilny ma 390 × 1440 i zieloną stylistykę, więc nie rozstrzyga zachowania mobilnego odpowiednika Sahara.
+
+W eksporcie HTML Sahara występują poniższe kolory. To obserwacje z koncepcji, nie zatwierdzony zestaw tokenów ani wynik sprawdzenia kontrastu:
+
+| Rola w eksporcie | Jasny | Ciemny |
+|---|---|---|
+| Tło | `#faf5ee` | `#141210` |
+| Tekst główny | `#3a302a` | `#f5ede3` |
+| Tekst pomocniczy | `#605850` | `#bdae9e` |
+| Akcent | `#c2652a` | `#d47a3e` |
+| Obramowanie pomocnicze | `#d8d0c8` | `#362f27` |
+
+Nagłówki korzystają z EB Garamond, tekst interfejsu z Manrope, drobne statystyki z Courier Prime, a ikony z Material Symbols Outlined. HTML prototypu używa Tailwind CDN i klasy `dark`; nie stanowi to wyboru zależności dla aplikacji. Pozostaje plan własnego HTML/CSS/JavaScript oraz motywów przez `data-theme` z TODO 2.4. Dla sprawdzonej ramki Figma 18:2 nie zwrócono definicji zmiennych; tokeny wymagają opracowania w 2.1.
+
+Podglądy Figma zawierają artefakty importu: część ikon jest wyświetlana jako tekst, a część ilustracji widocznych w Stitch znika. Nie należy traktować tych różnic jako zamierzonego wyglądu. Nazwy światów, liczniki i oznaczenia ról są przykładami; obowiązują reguły produktu zapisane w tym dokumencie. Elementy takie jak skrót wyszukiwania czy „Główny projekt” nie stają się zatwierdzonymi funkcjami przez samą obecność w koncepcji.
+
+Ustalenia do realizacji w etapie 2:
+
+- **Stylistyka:** Sahara light/dark jest wspólnym kierunkiem wizualnym wszystkich stron, aby kolejne moduły korzystały ze spójnego interfejsu. Dotychczasowy zielony motyw nie jest docelowym wzorcem.
+- **Nagłówek i nawigacja:** zachowanie na komputerze i telefonie ma być inspirowane GitHubem, w tym zwijanie nawigacji na małych ekranach i obsługa menu konta; wygląd pozostaje Sahara. Zachowane są ustalone adresy, role i [przewijanie zakładek świata](#układ-inspirowany-githubem).
+- **Język:** wybór PL/EN należy do ustawień interfejsu strony i powinien być dostępny również bez konta. Nie wymaga osobnego kroku konfiguracji konta ani dostępu do chronionego `/account/settings`. Sposób zapamiętywania wyboru zostanie dobrany w 2.5; wymagane jest spójne działanie między podstronami.
+- **Zasoby i podgląd:** źródła fontów, ikon i ilustracji oraz miejsce prezentacji wspólnych elementów można dobrać podczas implementacji, zgodnie z istniejącym stosem i zakresem zadań.
+
+Przegląd materiałów nie rozpoczyna implementacji 2.x. Etap 2 przygotowuje wspólne elementy, a strony i operacje biznesowe powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
 
 ## Realizacja na WdPAI
 
