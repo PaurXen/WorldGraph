@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: demonstracyjna strona startowa w szablonach PHP ze wspólnym layoutem, kontrolowane odpowiedzi błędów aplikacji, własny router PHP, przekazywanie tras przez Nginx, autoloading Composer i testy w lokalnym środowisku Docker Compose.** Warstwy biznesowe i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: demonstracyjna strona startowa w szablonach PHP ze wspólnym layoutem, tokeny i lokalne fonty Sahara Dark, kontrolowane odpowiedzi błędów aplikacji, własny router PHP, przekazywanie tras przez Nginx, autoloading Composer i testy w lokalnym środowisku Docker Compose.** Warstwy biznesowe i schemat bazy aplikacji pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -20,6 +20,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Routing](#routing)
   - [Sprawdzenie routingu](#sprawdzenie-routingu)
 - [Kontrolery i widoki](#kontrolery-i-widoki)
+- [Tokeny CSS i typografia](#tokeny-css-i-typografia)
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
 - [Kontenery i dane](#kontenery-i-dane)
@@ -54,7 +55,7 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose exec php composer install --no-interaction
    ```
 
-Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8, ze stylami w `public/assets/css/style.css`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
+Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8, ze stylami w `public/assets/css/tokens.css` i `public/assets/css/style.css`, ładowanymi w tej kolejności. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
 
 Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Odnośniki we wspólnej nawigacji prowadzą do sekcji strony głównej (`/#idea` i `/#world-preview`), a logo do `/`.
 
@@ -147,6 +148,30 @@ docker compose exec -T php php tests/Unit/ControllerTest.php
 ```
 
 Sprawdzają przekazywanie danych i izolację zmiennych, składanie z layoutem, kodowanie metadanych, odrzucenie nieprawidłowych ścieżek, błędy i buforowanie oraz obsługę strony przez kontroler i trzy istniejące adresy. Tymczasowe szablony powstają w unikalnym podkatalogu `templates/` i są usuwane w `finally`. Test dowiązania jest jawnie pomijany, jeżeli platforma nie umożliwia jego utworzenia; wynik pokazuje liczbę pominiętych scenariuszy.
+
+## Tokeny CSS i typografia
+
+Wartości wyglądu są wydzielone do [tokens.css](public/assets/css/tokens.css), ładowanego przed [style.css](public/assets/css/style.css) przez wspólny layout. Oddzielny arkusz zastępuje definicje na początku pliku reguł, dzięki czemu kolory, typografię, odstępy i zaokrąglenia można zmieniać w jednym miejscu. Reguły strony i istniejącego grafu SVG korzystają z tych wartości przez `var(...)`.
+
+Arkusz zawiera 66 używanych tokenów: 17 kolorów, 31 wartości typografii, 15 odstępów i 3 zaokrąglenia. Grupy mają prefiksy `--color-*`, `--font-*` i `--text-*`, `--space-*` oraz `--radius-*`. Odstępy opierają się na skali 4 px zapisanej w `rem`; szerokości układu, breakpointy i geometria SVG pozostają w regułach strony.
+
+Aktualna paleta to **Sahara Dark**: ciepłe ciemne tło, jasny tekst i pomarańczowy akcent. Jasny wariant, przełączanie i zapamiętywanie motywu należą do TODO 2.4. Struktura strony, trasy i treść pozostają wspólne z dotychczasową stroną demonstracyjną; biblioteka światów i pozostałe ekrany powstaną w odpowiednich modułach.
+
+Fonty są udostępniane lokalnie z `public/assets/fonts/` przez `@font-face` z `font-display: swap`. Otwarcie strony nie wymaga połączenia z Google Fonts. Zestaw obejmuje podstawowy alfabet łaciński i rozszerzony z polskimi znakami:
+
+| Rodzina | Zastosowanie i pliki | Licencja |
+|---|---|---|
+| Manrope | Tekst interfejsu; `manrope-latin.woff2`, `manrope-latin-ext.woff2`, wagi 200–800 | [SIL OFL 1.1](public/assets/fonts/OFL-Manrope.txt) |
+| EB Garamond | Nagłówki; `eb-garamond-latin.woff2`, `eb-garamond-latin-ext.woff2` oraz odpowiedniki `eb-garamond-italic-*`, wagi 400–800 | [SIL OFL 1.1](public/assets/fonts/OFL-EB-Garamond.txt) |
+| Courier Prime | Drobne informacje pomocnicze; `courier-prime-latin.woff2`, `courier-prime-latin-ext.woff2`, waga 400 | [SIL OFL 1.1](public/assets/fonts/OFL-Courier-Prime.txt) |
+
+Źródłem plików jest [oficjalne API Google Fonts](https://fonts.googleapis.com/css2?family=Courier+Prime&family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Manrope:wght@200..800&display=swap) i wskazane przez nie zasoby `fonts.gstatic.com`, pobrane 2026-12-02: Manrope v23, EB Garamond v33 i Courier Prime v11. Oryginalne licencje zachowano przy fontach; systemowe fonty zastępcze są zdefiniowane w tokenach.
+
+Weryfikacja ręczna po uruchomieniu środowiska:
+
+1. Otwórz `/` i nieznany adres, np. `/nieistniejaca-strona`, przy szerokościach 320, 390 i 1440 px. Sprawdź nagłówki, polskie znaki, czytelność SVG i brak poziomego przewijania.
+2. W narzędziach przeglądarki sprawdź kolejność `tokens.css` → `style.css`, odpowiedzi 200 dla arkuszy i fontów oraz faktycznie używane rodziny fontów.
+3. Przejdź klawiszem Tab do „Przejdź do treści”, aktywuj Enterem i sprawdź dalszą nawigację. Wyniki wykonanych kontroli są zapisane w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
 
 ## Błędy i logi
 
@@ -298,5 +323,16 @@ Weryfikacja 1.6–1.7 dotyczyła jednej strony demonstracyjnej i jej migracji do
 - Wszystkie cztery polecenia zakończyły się kodem 0: `Router tests: 22 scenarios passed.`, `Controller tests: 40 scenarios passed; 0 skipped.`, `Routing HTTP tests: 34 scenarios passed.` oraz `Error handling HTTP tests: 12 scenarios passed.`
 - Testy wykonano w istniejącym środowisku Docker Compose z działającymi usługami; kontener bazy miał stan `healthy`. Nie uruchamiano ponownie usług, nie przebudowywano obrazów ani nie zmieniano konfiguracji. Tymczasowe szablony i prywatne pliki testów HTTP zostały posprzątane.
 - Zamknięcie 1.9 potwierdza routing szkieletu aplikacji. Nie stanowi dowodu działania przyszłych adresów światów, identyfikatorów rekordów bazy ani chronionych przepływów; po implementacji tych modułów potrzebne będą odpowiednie testy danych i dostępu.
+
+2 grudnia 2026 zweryfikowano zadanie 2.1 — osobny arkusz tokenów i zastosowanie Sahara Dark do istniejących widoków:
+
+- Uruchomiono istniejące środowisko przez `docker compose up -d --wait`, bez przebudowy obrazów, zmiany `.env` ani usuwania danych lub wolumenów.
+- Kontrola składni `templates/layouts/main.php` i `templates/home.php` przeszła. Istniejące testy zakończyły się kodem 0: `Controller tests: 40 scenarios passed; 0 skipped.` oraz `Routing HTTP tests: 34 scenarios passed.` Testy HTTP potwierdzono ponownie po ukończeniu CSS; skrypty testów pozostały bez zmian.
+- Oba arkusze i osiem plików WOFF2 zwróciły HTTP 200, odpowiednio `text/css` i `font/woff2`, z bajtami zgodnymi z plikami w repozytorium. Wszystkie 66 tokenów jest używanych i nie ma odwołań do niezdefiniowanych zmiennych.
+- W odizolowanej, bezokienkowej instancji Edge przez CDP sprawdzono `/`, stronę 404 i żądanie z błędnym query zwracające 400 przy szerokościach 320, 390, 768 i 1440 px. Nie stwierdzono poziomego przewijania. Potwierdzono kolejność arkuszy, wartości palety i załadowanie lokalnych fontów, w tym polskich znaków i kursywy nagłówka. Obejrzano zrzuty mobilne i desktopowe.
+- Tab pokazywał widoczny odnośnik „Przejdź do treści”, Enter przechodził do `#main`, a kolejny Tab do odnośnika treści lub powrotu. Kontrola obejmowała wszystkie 12 kombinacji adresu i szerokości.
+- Obliczone kontrasty podstawowych par wyniosły: tekst/tło 16,11:1, tekst pomocniczy/tło 8,64:1 i ciemny tekst przycisku/akcent 5,92:1. To kontrola zmienionych kolorów, nie pełny audyt WCAG ani ukończenie 2.7.
+
+Weryfikacja 2.1 dotyczy istniejącej strony demonstracyjnej i wspólnego widoku błędów. Jasny motyw oraz przełączanie i zapamiętywanie jego wyboru pozostają do realizacji w 2.4; kryterium dark/light nie zostało oznaczone jako wykonane.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres).

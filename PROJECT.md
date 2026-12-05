@@ -428,7 +428,7 @@ Materiały przejrzane 2026-12-02 stanowią punkt odniesienia do przygotowania ws
 
 Para Sahara przedstawia ten sam układ desktopowy: górną nawigację, sekcję kontynuowania pracy, wyszukiwanie i filtrowanie biblioteki oraz dwukolumnową listę kart światów. Ramki Figma mają 1280 × 1474; nie ustala to breakpointów aplikacji. Starszy widok mobilny ma 390 × 1440 i zieloną stylistykę, więc nie rozstrzyga zachowania mobilnego odpowiednika Sahara.
 
-W eksporcie HTML Sahara występują poniższe kolory. To obserwacje z koncepcji, nie zatwierdzony zestaw tokenów ani wynik sprawdzenia kontrastu:
+W eksporcie HTML Sahara występują poniższe kolory. Ciemna paleta stanowi podstawę tokenów wdrożonych w 2.1; jasna jest odniesieniem do przyszłego 2.4. Pełny zestaw bieżących tokenów znajduje się w `public/assets/css/tokens.css`, a wyniki kontroli kontrastu w README.
 
 | Rola w eksporcie | Jasny | Ciemny |
 |---|---|---|
@@ -438,7 +438,7 @@ W eksporcie HTML Sahara występują poniższe kolory. To obserwacje z koncepcji,
 | Akcent | `#c2652a` | `#d47a3e` |
 | Obramowanie pomocnicze | `#d8d0c8` | `#362f27` |
 
-Nagłówki korzystają z EB Garamond, tekst interfejsu z Manrope, drobne statystyki z Courier Prime, a ikony z Material Symbols Outlined. HTML prototypu używa Tailwind CDN i klasy `dark`; nie stanowi to wyboru zależności dla aplikacji. Pozostaje plan własnego HTML/CSS/JavaScript oraz motywów przez `data-theme` z TODO 2.4. Dla sprawdzonej ramki Figma 18:2 nie zwrócono definicji zmiennych; tokeny wymagają opracowania w 2.1.
+W koncepcji nagłówki korzystają z EB Garamond, tekst interfejsu z Manrope, drobne statystyki z Courier Prime, a ikony z Material Symbols Outlined. Trzy rodziny fontów zastosowano lokalnie w 2.1; obecne ikony SVG pozostają zachowane. HTML prototypu używa Tailwind CDN i klasy `dark`; nie stanowi to wyboru zależności dla aplikacji. Pozostaje własny HTML/CSS/JavaScript oraz plan motywów przez `data-theme` z TODO 2.4. Dla sprawdzonej ramki Figma 18:2 nie zwrócono definicji zmiennych; tokeny opracowano we własnym CSS.
 
 Podglądy Figma zawierają artefakty importu: część ikon jest wyświetlana jako tekst, a część ilustracji widocznych w Stitch znika. Nie należy traktować tych różnic jako zamierzonego wyglądu. Nazwy światów, liczniki i oznaczenia ról są przykładami; obowiązują reguły produktu zapisane w tym dokumencie. Elementy takie jak skrót wyszukiwania czy „Główny projekt” nie stają się zatwierdzonymi funkcjami przez samą obecność w koncepcji.
 
@@ -449,7 +449,9 @@ Ustalenia do realizacji w etapie 2:
 - **Język:** wybór PL/EN należy do ustawień interfejsu strony i powinien być dostępny również bez konta. Nie wymaga osobnego kroku konfiguracji konta ani dostępu do chronionego `/account/settings`. Sposób zapamiętywania wyboru zostanie dobrany w 2.5; wymagane jest spójne działanie między podstronami.
 - **Zasoby i podgląd:** źródła fontów, ikon i ilustracji oraz miejsce prezentacji wspólnych elementów można dobrać podczas implementacji, zgodnie z istniejącym stosem i zakresem zadań.
 
-Przegląd materiałów nie rozpoczyna implementacji 2.x. Etap 2 przygotowuje wspólne elementy, a strony i operacje biznesowe powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
+W 2.1 wartości wyglądu wydzielono do osobnego `public/assets/css/tokens.css`, ładowanego przed regułami strony. Istniejące widoki otrzymują paletę Sahara Dark i lokalne fonty, zachowując obecną strukturę. Jasny wariant i mechanizm wyboru motywu pozostają w 2.4. Podział arkuszy, źródła fontów i sposób sprawdzenia opisuje [README — Tokeny CSS i typografia](README.md#tokeny-css-i-typografia).
+
+Etap 2 przygotowuje wspólne elementy, a strony i operacje biznesowe powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
 
 ## Realizacja na WdPAI
 

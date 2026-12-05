@@ -51,6 +51,8 @@ Przegląd dokumentacyjny: **2026-11-13**.
 
 Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. Datowane wyniki 1.3–1.5 dotyczą stanu sprzed migracji do layoutu; wyniki kolejnych weryfikacji opisuje [README](../README.md#weryfikacja-konfiguracji).
 
+Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów i widoków z 2026-12-02. Statusy kryteriów design i dark/light pozostają odpowiednio „Częściowo” i „TODO”.
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -85,9 +87,9 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 | 13 | [PHP](#13-php) | Częściowo | Istnieją [punkt wejścia PHP](../public/index.php), [router](../src/Core/Http/Router.php), [kontroler](../src/Controller/HomeController.php), [renderowanie widoków](../src/Controller/BaseController.php) i testy CLI; operacje biznesowe pozostają do implementacji. |
 | 14 | [JavaScript](#14-javascript) | TODO | Brak skryptów aplikacji; kryterium 14 oznacza JavaScript. |
 | 15 | [Fetch API (AJAX)](#15-fetch-api-ajax) | TODO | Brak działającego Fetch i endpointów aplikacji. |
-| 16 | [Design](#16-design) | Częściowo | [Szablon strony](../templates/home.php) i [CSS](../public/assets/css/style.css); status prototypu w TODO 0.5 to `[?]`. |
+| 16 | [Design](#16-design) | Częściowo | [Szablon strony](../templates/home.php), [tokeny Sahara Dark](../public/assets/css/tokens.css) i [CSS](../public/assets/css/style.css); status prototypu w TODO 0.5 to `[?]`. |
 | 17 | [Responsywność](#17-responsywność) | Częściowo | [Media queries](../public/assets/css/style.css) i sprawdzenia strony startowej oraz stron błędów przy 320–1440 px; [wyniki](../README.md#weryfikacja-konfiguracji). |
-| 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | TODO | [CSS](../public/assets/css/style.css) definiuje jeden ciemny wariant. |
+| 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | TODO | [Tokeny CSS](../public/assets/css/tokens.css) definiują jeden ciemny wariant Sahara; brak przełączania. |
 | 19 | [Zgodność z WCAG](#19-zgodność-z-wcag) | Do doprecyzowania | Są elementy dostępności; brak określonej wersji i poziomu oceny. |
 | 20 | [Logowanie](#20-logowanie) | TODO | Brak formularza i backendu logowania. |
 | 21 | [Sesja użytkownika](#21-sesja-użytkownika) | TODO | Brak mechanizmu sesji aplikacji. |
@@ -218,7 +220,7 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 
 - **Warunek akceptacji:** Zatwierdzony prototyp obejmuje minimum pięć istotnych ekranów w wariancie mobilnym i desktopowym, a wdrożony interfejs stosuje spójne elementy i stany zgodnie z PROJECT i TODO.
 - **Weryfikacja:** Ocenić prototyp z użytkownikiem i porównać z działającymi widokami, w tym stanami pustymi, błędami oraz uprawnieniami.
-- **Dowód:** Istnieje [szablon demonstracyjny](../templates/home.php), [wspólny layout](../templates/layouts/main.php) i [arkusz CSS](../public/assets/css/style.css). Migracja zachowuje dotychczasowy wygląd. TODO 0.5 ma status `[?]`, więc nie uznajemy kompletnego prototypu za zatwierdzony. Docelowo: odnośnik do zaakceptowanych widoków i porównanie z implementacją; PDF nie jest obecnie wymagany przez 0.5.
+- **Dowód:** Istnieje [szablon demonstracyjny](../templates/home.php), [wspólny layout](../templates/layouts/main.php), [tokeny Sahara Dark](../public/assets/css/tokens.css) i [arkusz CSS](../public/assets/css/style.css). W 2.1 zastosowano paletę, typografię, odstępy i zaokrąglenia do istniejących widoków; [opis i wyniki](../README.md#tokeny-css-i-typografia). TODO 0.5 ma status `[?]`, więc nie uznajemy kompletnego prototypu za zatwierdzony. Docelowo: odnośnik do zaakceptowanych widoków i porównanie z implementacją; PDF nie jest obecnie wymagany przez 0.5.
 - **TODO:** 0.5, 2.1–2.3, 2.6, 12.3, 12.8.
 
 ### 17. Responsywność
@@ -232,7 +234,7 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 
 - **Warunek akceptacji:** Działają oba motywy, przełączanie przez data-theme, zapamiętanie wyboru i uwzględnienie preferencji systemowej; wybrany motyw jest ustawiany przed renderowaniem.
 - **Weryfikacja:** Sprawdzić oba motywy, odświeżenie, przejścia między stronami, pierwszy odczyt preferencji systemowej i czytelność stanów interfejsu.
-- **Dowód:** Istnieje tylko ciemna paleta w [CSS](../public/assets/css/style.css). Brak przełącznika i mechanizmu zapamiętywania. Docelowo: kod motywów/JS i wyniki scenariuszy.
+- **Dowód:** Istnieje tylko ciemna paleta Sahara w [tokenach CSS](../public/assets/css/tokens.css), używana przez [reguły strony](../public/assets/css/style.css). Brak przełącznika i mechanizmu zapamiętywania. Docelowo: kod motywów/JS i wyniki scenariuszy.
 - **TODO:** 2.4, 2.7, 12.4.
 
 ### 19. Zgodność z WCAG

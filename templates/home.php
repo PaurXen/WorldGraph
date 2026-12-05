@@ -23,7 +23,7 @@ declare(strict_types=1);
                     <desc id="graph-description">Przykładowa postać Elara należy do Srebrnego Zakonu, odkrywa Wieżę Świtu, zna Liorę, posiada Kompas Północy i uczestniczy w Nocy dwóch księżyców. Wszystkie elementy należą do świata Asteria.</desc>
                     <defs>
                         <pattern id="graph-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-                            <circle cx="1" cy="1" r="0.7" fill="#324136"/>
+                            <circle class="graph-dot" cx="1" cy="1" r="0.7"/>
                         </pattern>
                     </defs>
                     <rect width="600" height="490" fill="url(#graph-dots)"/>

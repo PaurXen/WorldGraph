@@ -82,7 +82,7 @@ Zależność: etap 1.
 
 Materiały koncepcyjne Sahara light/dark, ich ograniczenia i ustalenia do realizacji: [PROJECT.md — etap 2](PROJECT.md#materiały-koncepcyjne-interfejsu--etap-2). Przygotowanie dokumentacji nie oznacza rozpoczęcia ani ukończenia poniższych zadań.
 
-- [ ] 2.1 Uporządkuj tokeny CSS: kolory, typografia, odstępy i zaokrąglenia; minimum 8 zmiennych.
+- [x] 2.1 Uporządkuj tokeny CSS: kolory, typografia, odstępy i zaokrąglenia; minimum 8 zmiennych. Wydzielono 66 używanych tokenów do osobnego `public/assets/css/tokens.css`, ładowanego przed regułami strony; zastosowano Sahara Dark i lokalne fonty w istniejących widokach. Podział i źródła: [README — Tokeny CSS i typografia](README.md#tokeny-css-i-typografia); testy PHP/HTTP, zasoby oraz kontrola widoków przy 320–1440 px: [wyniki z 2026-12-02](README.md#weryfikacja-konfiguracji). Jasny motyw i przełączanie pozostają w 2.4.
 - [ ] 2.2 Przygotuj współdzielone przyciski, formularze, komunikaty i karty.
 - [ ] 2.3 Przygotuj nawigację desktopową i mobilną.
 - [ ] 2.4 Dodaj motywy light/dark przez data-theme na html, localStorage i prefers-color-scheme; ustawiaj motyw przed renderowaniem.

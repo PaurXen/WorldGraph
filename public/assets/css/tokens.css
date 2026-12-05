@@ -1,0 +1,73 @@
+:root {
+    /* Sahara Dark */
+    --color-background: #141210;
+    --color-surface: #1d1915;
+    --color-surface-raised: #24201b;
+    --color-text: #f5ede3;
+    --color-text-muted: #bdae9e;
+    --color-accent: #d47a3e;
+    --color-accent-hover: #e58b4f;
+    --color-on-accent: #141210;
+    --color-border: #362f27;
+    --color-border-strong: #5a4f44;
+    --color-secondary: #9e9082;
+    --color-event: #c6b5dc;
+    --color-event-surface: #2c2534;
+    --color-location: #adc9be;
+    --color-location-surface: #1e2b26;
+    --color-artifact: #ddbf88;
+    --color-artifact-surface: #30291e;
+
+    --font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --font-heading: "EB Garamond", Georgia, "Times New Roman", serif;
+    --font-mono: "Courier Prime", "Courier New", monospace;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-strong: 650;
+    --font-line-relaxed: 1.85;
+    --font-line-body: 1.7;
+
+    --text-tiny: 0.5rem;
+    --text-micro: 0.5625rem;
+    --text-caption: 0.625rem;
+    --text-note: 0.6875rem;
+    --text-xs: 0.75rem;
+    --text-sm: 0.8125rem;
+    --text-body: 0.875rem;
+    --text-subtitle: 0.9375rem;
+    --text-footer: 1.0625rem;
+    --text-node: 1.125rem;
+    --text-lg: 1.25rem;
+    --text-brand-mobile: 1.3125rem;
+    --text-xl: 1.5rem;
+    --text-central: 1.6875rem;
+    --text-icon: 1.75rem;
+    --text-section-small: 1.875rem;
+    --text-section-mobile: 2.125rem;
+    --text-hero: clamp(3.75rem, 6.3vw, 5.625rem);
+    --text-hero-tablet: clamp(3.375rem, 6.6vw, 4.375rem);
+    --text-hero-mobile: clamp(3.3125rem, 10.5vw, 4.875rem);
+    --text-section: clamp(1.875rem, 3vw, 2.5rem);
+    --text-error: clamp(2.5rem, 6vw, 4.5rem);
+
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-7: 1.75rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    --space-14: 3.5rem;
+    --space-16: 4rem;
+    --space-18: 4.5rem;
+    --space-20: 5rem;
+    --space-22: 5.5rem;
+
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+    --radius-round: 50%;
+}
