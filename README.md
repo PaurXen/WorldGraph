@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: demonstracyjna strona startowa w szablonach PHP ze wspólnym layoutem, tokeny i lokalne fonty Sahara Dark, kontrolowane odpowiedzi błędów aplikacji, własny router PHP, przekazywanie tras przez Nginx, autoloading Composer i testy w lokalnym środowisku Docker Compose.** Warstwy biznesowe i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: demonstracyjna strona startowa w szablonach PHP ze wspólnym layoutem, współdzielone komponenty PHP, tokeny i lokalne fonty Sahara Dark, kontrolowane odpowiedzi błędów aplikacji, własny router PHP, przekazywanie tras przez Nginx, autoloading Composer i testy w lokalnym środowisku Docker Compose.** Warstwy biznesowe i schemat bazy aplikacji pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -21,6 +21,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
   - [Sprawdzenie routingu](#sprawdzenie-routingu)
 - [Kontrolery i widoki](#kontrolery-i-widoki)
 - [Tokeny CSS i typografia](#tokeny-css-i-typografia)
+- [Komponenty interfejsu](#komponenty-interfejsu)
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
 - [Kontenery i dane](#kontenery-i-dane)
@@ -55,7 +56,7 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose exec php composer install --no-interaction
    ```
 
-Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8, ze stylami w `public/assets/css/tokens.css` i `public/assets/css/style.css`, ładowanymi w tej kolejności. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
+Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8; layout ładuje kolejno `public/assets/css/tokens.css`, `public/assets/css/components.css` i `public/assets/css/style.css`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
 
 Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Odnośniki we wspólnej nawigacji prowadzą do sekcji strony głównej (`/#idea` i `/#world-preview`), a logo do `/`.
 
@@ -119,11 +120,11 @@ Przegląd obejmuje także regresję renderowania w [ControllerTest.php](tests/Un
 
 Renderowanie w bazowym kontrolerze, dodane w zadaniach 1.5–1.7, używa `BaseController` ze wspólną chronioną metodą `render(string $view, array $data = [], ?string $layout = null): void` i `HomeController` z akcją `index(array $parameters, array $query): void`. Definicje tras wskazują metodę istniejącego obiektu kontrolera. Router i punkt wejścia zachowują dotychczasowy kontrakt; nie wybierają klasy ani pliku z danych żądania.
 
-Wspólne renderowanie pozostaje w bazowym kontrolerze, dzięki czemu kontrolery korzystają z jednego mechanizmu wyboru i buforowania szablonów. Nie wydzielano osobnej klasy renderera ani nie dodawano silnika szablonów; widoki i layout są plikami PHP. Zachowanie mechanizmu sprawdzają testy kontrolerów opisane niżej.
+Wspólne renderowanie stron pozostaje w bazowym kontrolerze, dzięki czemu kontrolery korzystają z jednego mechanizmu wyboru i buforowania szablonów. Dla małych fragmentów interfejsu działa osobny `ComponentRenderer`; nie zastępuje renderowania stron i nie dodaje zewnętrznego silnika szablonów. Widoki i layout są plikami PHP. Zachowanie mechanizmu sprawdzają testy kontrolerów opisane niżej.
 
 Renderowanie przyjmuje logiczną nazwę widoku, np. `home` lub `worlds/details`, oraz opcjonalnie layoutu, np. `layouts/main`. Odpowiadające pliki `.php` są wybierane wyłącznie z `templates/`, poza katalogiem publicznym. Nazwy mogą zawierać litery ASCII, cyfry, `_`, `-` oraz `/` rozdzielający segmenty. Nieprawidłowe nazwy są odrzucane; sprawdzana jest też rzeczywista ścieżka pliku, w tym dowiązania symboliczne, jego typ i dostępność do odczytu. Obie ścieżki są sprawdzane przed wykonaniem widoku.
 
-Widok otrzymuje dane jako tablicę `$data` w statycznej funkcji, bez `extract()` i bez dostępu do obiektu kontrolera przez `$this`. Layout otrzymuje `$data` oraz osobną zmienną `$content` z wyrenderowaną treścią widoku; klucz `content` w danych nie zastępuje tej zmiennej. Wartości nie są automatycznie kodowane; szablon koduje niezaufany tekst w miejscu wstawiania do HTML. Wspólny layout koduje tytuł i opis przez `htmlspecialchars()` z UTF-8. `$content` jest HTML-em wygenerowanym przez zaufany widok i trafia do dokumentu jako treść, bez ponownego kodowania.
+Widok otrzymuje dane jako tablicę `$data` w statycznej funkcji, bez `extract()` i bez dostępu do obiektu kontrolera przez `$this`. Widok i layout mają ponadto jawną zmienną `$components` z rendererem fragmentów; klucz `components` w `$data` nie zastępuje tej zmiennej. Layout otrzymuje `$data` oraz osobną zmienną `$content` z wyrenderowaną treścią widoku; klucz `content` w danych nie zastępuje tej zmiennej. Wartości nie są automatycznie kodowane; szablon koduje niezaufany tekst w miejscu wstawiania do HTML. Wspólny layout koduje tytuł i opis przez `htmlspecialchars()` z UTF-8. `$content` jest HTML-em wygenerowanym przez zaufany widok i trafia do dokumentu jako treść, bez ponownego kodowania.
 
 Widoki PHP są zaufanym kodem projektu i mają zachowywać bufor renderera. Renderer osobno buforuje widok i layout, a wynik emituje dopiero po ich poprawnym wykonaniu. Przy wyjątku lub niezrównoważonych buforach sprząta bufory otwarte podczas tej operacji. Przekazanie `null` jako layoutu zachowuje dotychczasowe renderowanie samego widoku.
 
@@ -151,9 +152,9 @@ Sprawdzają przekazywanie danych i izolację zmiennych, składanie z layoutem, k
 
 ## Tokeny CSS i typografia
 
-Wartości wyglądu są wydzielone do [tokens.css](public/assets/css/tokens.css), ładowanego przed [style.css](public/assets/css/style.css) przez wspólny layout. Oddzielny arkusz zastępuje definicje na początku pliku reguł, dzięki czemu kolory, typografię, odstępy i zaokrąglenia można zmieniać w jednym miejscu. Reguły strony i istniejącego grafu SVG korzystają z tych wartości przez `var(...)`.
+Wartości wyglądu są wydzielone do [tokens.css](public/assets/css/tokens.css), ładowanego przed [components.css](public/assets/css/components.css) i [style.css](public/assets/css/style.css) przez wspólny layout. Oddzielny arkusz zastępuje definicje na początku pliku reguł, dzięki czemu kolory, typografię, odstępy i zaokrąglenia można zmieniać w jednym miejscu. Reguły komponentów, strony i istniejącego grafu SVG korzystają z tych wartości przez `var(...)`.
 
-Arkusz zawiera 66 używanych tokenów: 17 kolorów, 31 wartości typografii, 15 odstępów i 3 zaokrąglenia. Grupy mają prefiksy `--color-*`, `--font-*` i `--text-*`, `--space-*` oraz `--radius-*`. Odstępy opierają się na skali 4 px zapisanej w `rem`; szerokości układu, breakpointy i geometria SVG pozostają w regułach strony.
+Arkusz zawiera 76 używanych tokenów: 27 kolorów, 31 wartości typografii, 15 odstępów i 3 zaokrąglenia. W 2.2 dodano dziesięć kolorów przycisku usuwania i komunikatów. Grupy mają prefiksy `--color-*`, `--font-*` i `--text-*`, `--space-*` oraz `--radius-*`. Odstępy opierają się na skali 4 px zapisanej w `rem`; szerokości układu, breakpointy i geometria SVG pozostają w regułach strony.
 
 Aktualna paleta to **Sahara Dark**: ciepłe ciemne tło, jasny tekst i pomarańczowy akcent. Jasny wariant, przełączanie i zapamiętywanie motywu należą do TODO 2.4. Struktura strony, trasy i treść pozostają wspólne z dotychczasową stroną demonstracyjną; biblioteka światów i pozostałe ekrany powstaną w odpowiednich modułach.
 
@@ -170,8 +171,57 @@ Fonty są udostępniane lokalnie z `public/assets/fonts/` przez `@font-face` z `
 Weryfikacja ręczna po uruchomieniu środowiska:
 
 1. Otwórz `/` i nieznany adres, np. `/nieistniejaca-strona`, przy szerokościach 320, 390 i 1440 px. Sprawdź nagłówki, polskie znaki, czytelność SVG i brak poziomego przewijania.
-2. W narzędziach przeglądarki sprawdź kolejność `tokens.css` → `style.css`, odpowiedzi 200 dla arkuszy i fontów oraz faktycznie używane rodziny fontów.
+2. W narzędziach przeglądarki sprawdź kolejność `tokens.css` → `components.css` → `style.css`, odpowiedzi 200 dla arkuszy i fontów oraz faktycznie używane rodziny fontów.
 3. Przejdź klawiszem Tab do „Przejdź do treści”, aktywuj Enterem i sprawdź dalszą nawigację. Wyniki wykonanych kontroli są zapisane w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+
+## Komponenty interfejsu
+
+[ComponentRenderer](src/Core/View/ComponentRenderer.php) udostępnia `render(string $name, array $props = []): string`. Widoki wywołują go przez `$components`; otrzymany HTML wstawiają do szablonu. Wybrano wspólne fragmenty PHP wraz z [components.css](public/assets/css/components.css), aby współdzielić zarówno strukturę HTML, jak i wygląd. Same wzorce HTML z CSS wymagałyby powtarzania znaczników w kolejnych modułach. Nie powstaje uniwersalny generator formularzy ani nowy renderer stron.
+
+| Nazwa i szablon | Parametry |
+|---|---|
+| [button](templates/components/button.php) | Wymagany `label`. Opcjonalne `href` (domyślnie `null`, czyli przycisk), `variant`: `primary`/`secondary`/`danger`, `type`: `button`/`submit`/`reset` (domyślnie `button`), `disabled` i tekstowy `icon`. |
+| [form-field](templates/components/form-field.php) | Wymagane `id`, `name`, `label`. `type`: `text`/`email`/`password`/`search`/`textarea`/`select`/`checkbox`, domyślnie `text`. Opcjonalne `value`, `help`, `error`, `required`, `disabled`, `placeholder`, `autocomplete` oraz parametry właściwe dla rodzaju pola opisane niżej. |
+| [alert](templates/components/alert.php) | Wymagany `message`; opcjonalne `title` i `variant`: `info`/`success`/`warning`/`error`, domyślnie `info`. Komunikaty `warning` i `error` mają `role="alert"`, pozostałe `role="status"`. |
+| [card](templates/components/card.php) | Wymagany `title`. Opcjonalne `text`, `meta`, `number`, `symbol`, `variant`: `default`/`feature`, `headingLevel`: liczba 2–6 (domyślnie 3) oraz `actions`: lista parametrów komponentu `button`. |
+
+Przykład użycia w widoku PHP; są to fragmenty prezentacji bez obsługi zapisu formularza:
+
+```php
+<?= $components->render('form-field', [
+    'id' => 'world-title', 'name' => 'title', 'label' => 'Nazwa świata',
+    'help' => 'Wpisz nazwę projektu.', 'required' => true,
+]) ?>
+<?= $components->render('button', ['label' => 'Zapisz', 'type' => 'submit']) ?>
+<?= $components->render('alert', ['title' => 'Informacja', 'message' => 'Przykładowy komunikat.']) ?>
+<?= $components->render('card', [
+    'title' => 'Przykładowa karta', 'text' => 'Opis elementu interfejsu.',
+    'actions' => [['label' => 'Strona główna', 'href' => '/']],
+]) ?>
+```
+
+Nazwę komponentu wybiera kod widoku z czterech dozwolonych wartości. Parametry mają jawne typy: tekst jest ciągiem znaków, flagi `bool`, a listy tablicami bez kluczy nazwanych. Nieznane nazwy, parametry, typy i warianty powodują `InvalidArgumentException`. Niedostępny szablon powoduje `RuntimeException`. Walidacja parametrów odbywa się przed generowaniem fragmentu; renderer nie wypisuje częściowego wyniku i przy błędzie sprząta swój bufor.
+
+Każdy komponent wykonuje się w odizolowanym zakresie z tablicą `$props`, bez `extract()`. Tekst i atrybuty są kodowane przez `htmlspecialchars()` z `ENT_QUOTES | ENT_SUBSTITUTE` i UTF-8. API nie przyjmuje surowych slotów HTML; akcje karty są renderowane jako zagnieżdżone, zwalidowane przyciski. Komponenty nie wykonują SQL, operacji HTTP ani autoryzacji; prawa i zapis danych pozostają odpowiedzialnością backendu odpowiedniego modułu.
+
+Odnośnik przycisku może wskazywać wyłącznie ścieżkę zaczynającą się od `/` albo fragment `#`. Adresy `//`, znaki sterujące, spacje i ukośniki wsteczne są odrzucane, podobnie jak zewnętrzne adresy i schematy takie jak `javascript:`. Link nie może mieć `type="submit"` ani `type="reset"`. Nieaktywny link nie ma `href`, zachowuje `role="link"`, `aria-disabled="true"` i `tabindex="-1"`; nieaktywny przycisk korzysta z natywnego `disabled`.
+
+Pola formularzy wymagają unikalnego na stronie `id`, zaczynającego się literą ASCII i zawierającego dalej wyłącznie litery ASCII, cyfry, `_` lub `-`. `name` określa nazwę przyszłego parametru formularza. Etykieta wskazuje pole przez `for`; niepuste opisy `help` i `error` otrzymują identyfikatory `{id}-help` i `{id}-error` oraz odwołania `aria-describedby`. Błąd dodaje `aria-invalid="true"`.
+
+- Tylko `textarea` przyjmuje `rows`, liczbę całkowitą 1–20, domyślnie 4; tekst jest kodowany wewnątrz elementu.
+- Tylko `select` przyjmuje `options`: listę `['value' => 'wartość', 'label' => 'Etykieta']`. Wartości i etykiety są tekstem; wybór porównuje `value` jako ciąg znaków, również `'0'`.
+- Tylko `checkbox` przyjmuje `checked`; domyślna wartość wysyłana to `'1'`, a zaznaczenie wymaga jawnego `true`.
+- Pole `password` nie odtwarza wartości. Przekazanie niepustego `value` jest odrzucane.
+
+Strona główna używa wspólnego przycisku i trzech kart `feature`; strony błędów używają tego samego przycisku powrotu. Karta jest elementem wizualnym, bez modelu danych kart świata. Układy stron pozostają w ich szablonach, a arkusze są ładowane w kolejności `tokens.css` → `components.css` → `style.css`.
+
+Testy kontraktów, kodowania i integracji uruchamia się bez nowego frameworka:
+
+```sh
+docker compose exec -T php php tests/Unit/ComponentTest.php
+```
+
+Regresję renderowania i obsługi awarii zapewniają istniejące testy opisane w [Kontrolerach i widokach](#kontrolery-i-widoki), [Routingu](#routing) i [Błędach i logach](#błędy-i-logi). Wyniki kontroli mobilnej, desktopowej i klawiatury opisuje [weryfikacja konfiguracji](#weryfikacja-konfiguracji). Roboczy podgląd pól i komunikatów służy wyłącznie weryfikacji i jest usuwany po kontroli; nie dodano stałej strony podglądu, tras kont ani formularzy biznesowych.
 
 ## Błędy i logi
 
@@ -334,5 +384,15 @@ Weryfikacja 1.6–1.7 dotyczyła jednej strony demonstracyjnej i jej migracji do
 - Obliczone kontrasty podstawowych par wyniosły: tekst/tło 16,11:1, tekst pomocniczy/tło 8,64:1 i ciemny tekst przycisku/akcent 5,92:1. To kontrola zmienionych kolorów, nie pełny audyt WCAG ani ukończenie 2.7.
 
 Weryfikacja 2.1 dotyczy istniejącej strony demonstracyjnej i wspólnego widoku błędów. Jasny motyw oraz przełączanie i zapamiętywanie jego wyboru pozostają do realizacji w 2.4; kryterium dark/light nie zostało oznaczone jako wykonane.
+
+5 grudnia 2026 zweryfikowano zadanie 2.2 — wspólne komponenty PHP i CSS:
+
+- Kontrola składni dziewięciu plików aplikacji obejmujących renderer, szablony i integrację oraz nowego `ComponentTest.php` przeszła. Testy zakończyły się kodem 0: `Component tests: 33 scenarios passed.`, `Controller tests: 40 scenarios passed; 0 skipped.` i `Routing HTTP tests: 34 scenarios passed.` Sprawdzono kontrakty parametrów, kodowanie tekstu i atrybutów, bezpieczne linki, semantykę pól, zagnieżdżone akcje i zachowanie buforów.
+- Fixture `ErrorHandlingTest.php` uzupełniono o nowe zależności renderowania, zachowując istniejące asercje. Pierwszy przebieg zaliczył 11 z 12 scenariuszy: przypadek rzucającego wyjątek widoku błędu otrzymał 404 zamiast 500; dwa kolejne przebiegi przeszły w całości. Osobny prywatny probe potwierdził aktywny OPcache w SAPI `cli-server` mimo `opcache.enable_cli=0`, z `revalidate_freq=2`. Taka konfiguracja mogła utrzymywać poprzednią treść podmienianych szablonów. Ponieważ test zmienia źródła podczas działania, dodano `-d opcache.enable=0` wyłącznie do jego prywatnego serwera. Probe potwierdził wyłączenie cache, a poprawiony test ponownie zaliczył wszystkie 12 scenariuszy. Nie zmieniano konfiguracji aplikacji ani kontenerów i nie dodano ponowień lub opóźnień.
+- W Edge przez CDP sprawdzono 16 kombinacji: stronę główną, błędy 400 i 404 oraz roboczy podgląd komponentów przy szerokościach 320, 390, 768 i 1440 px. Nie stwierdzono poziomego przewijania. Potwierdzono odpowiedzi HTTP 200 dla trzech arkuszy oraz fontów, powiązania etykiet i opisów z polami, unikalność identyfikatorów oraz zawijanie długich treści. Ładunek HTML był wyświetlany jako tekst i nie wykonywał się. Obejrzano zrzuty podglądu przy 390 i 1440 px oraz strony głównej przy 390 px.
+- Tab pokazywał odnośnik „Przejdź do treści”, Enter przechodził do `#main`, a kolejny Tab do odnośnika treści lub powrotu. Pola zachowały natywne typy; klawisz ArrowUp zmieniał wybór `select`, a spacja przełączała checkbox.
+- Obliczony kontrast tekstu przycisku usuwania wyniósł 5,69:1, a tytułów komunikatów na ich tłach 7,75–9,14:1. Kontrole dotyczą nowych elementów; nie są pełnym audytem WCAG ani ukończeniem 2.7.
+
+Zakończenie 2.2 przygotowuje wspólne elementy prezentacji. Nawigacja, przełączanie motywów, tłumaczenia, przepływy komunikatów i pełna weryfikacja dostępności pozostają w 2.3–2.7, a formularze zapisujące dane w odpowiednich modułach.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres).

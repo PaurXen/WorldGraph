@@ -13,6 +13,7 @@ declare(strict_types=1);
     <title><?= htmlspecialchars($data['title'] ?? 'WorldGraph', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23141210'/%3E%3Cpath d='M11 27 20 11l9 16H11' fill='none' stroke='%23d47a3e' stroke-width='2'/%3E%3Cg fill='%23d47a3e'%3E%3Ccircle cx='20' cy='11' r='4'/%3E%3Ccircle cx='11' cy='27' r='4'/%3E%3Ccircle cx='29' cy='27' r='4'/%3E%3C/g%3E%3C/svg%3E">
     <link rel="stylesheet" href="/assets/css/tokens.css">
+    <link rel="stylesheet" href="/assets/css/components.css">
     <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body id="top">

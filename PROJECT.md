@@ -451,6 +451,8 @@ Ustalenia do realizacji w etapie 2:
 
 W 2.1 wartości wyglądu wydzielono do osobnego `public/assets/css/tokens.css`, ładowanego przed regułami strony. Istniejące widoki otrzymują paletę Sahara Dark i lokalne fonty, zachowując obecną strukturę. Jasny wariant i mechanizm wyboru motywu pozostają w 2.4. Podział arkuszy, źródła fontów i sposób sprawdzenia opisuje [README — Tokeny CSS i typografia](README.md#tokeny-css-i-typografia).
 
+W 2.2 przygotowano wspólne fragmenty PHP dla przycisku, pola formularza, komunikatu i karty wizualnej oraz osobny `components.css`. Istniejące widoki korzystają ze wspólnych przycisków i kart informacyjnych. Komponenty przyjmują jawne parametry i kodują tekst; nie dodają modelu danych kart świata, zapisu formularzy ani reguł dostępu. Wybrany podział ogranicza powtarzanie struktury HTML i stylów w kolejnych modułach. Kontrakty i sposób weryfikacji opisuje [README — Komponenty interfejsu](README.md#komponenty-interfejsu).
+
 Etap 2 przygotowuje wspólne elementy, a strony i operacje biznesowe powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
 
 ## Realizacja na WdPAI

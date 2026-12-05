@@ -8,7 +8,7 @@ declare(strict_types=1);
                 <p class="eyebrow"><span class="small-star" aria-hidden="true">✳</span> Dla tych, którzy tworzą światy</p>
                 <h1 id="hero-title">Twój świat.<br>Wszystko jest<br><em>połączone.</em></h1>
                 <p class="hero-description">Każda postać ma swoją historię. Każde miejsce skrywa tajemnicę. Zobacz, jak pojedyncze pomysły mogą stworzyć spójne uniwersum.</p>
-                <a class="button" href="#idea">Odkryj WorldGraph <span aria-hidden="true">↗</span></a>
+                <?= $components->render('button', ['label' => 'Odkryj WorldGraph', 'href' => '#idea', 'icon' => '↗']) ?>
                 <p class="hero-note">Od pierwszej notatki do ostatniego rozdziału.</p>
             </div>
 
@@ -115,23 +115,23 @@ declare(strict_types=1);
             </div>
 
             <div class="feature-grid">
-                <article class="feature">
-                    <div class="feature-heading"><span class="feature-number">01</span><span class="feature-symbol" aria-hidden="true">✧</span></div>
-                    <h3>Każdy szczegół ma znaczenie.</h3>
-                    <p>Postacie, lokacje, frakcje i artefakty — planowana encyklopedia zbierze elementy uniwersum w jednym miejscu.</p>
-                    <span class="feature-category">Encyklopedia świata</span>
-                </article>
-                <article class="feature">
-                    <div class="feature-heading"><span class="feature-number">02</span><span class="feature-symbol" aria-hidden="true">⌘</span></div>
-                    <h3>Historie żyją między wierszami.</h3>
-                    <p>Kto zna kogo? Do kogo należy tajemniczy artefakt? Przykładowy graf pokazuje, jak można zobaczyć te powiązania.</p>
-                    <span class="feature-category">Sieć relacji</span>
-                </article>
-                <article class="feature">
-                    <div class="feature-heading"><span class="feature-number">03</span><span class="feature-symbol" aria-hidden="true">◷</span></div>
-                    <h3>Wszystko ma swój czas.</h3>
-                    <p>Planowana chronologia uporządkuje wydarzenia według kalendarza twojego świata i pomoże dostrzec sprzeczności.</p>
-                    <span class="feature-category">Chronologia i spójność</span>
-                </article>
+                <?= $components->render('card', [
+                    'variant' => 'feature', 'number' => '01', 'symbol' => '✧',
+                    'title' => 'Każdy szczegół ma znaczenie.',
+                    'text' => 'Postacie, lokacje, frakcje i artefakty — planowana encyklopedia zbierze elementy uniwersum w jednym miejscu.',
+                    'meta' => 'Encyklopedia świata',
+                ]) ?>
+                <?= $components->render('card', [
+                    'variant' => 'feature', 'number' => '02', 'symbol' => '⌘',
+                    'title' => 'Historie żyją między wierszami.',
+                    'text' => 'Kto zna kogo? Do kogo należy tajemniczy artefakt? Przykładowy graf pokazuje, jak można zobaczyć te powiązania.',
+                    'meta' => 'Sieć relacji',
+                ]) ?>
+                <?= $components->render('card', [
+                    'variant' => 'feature', 'number' => '03', 'symbol' => '◷',
+                    'title' => 'Wszystko ma swój czas.',
+                    'text' => 'Planowana chronologia uporządkuje wydarzenia według kalendarza twojego świata i pomoże dostrzec sprzeczności.',
+                    'meta' => 'Chronologia i spójność',
+                ]) ?>
             </div>
         </section>

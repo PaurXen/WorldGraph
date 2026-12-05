@@ -11,6 +11,16 @@
     --color-border: #362f27;
     --color-border-strong: #5a4f44;
     --color-secondary: #9e9082;
+    --color-info: #b7c8e6;
+    --color-info-surface: #1c2531;
+    --color-success: #abc8a4;
+    --color-success-surface: #1e2b1d;
+    --color-warning: #e1bf7c;
+    --color-warning-surface: #302717;
+    --color-error: #f1a69b;
+    --color-error-surface: #35201d;
+    --color-danger: #d96f60;
+    --color-danger-hover: #e98b7d;
     --color-event: #c6b5dc;
     --color-event-surface: #2c2534;
     --color-location: #adc9be;

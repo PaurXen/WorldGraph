@@ -53,6 +53,8 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 
 Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów i widoków z 2026-12-02. Statusy kryteriów design i dark/light pozostają odpowiednio „Częściowo” i „TODO”.
 
+Aktualizacja dowodów HTML, designu, współdzielenia i testów po TODO 2.2: **2026-12-05**. Komponenty prezentacji oraz ich testy nie zmieniają statusów kryteriów całej aplikacji; zakres i ograniczenia sprawdzeń opisuje [README](../README.md#weryfikacja-konfiguracji).
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -80,14 +82,14 @@ Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów
 | 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Częściowo | [Diagram pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności), bez schematu bazy. |
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
 | 8 | [Realizacja tematu](#8-realizacja-tematu) | Częściowo | [Zakres produktu](../PROJECT.md) i demonstracja, bez funkcji aplikacji. |
-| 9 | [HTML](#9-html) | Częściowo | [Layout PHP](../templates/layouts/main.php) i [treść strony](../templates/home.php) z semantyczną strukturą; brak formularzy aplikacji. |
+| 9 | [HTML](#9-html) | Częściowo | [Layout PHP](../templates/layouts/main.php), [treść strony](../templates/home.php) i [komponenty pól](../templates/components/form-field.php) z etykietami; brak formularzy biznesowych aplikacji. |
 | 10 | [PostgreSQL](#10-postgresql) | Częściowo | [Kontener bazy](../compose.yaml); brak tabel aplikacji. |
 | 11 | [Złożoność bazy danych](#11-złożoność-bazy-danych) | Do doprecyzowania | Brak szczegółowego progu prowadzącego i schematu aplikacji. |
 | 12 | [Eksport bazy do pliku .sql](#12-eksport-bazy-do-pliku-sql) | TODO | Brak eksportu bazy aplikacji. |
 | 13 | [PHP](#13-php) | Częściowo | Istnieją [punkt wejścia PHP](../public/index.php), [router](../src/Core/Http/Router.php), [kontroler](../src/Controller/HomeController.php), [renderowanie widoków](../src/Controller/BaseController.php) i testy CLI; operacje biznesowe pozostają do implementacji. |
 | 14 | [JavaScript](#14-javascript) | TODO | Brak skryptów aplikacji; kryterium 14 oznacza JavaScript. |
 | 15 | [Fetch API (AJAX)](#15-fetch-api-ajax) | TODO | Brak działającego Fetch i endpointów aplikacji. |
-| 16 | [Design](#16-design) | Częściowo | [Szablon strony](../templates/home.php), [tokeny Sahara Dark](../public/assets/css/tokens.css) i [CSS](../public/assets/css/style.css); status prototypu w TODO 0.5 to `[?]`. |
+| 16 | [Design](#16-design) | Częściowo | [Szablon strony](../templates/home.php), [tokeny Sahara Dark](../public/assets/css/tokens.css), [wspólne komponenty CSS](../public/assets/css/components.css) i [reguły strony](../public/assets/css/style.css); status prototypu w TODO 0.5 to `[?]`. |
 | 17 | [Responsywność](#17-responsywność) | Częściowo | [Media queries](../public/assets/css/style.css) i sprawdzenia strony startowej oraz stron błędów przy 320–1440 px; [wyniki](../README.md#weryfikacja-konfiguracji). |
 | 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | TODO | [Tokeny CSS](../public/assets/css/tokens.css) definiują jeden ciemny wariant Sahara; brak przełączania. |
 | 19 | [Zgodność z WCAG](#19-zgodność-z-wcag) | Do doprecyzowania | Są elementy dostępności; brak określonej wersji i poziomu oceny. |
@@ -99,10 +101,10 @@ Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów
 | 25 | [Widoki, wyzwalacze, funkcje lub transakcje](#25-widoki-wyzwalacze-funkcje-lub-transakcje) | TODO | Brak mechanizmu użytego przez aplikację. |
 | 26 | [Akcje na referencjach](#26-akcje-na-referencjach) | TODO | Brak kluczy obcych i migracji aplikacji. |
 | 27 | [Security Bingo](#27-security-bingo) | Do doprecyzowania | Brak dokładnej karty Bingo od prowadzącego. |
-| 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php) i fragmentami; brak pozostałych modułów aplikacji. |
+| 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php); [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli przyciski i karty. Brak pozostałych modułów aplikacji. |
 | 29 | [Czystość i przejrzystość kodu](#29-czystość-i-przejrzystość-kodu) | Częściowo | Istnieją typowane [router](../src/Core/Http/Router.php) i [kontrolery](../src/Controller/BaseController.php), osobna konfiguracja tras, pliki statyczne i [zasady warstw](../AGENTS.md#granice-warstw). |
 | 30 | [Tłumaczenia](#30-tłumaczenia) | TODO | Strona demonstracyjna jest po polsku; brak przełączania PL/EN. |
-| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | TODO | Istnieją skrypty testów [routera](../tests/Unit/RouterTest.php) i [kontrolera/renderowania](../tests/Unit/ControllerTest.php); brak wymaganych testów reguł domenowych. |
+| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | TODO | Istnieją skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php); brak wymaganych testów reguł domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
 | 33 | [PHP Mailer](#33-php-mailer) | TODO | Brak wysyłki e-mail i konfiguracji SMTP aplikacji. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
@@ -171,7 +173,7 @@ Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów
 
 - **Warunek akceptacji:** Strony aplikacji mają poprawną semantyczną strukturę, nawigację i formularze z etykietami; dane dynamiczne są bezpiecznie umieszczane w HTML.
 - **Weryfikacja:** Sprawdzić wygenerowany HTML, powiązania etykiet i pól, strukturę nagłówków oraz scenariusze z danymi użytkownika.
-- **Dowód:** [Layout](../templates/layouts/main.php) zawiera strukturę dokumentu i `main`, a [nagłówek](../templates/partials/header.php), [nawigacja](../templates/partials/navigation.php) i [stopka](../templates/partials/footer.php) są współdzielonymi fragmentami. [Widok home.php](../templates/home.php) zawiera dotychczasowe sekcje i graf SVG. Tytuł oraz opis są kodowane w layoucie przy wstawianiu do HTML. Brak formularzy i danych użytkowników; wyniki weryfikacji migracji opisuje [README](../README.md#weryfikacja-konfiguracji). Docelowo: pozostałe widoki oraz wyniki walidacji wygenerowanych stron.
+- **Dowód:** [Layout](../templates/layouts/main.php) zawiera strukturę dokumentu i `main`, a [nagłówek](../templates/partials/header.php), [nawigacja](../templates/partials/navigation.php) i [stopka](../templates/partials/footer.php) są współdzielonymi fragmentami. [Widok home.php](../templates/home.php) zawiera dotychczasowe sekcje i graf SVG. Tytuł oraz opis są kodowane w layoucie przy wstawianiu do HTML. W 2.2 dodano [komponent pola](../templates/components/form-field.php) z etykietami i opisami ARIA oraz [testy kodowania i semantyki komponentów](../tests/Unit/ComponentTest.php); pola sprawdzono w usuwanym roboczym podglądzie, bez formularzy biznesowych i danych użytkowników. Kontrakty opisuje [README — Komponenty interfejsu](../README.md#komponenty-interfejsu), a wyniki [weryfikacja](../README.md#weryfikacja-konfiguracji). Docelowo: pozostałe widoki oraz wyniki walidacji wygenerowanych stron.
 - **TODO:** 1.5–1.7, 2.2–2.3, 3.4–3.8, 12.3.
 
 ### 10. PostgreSQL
@@ -220,7 +222,7 @@ Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów
 
 - **Warunek akceptacji:** Zatwierdzony prototyp obejmuje minimum pięć istotnych ekranów w wariancie mobilnym i desktopowym, a wdrożony interfejs stosuje spójne elementy i stany zgodnie z PROJECT i TODO.
 - **Weryfikacja:** Ocenić prototyp z użytkownikiem i porównać z działającymi widokami, w tym stanami pustymi, błędami oraz uprawnieniami.
-- **Dowód:** Istnieje [szablon demonstracyjny](../templates/home.php), [wspólny layout](../templates/layouts/main.php), [tokeny Sahara Dark](../public/assets/css/tokens.css) i [arkusz CSS](../public/assets/css/style.css). W 2.1 zastosowano paletę, typografię, odstępy i zaokrąglenia do istniejących widoków; [opis i wyniki](../README.md#tokeny-css-i-typografia). TODO 0.5 ma status `[?]`, więc nie uznajemy kompletnego prototypu za zatwierdzony. Docelowo: odnośnik do zaakceptowanych widoków i porównanie z implementacją; PDF nie jest obecnie wymagany przez 0.5.
+- **Dowód:** Istnieje [szablon demonstracyjny](../templates/home.php), [wspólny layout](../templates/layouts/main.php), [tokeny Sahara Dark](../public/assets/css/tokens.css) i [arkusz CSS](../public/assets/css/style.css). W 2.1 zastosowano paletę, typografię, odstępy i zaokrąglenia do istniejących widoków; [opis](../README.md#tokeny-css-i-typografia). W 2.2 dodano [wspólne reguły komponentów](../public/assets/css/components.css) i szablony PHP; istniejące widoki używają tych samych przycisków i kart. Kontrakty i ograniczenia opisuje [README — Komponenty interfejsu](../README.md#komponenty-interfejsu), a kontrolę mobilną i desktopową [wyniki](../README.md#weryfikacja-konfiguracji). TODO 0.5 ma status `[?]`, więc nie uznajemy kompletnego prototypu za zatwierdzony. Docelowo: odnośnik do zaakceptowanych widoków i porównanie z implementacją; PDF nie jest obecnie wymagany przez 0.5.
 - **TODO:** 0.5, 2.1–2.3, 2.6, 12.3, 12.8.
 
 ### 17. Responsywność
@@ -304,7 +306,7 @@ Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów
 
 - **Warunek akceptacji:** Powtarzalna nawigacja, renderowanie, walidacja i operacje mają wspólne miejsca odpowiednie dla warstw; nie ma niezależnych kopii tej samej reguły ani osobnych kopii kart dla każdego grafu.
 - **Weryfikacja:** Przejrzeć zmienione moduły i prześledzić wspólny fragment używany w kilku widokach lub operacjach, bez budowania abstrakcji na zapas.
-- **Dowód:** [BaseController::render()](../src/Controller/BaseController.php) jest wspólnym miejscem wyboru, walidacji i buforowanego wykonania widoku oraz opcjonalnego layoutu; korzystają z niego [HomeController](../src/Controller/HomeController.php) i [ErrorController](../src/Controller/ErrorController.php). [Treść home.php](../templates/home.php) jest składana ze [wspólnym layoutem](../templates/layouts/main.php) oraz fragmentami [nagłówka](../templates/partials/header.php), [nawigacji](../templates/partials/navigation.php) i [stopki](../templates/partials/footer.php). Dawny plik HTML został zastąpiony szablonami, a jego adres wskazuje ten sam kontroler. Zakres opisuje [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki). Layout obsługuje widok strony głównej oraz wspólny widok błędów; brak pozostałych modułów i dowodu współdzielenia ich reguł oraz operacji. Infrastruktura nie potwierdza całego kryterium.
+- **Dowód:** [BaseController::render()](../src/Controller/BaseController.php) jest wspólnym miejscem wyboru, walidacji i buforowanego wykonania widoku oraz opcjonalnego layoutu; korzystają z niego [HomeController](../src/Controller/HomeController.php) i [ErrorController](../src/Controller/ErrorController.php). [Treść home.php](../templates/home.php) jest składana ze [wspólnym layoutem](../templates/layouts/main.php) oraz fragmentami [nagłówka](../templates/partials/header.php), [nawigacji](../templates/partials/navigation.php) i [stopki](../templates/partials/footer.php). Dawny plik HTML został zastąpiony szablonami, a jego adres wskazuje ten sam kontroler. W 2.2 [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli [przycisk](../templates/components/button.php) między stroną główną i błędami oraz [kartę](../templates/components/card.php) między trzema blokami strony głównej; [opis](../README.md#komponenty-interfejsu). Brak pozostałych modułów i dowodu współdzielenia ich reguł oraz operacji. Infrastruktura nie potwierdza całego kryterium.
 - **TODO:** 1.5–1.8, 2.2–2.3, 12.13; przegląd kolejnych modułów.
 
 ### 29. Czystość i przejrzystość kodu
@@ -325,7 +327,7 @@ Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów
 
 - **Warunek akceptacji:** Istnieją izolowane testy rzeczywistych reguł domenowych, obejmujące przypadki poprawne, błędne i graniczne. Są powtarzalne i nie opierają wyniku na danych użytkownika.
 - **Weryfikacja:** Uruchomić udokumentowane polecenie testów i zachować wynik; sprawdzić, jakie zachowanie badają i czy odróżniają błąd od poprawnej realizacji.
-- **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php) i [kontrolera/renderowania](../tests/Unit/ControllerTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing) i [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. Zakres obejmuje składanie z layoutem i kodowanie metadanych, izolację danych, ochronę ścieżek, buforowanie po błędzie oraz stałe komunikaty kontrolera błędów. Testy infrastruktury HTTP i renderowania nie zastępują wymaganych testów rzeczywistych reguł domenowych, które powstaną wraz z modułami.
+- **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing), [Kontrolery i widoki](../README.md#kontrolery-i-widoki) oraz [Komponenty interfejsu](../README.md#komponenty-interfejsu), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. W 2.2, 5 grudnia 2026, przeszły 33 scenariusze komponentów obejmujące kontrakty, kodowanie, semantykę pól, zagnieżdżanie i zachowanie buforów; regresja nadal zaliczyła 40 scenariuszy kontrolera. Testy infrastruktury HTTP i renderowania nie zastępują wymaganych testów rzeczywistych reguł domenowych, które powstaną wraz z modułami.
 - **TODO:** 10.4, 12.12; testy reguł wraz z implementacją modułów.
 
 ### 32. CRON

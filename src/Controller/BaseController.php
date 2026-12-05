@@ -6,6 +6,7 @@ namespace WorldGraph\Controller;
 
 use InvalidArgumentException;
 use RuntimeException;
+use WorldGraph\Core\View\ComponentRenderer;
 
 abstract class BaseController
 {
@@ -50,9 +51,9 @@ abstract class BaseController
         $bufferLevel = ob_get_level();
         ob_start();
         try {
-            (static function (string $templateFile, array $data, ?string $content): void {
+            (static function (string $templateFile, array $data, ?string $content, ComponentRenderer $components): void {
                 require $templateFile;
-            })($templateFile, $data, $content);
+            })($templateFile, $data, $content, new ComponentRenderer());
 
             if (ob_get_level() !== $bufferLevel + 1) {
                 throw new RuntimeException('Template did not preserve output buffering.');

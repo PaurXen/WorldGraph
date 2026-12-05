@@ -24,7 +24,7 @@ try {
         throw new RuntimeException('The test cache must be inside the project.');
     }
     $fixtureDirectory = $cacheDirectory . '/_error_http_' . bin2hex(random_bytes(12));
-    foreach (['', '/public', '/config', '/vendor', '/src', '/src/Core', '/src/Core/Http', '/src/Controller', '/templates', '/templates/errors', '/templates/layouts', '/templates/partials'] as $directory) {
+    foreach (['', '/public', '/config', '/vendor', '/src', '/src/Core', '/src/Core/Http', '/src/Core/View', '/src/Controller', '/templates', '/templates/errors', '/templates/layouts', '/templates/partials', '/templates/components'] as $directory) {
         $path = $fixtureDirectory . $directory;
         if (!mkdir($path, 0700)) {
             throw new RuntimeException('Could not create a private test fixture directory.');
@@ -51,6 +51,7 @@ try {
     foreach ([
         'public/index.php',
         'src/Core/Http/Router.php',
+        'src/Core/View/ComponentRenderer.php',
         'src/Controller/BaseController.php',
         'src/Controller/ErrorController.php',
         'templates/errors/http.php',
@@ -58,6 +59,10 @@ try {
         'templates/partials/header.php',
         'templates/partials/navigation.php',
         'templates/partials/footer.php',
+        'templates/components/button.php',
+        'templates/components/form-field.php',
+        'templates/components/alert.php',
+        'templates/components/card.php',
     ] as $sourceFile) {
         $contents = file_get_contents($projectRoot . '/' . $sourceFile);
         if ($contents === false) {
@@ -109,6 +114,7 @@ PHP);
     }
     $process = proc_open([
         PHP_BINARY,
+        '-d', 'opcache.enable=0',
         '-d', 'display_errors=0',
         '-d', 'display_startup_errors=0',
         '-d', 'log_errors=1',
