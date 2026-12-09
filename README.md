@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: demonstracyjna strona startowa w szablonach PHP ze wspólnym layoutem, współdzielone komponenty PHP, tokeny i lokalne fonty Sahara Dark, kontrolowane odpowiedzi błędów aplikacji, własny router PHP, przekazywanie tras przez Nginx, autoloading Composer i testy w lokalnym środowisku Docker Compose.** Warstwy biznesowe i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, wspólny layout Sahara Dark, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer i testy w Docker Compose.** Podglądy pokazują dane przykładowe; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -11,6 +11,7 @@ Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych 
 - [Przykładowe repozytorium od prowadzącego](https://github.com/AdrianWii/wdpai-2027)
 - [Instrukcje dla agentów](AGENTS.md)
 - [Lista 36 kryteriów zaliczenia](docs/REQUIREMENTS.md)
+- [Katalog podglądów działającego interfejsu](http://localhost:8080/preview) — po uruchomieniu środowiska lokalnego.
 
 Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach wskazuje **planowaną organizację kodu**; działające fragmenty opisano poniżej.
 
@@ -22,6 +23,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Kontrolery i widoki](#kontrolery-i-widoki)
 - [Tokeny CSS i typografia](#tokeny-css-i-typografia)
 - [Komponenty interfejsu](#komponenty-interfejsu)
+- [Podglądy stron i nawigacja](#podglądy-stron-i-nawigacja)
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
 - [Kontenery i dane](#kontenery-i-dane)
@@ -56,15 +58,15 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose exec php composer install --no-interaction
    ```
 
-Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8; layout ładuje kolejno `public/assets/css/tokens.css`, `public/assets/css/components.css` i `public/assets/css/style.css`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
+Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8; layout ładuje kolejno `tokens.css`, `components.css`, `navigation.css` i `style.css` z `public/assets/css/`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
 
-Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Odnośniki we wspólnej nawigacji prowadzą do sekcji strony głównej (`/#idea` i `/#world-preview`), a logo do `/`.
+Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Wspólna nawigacja prowadzi do Startu i podglądów stron, a logo do `/`. Sekcje strony głównej nadal mają adresy `/#idea` i `/#world-preview`.
 
-Przedstawione postacie i powiązania są danymi demonstracyjnymi. Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. Nie tworzy to nowych stron ani operacji biznesowych. Warstwy biznesowe i połączenie aplikacji z bazą pozostają do implementacji.
+Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. Warstwy biznesowe i połączenie aplikacji z bazą pozostają do implementacji.
 
 ## Routing
 
-Routing realizuje własna klasa PHP `WorldGraph\Core\Http\Router`, dodana w zadaniu 1.3. `add($method, $path, $handler)` rejestruje ścieżkę dosłowną, a `addRegex($method, $pattern, $handler)` wzorzec PCRE z delimiterami. Router wymaga dopasowania całej ścieżki; nazwane grupy regex stają się parametrami. Nie obsługuje szablonów `{id}`. W aplikacji zarejestrowano tylko adresy obecnej strony: `/`, `/index.php` i `/index.html`; trasy światów oraz operacje zapisu w testach są izolowanymi przykładami.
+Routing realizuje własna klasa PHP `WorldGraph\Core\Http\Router`, dodana w zadaniu 1.3. `add($method, $path, $handler)` rejestruje ścieżkę dosłowną, a `addRegex($method, $pattern, $handler)` wzorzec PCRE z delimiterami. Router wymaga dopasowania całej ścieżki; nazwane grupy regex stają się parametrami. Nie obsługuje szablonów `{id}`. W aplikacji zarejestrowano trzy adresy strony głównej: `/`, `/index.php` i `/index.html`, oraz 12 stałych adresów [podglądów](#podglądy-stron-i-nawigacja). Dynamiczne trasy światów oraz operacje zapisu w testach są izolowanymi przykładami.
 
 Własna klasa zapewnia wymagane dopasowania metod, ścieżek i parametrów bez instalowania biblioteki routingu ani frameworka. Oddziela wybór operacji od wysyłania odpowiedzi HTTP, co pozwala sprawdzać reguły dopasowania samodzielnymi testami CLI opisanymi niżej.
 
@@ -80,7 +82,7 @@ Przekazywanie tras przez Nginx, dodane w zadaniu 1.4, zachowuje bezpośrednią o
 
 Ten podział pozwala Nginx udostępniać zasoby statyczne bez wykonywania PHP, a routerowi rozstrzygać adresy aplikacji. Nie przekazuje wszystkich plików przez kontroler PHP ani nie wymaga przekierowania przeglądarki. Połączenie obu warstw sprawdzają opisane niżej testy HTTP.
 
-CSS nadal obsługuje bezpośrednio Nginx. Po przeniesieniu HTML do szablonów adres `/index.html` trafia przez istniejące `try_files` do routera PHP. Ukryte ścieżki, również w katalogach zasobów, są blokowane, a nieistniejące skrypty PHP otrzymują 404 przed PHP-FPM. Pliki spoza `public/`, w tym layout i fragmenty widoków, nie są udostępniane. Nie dodano publicznych tras demonstracyjnych; dynamiczne dopasowania routera pozostają objęte testami CLI.
+CSS i JavaScript obsługuje bezpośrednio Nginx. Po przeniesieniu HTML do szablonów adres `/index.html` trafia przez istniejące `try_files` do routera PHP. Ukryte ścieżki, również w katalogach zasobów, są blokowane, a nieistniejące skrypty PHP otrzymują 404 przed PHP-FPM. Pliki spoza `public/`, w tym layout i fragmenty widoków, nie są udostępniane. Publiczne podglądy mają stałe adresy; dynamiczne dopasowania routera pozostają objęte testami CLI.
 
 Testy routera nie wymagają nowego frameworka:
 
@@ -96,7 +98,7 @@ Sprawdzenie połączenia Nginx z PHP wykonuje osobny test HTTP:
 docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 ```
 
-Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami, treść i typ CSS, komunikaty błędów, metody, błędne query oraz niedostępność chronionych ścieżek. Nie zmienia danych aplikacji ani nie tworzy endpointów. Wynik podaje liczbę wykonanych scenariuszy; kod 1 oznacza niepowodzenie.
+Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query oraz niedostępność chronionych plików i przyszłych tras modułów. Nie zmienia danych aplikacji ani nie tworzy endpointów. Oczekiwany wynik: `Routing HTTP tests: 73 scenarios passed.`; kod 1 oznacza niepowodzenie.
 
 ### Sprawdzenie routingu
 
@@ -112,7 +114,7 @@ Zadanie 1.9 zamyka przegląd pokrycia i potwierdzenie istniejących testów szki
 | Błędny format żądania | Niepoprawne query `/?q=%GG` otrzymuje 400. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 | Odpowiedź na `HEAD` | `HEAD` dla strony oraz błędów 400 i 404 zachowuje właściwy status i zwraca puste ciało. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 
-Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją wyłącznie trzy adresy strony głównej. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania kont, ochrony tras i modułów danych w etapach 3–4 TODO.
+Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej i stałe podglądy `/preview/...`, bez tras rekordów bazy. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania kont, ochrony tras i modułów danych w etapach 3–4 TODO.
 
 Przegląd obejmuje także regresję renderowania w [ControllerTest.php](tests/Unit/ControllerTest.php) i odpowiedzi awaryjnych w [ErrorHandlingTest.php](tests/Integration/ErrorHandlingTest.php). Polecenia ich uruchomienia opisują sekcje [Kontrolery i widoki](#kontrolery-i-widoki) oraz [Błędy i logi](#błędy-i-logi).
 
@@ -136,11 +138,11 @@ Strona główna korzysta z następującego podziału:
 |---|---|
 | `templates/layouts/main.php` | Dokument HTML, metadane, CSS, odnośnik „Przejdź do treści” i `main` z treścią widoku. |
 | `templates/partials/header.php` | Logo, nagłówek i dołączenie wspólnej nawigacji. |
-| `templates/partials/navigation.php` | Odnośniki do istniejących sekcji strony głównej. |
+| `templates/partials/navigation.php` | Jedna lista odnośników do Startu i podglądów stron, wspólna dla komputerów i telefonów. |
 | `templates/partials/footer.php` | Stopka i powrót na początek bieżącej strony. |
 | `templates/home.php` | Sekcje strony demonstracyjnej oraz przykładowy graf SVG. |
 
-Fragmenty są dołączane ze stałych ścieżek projektu. Zachowano obecne klasy CSS, treść i graf demonstracyjny; strona nie wymaga bazy. Kolejne strony powstaną przy implementacji ich modułów: konta w etapie 3, biblioteka i światy w etapie 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Nawigacja otwartego świata z TBI dla Spójności należy do etapu jego wdrażania, a nie do migracji demonstracyjnej strony.
+Fragmenty są dołączane ze stałych ścieżek projektu. Zachowano treść strony głównej i graf demonstracyjny; strona nie wymaga bazy. W 2.3 dodano osobne szablony podglądów oraz nagłówek i zakładki przykładowego świata. Operacje modułów powstaną w kolejnych etapach: konta w 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9.
 
 Testy renderowania uruchamia się bez dodatkowego frameworka:
 
@@ -152,11 +154,11 @@ Sprawdzają przekazywanie danych i izolację zmiennych, składanie z layoutem, k
 
 ## Tokeny CSS i typografia
 
-Wartości wyglądu są wydzielone do [tokens.css](public/assets/css/tokens.css), ładowanego przed [components.css](public/assets/css/components.css) i [style.css](public/assets/css/style.css) przez wspólny layout. Oddzielny arkusz zastępuje definicje na początku pliku reguł, dzięki czemu kolory, typografię, odstępy i zaokrąglenia można zmieniać w jednym miejscu. Reguły komponentów, strony i istniejącego grafu SVG korzystają z tych wartości przez `var(...)`.
+Wartości wyglądu są wydzielone do [tokens.css](public/assets/css/tokens.css), ładowanego przed regułami komponentów, nawigacji i stron przez wspólny layout. Oddzielny arkusz zastępuje definicje na początku pliku reguł, dzięki czemu kolory, typografię, odstępy i zaokrąglenia można zmieniać w jednym miejscu. Reguły komponentów, strony i istniejącego grafu SVG korzystają z tych wartości przez `var(...)`.
 
 Arkusz zawiera 76 używanych tokenów: 27 kolorów, 31 wartości typografii, 15 odstępów i 3 zaokrąglenia. W 2.2 dodano dziesięć kolorów przycisku usuwania i komunikatów. Grupy mają prefiksy `--color-*`, `--font-*` i `--text-*`, `--space-*` oraz `--radius-*`. Odstępy opierają się na skali 4 px zapisanej w `rem`; szerokości układu, breakpointy i geometria SVG pozostają w regułach strony.
 
-Aktualna paleta to **Sahara Dark**: ciepłe ciemne tło, jasny tekst i pomarańczowy akcent. Jasny wariant, przełączanie i zapamiętywanie motywu należą do TODO 2.4. Struktura strony, trasy i treść pozostają wspólne z dotychczasową stroną demonstracyjną; biblioteka światów i pozostałe ekrany powstaną w odpowiednich modułach.
+Aktualna paleta to **Sahara Dark**: ciepłe ciemne tło, jasny tekst i pomarańczowy akcent. Korzystają z niej strona główna, strony błędów i podglądy. Jasny wariant, przełączanie i zapamiętywanie motywu należą do TODO 2.4.
 
 Fonty są udostępniane lokalnie z `public/assets/fonts/` przez `@font-face` z `font-display: swap`. Otwarcie strony nie wymaga połączenia z Google Fonts. Zestaw obejmuje podstawowy alfabet łaciński i rozszerzony z polskimi znakami:
 
@@ -171,7 +173,7 @@ Fonty są udostępniane lokalnie z `public/assets/fonts/` przez `@font-face` z `
 Weryfikacja ręczna po uruchomieniu środowiska:
 
 1. Otwórz `/` i nieznany adres, np. `/nieistniejaca-strona`, przy szerokościach 320, 390 i 1440 px. Sprawdź nagłówki, polskie znaki, czytelność SVG i brak poziomego przewijania.
-2. W narzędziach przeglądarki sprawdź kolejność `tokens.css` → `components.css` → `style.css`, odpowiedzi 200 dla arkuszy i fontów oraz faktycznie używane rodziny fontów.
+2. W narzędziach przeglądarki sprawdź kolejność `tokens.css` → `components.css` → `navigation.css` → `style.css` (w podglądach dodatkowo `preview.css`), odpowiedzi 200 dla arkuszy i fontów oraz faktycznie używane rodziny fontów.
 3. Przejdź klawiszem Tab do „Przejdź do treści”, aktywuj Enterem i sprawdź dalszą nawigację. Wyniki wykonanych kontroli są zapisane w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
 
 ## Komponenty interfejsu
@@ -213,7 +215,7 @@ Pola formularzy wymagają unikalnego na stronie `id`, zaczynającego się liter�
 - Tylko `checkbox` przyjmuje `checked`; domyślna wartość wysyłana to `'1'`, a zaznaczenie wymaga jawnego `true`.
 - Pole `password` nie odtwarza wartości. Przekazanie niepustego `value` jest odrzucane.
 
-Strona główna używa wspólnego przycisku i trzech kart `feature`; strony błędów używają tego samego przycisku powrotu. Karta jest elementem wizualnym, bez modelu danych kart świata. Układy stron pozostają w ich szablonach, a arkusze są ładowane w kolejności `tokens.css` → `components.css` → `style.css`.
+Strona główna używa wspólnego przycisku i trzech kart `feature`; strony błędów używają tego samego przycisku powrotu. Podglądy korzystają również z pól, komunikatów i kart. Karta jest elementem wizualnym, bez modelu danych kart świata. Układy stron pozostają w ich szablonach, a arkusze są ładowane w kolejności `tokens.css` → `components.css` → `navigation.css` → `style.css`, z dodatkowym `preview.css` tylko dla podglądów.
 
 Testy kontraktów, kodowania i integracji uruchamia się bez nowego frameworka:
 
@@ -221,7 +223,57 @@ Testy kontraktów, kodowania i integracji uruchamia się bez nowego frameworka:
 docker compose exec -T php php tests/Unit/ComponentTest.php
 ```
 
-Regresję renderowania i obsługi awarii zapewniają istniejące testy opisane w [Kontrolerach i widokach](#kontrolery-i-widoki), [Routingu](#routing) i [Błędach i logach](#błędy-i-logi). Wyniki kontroli mobilnej, desktopowej i klawiatury opisuje [weryfikacja konfiguracji](#weryfikacja-konfiguracji). Roboczy podgląd pól i komunikatów służy wyłącznie weryfikacji i jest usuwany po kontroli; nie dodano stałej strony podglądu, tras kont ani formularzy biznesowych.
+Regresję renderowania i obsługi awarii zapewniają istniejące testy opisane w [Kontrolerach i widokach](#kontrolery-i-widoki), [Routingu](#routing) i [Błędach i logach](#błędy-i-logi). Wyniki kontroli mobilnej, desktopowej i klawiatury opisuje [weryfikacja konfiguracji](#weryfikacja-konfiguracji). Roboczy podgląd komponentów z 2.2 usunięto po kontroli; w 2.3 dodano opisane poniżej stałe podglądy stron, bez formularzy biznesowych.
+
+## Podglądy stron i nawigacja
+
+W 2.3 przygotowano osobne strony do oceny układu i przejść przed wdrożeniem kont i danych świata. Zacznij od [katalogu podglądów](http://localhost:8080/preview); przy innym `APP_PORT` zmień port adresu. Wybrano osobną przestrzeń `/preview`, aby można było przetestować nawigację bez publikowania docelowych adresów modułów. Szablony są już podzielone według przyszłych modułów zamiast rozbudowywania jednej strony o kolejne sekcje.
+
+| Widok | Adres |
+|---|---|
+| Katalog podglądów | `/preview` |
+| Odkrywaj | `/preview/discover` |
+| Biblioteka | `/preview/library` |
+| Świat — O świecie | `/preview/world` |
+| Świat — Graf | `/preview/world/graph` |
+| Świat — Karty | `/preview/world/entities` |
+| Świat — Wydarzenia | `/preview/world/events` |
+| Świat — Spójność | `/preview/world/consistency` |
+| Ustawienia świata | `/preview/world/settings` |
+| Ustawienia konta | `/preview/account/settings` |
+| Logowanie | `/preview/login` |
+| Rejestracja | `/preview/register` |
+
+Każdy podgląd ma komunikat o danych przykładowych. Pola i przyciski operacji są wyłączone, nie ma wysyłanych formularzy, logowania, sesji, zapisu ani odczytu bazy. Wyszukiwanie i filtrowanie są jedynie elementami układu. Karty katalogów prowadzą do jednego przykładowego świata Asteria, co wyjaśnia tekst strony. Graf i Spójność zawierają TBI: grafy pozostają w etapach 7 i 9 podstawowego MVP, a analiza spójności w etapie 10 extended MVP. Podgląd nie przydziela ról ani dostępu do rzeczywistych danych.
+
+[PreviewController](src/Controller/PreviewController.php) zawiera stały katalog `PATHS` oraz mapę stron `PAGES`, przygotowuje dane przykładowe i korzysta z istniejącego `BaseController`. [Konfiguracja tras](config/routes.php) wiąże każdy adres z określoną stroną; query nie wybiera szablonu, świata ani roli. Dostępne są tylko `GET` i `HEAD`; pozostałe metody zwracają 405 z `Allow: GET, HEAD`. `/`, `/index.php` i `/index.html` zachowują stronę główną. Docelowe adresy, np. `/login`, `/library`, `/worlds/42` i `/account/settings`, nadal zwracają 404.
+
+Widoki znajdują się w `templates/preview/`, `discover/`, `library/`, `worlds/`, `account/` i `auth/`. Wspólne `templates/partials/world-header.php` zawiera nagłówek przykładowego świata, pięć zakładek i osobny odnośnik ustawień. Każda zakładka ma własny adres. Layout dołącza `preview.css` i komunikat tylko do podglądów; wszystkie strony korzystają z tych samych tokenów i komponentów Sahara Dark.
+
+[Wspólna nawigacja](templates/partials/navigation.php) ma jedną listę sześciu odnośników: Start, Odkrywaj, Biblioteka, Świat, Ustawienia konta i Podglądy. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Skrypt pokazuje aktywną zakładkę świata również po wejściu bezpośrednim adresem, bez przewijania całej strony.
+
+Testy podglądów i regresji:
+
+```sh
+docker compose exec -T php php tests/Unit/PreviewTest.php
+docker compose exec -T php php tests/Unit/ControllerTest.php
+docker compose exec -T php php tests/Unit/ComponentTest.php
+docker compose exec -T php php tests/Unit/RouterTest.php
+docker compose exec -T php php tests/Integration/RoutingHttpTest.php
+docker compose exec -T php php tests/Integration/ErrorHandlingTest.php
+```
+
+[PreviewTest](tests/Unit/PreviewTest.php) sprawdza 27 scenariuszy: wybór stron, stałe trasy, ignorowanie query przy wyborze widoku, metody HTTP, aktywne zakładki, nieaktywne pola, TBI i zachowanie strony głównej. Test HTTP sprawdza również zasoby CSS/JS oraz brak docelowych tras modułów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+
+Sprawdzenie ręczne:
+
+1. Otwórz `/preview` i przejdź do biblioteki, świata, ustawień i ekranów konta. Sprawdź oznaczenie danych przykładowych oraz wyłączone pola i przyciski.
+2. Przy szerokości 390 px przejdź Tabem przez skip-link, logo i przycisk menu. Otwórz menu Enterem lub spacją, przejdź do odnośników i zamknij je Escape. Sprawdź fokus i zachowanie po zmianie szerokości na 1440 px oraz z powrotem.
+3. Wejdź bezpośrednio na `/preview/world/consistency`: aktywna zakładka powinna być widoczna w przewijanym pasku. Przejdź do pozostałych zakładek i ustawień świata.
+4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
+5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` i `/worlds/42` powinny zwrócić 404.
+
+Backend i operacje tych stron pozostają w etapach 3–9. Przełączanie motywu, tłumaczenia i pełna kontrola dostępności pozostają w 2.4–2.7.
 
 ## Błędy i logi
 
@@ -393,6 +445,16 @@ Weryfikacja 2.1 dotyczy istniejącej strony demonstracyjnej i wspólnego widoku 
 - Tab pokazywał odnośnik „Przejdź do treści”, Enter przechodził do `#main`, a kolejny Tab do odnośnika treści lub powrotu. Pola zachowały natywne typy; klawisz ArrowUp zmieniał wybór `select`, a spacja przełączała checkbox.
 - Obliczony kontrast tekstu przycisku usuwania wyniósł 5,69:1, a tytułów komunikatów na ich tłach 7,75–9,14:1. Kontrole dotyczą nowych elementów; nie są pełnym audytem WCAG ani ukończeniem 2.7.
 
-Zakończenie 2.2 przygotowuje wspólne elementy prezentacji. Nawigacja, przełączanie motywów, tłumaczenia, przepływy komunikatów i pełna weryfikacja dostępności pozostają w 2.3–2.7, a formularze zapisujące dane w odpowiednich modułach.
+Zakończenie 2.2 przygotowało wspólne elementy prezentacji do nawigacji z 2.3. Przełączanie motywów, tłumaczenia, przepływy komunikatów i pełna weryfikacja dostępności pozostają w 2.4–2.7, a formularze zapisujące dane w odpowiednich modułach.
+
+5 grudnia 2026 zweryfikowano podglądy stron i nawigację z 2.3 na gałęzi `Interface`, w roboczych zmianach przed commitem:
+
+- Kontrola składni wszystkich 22 nowych i zmienionych plików PHP przeszła. Sześć skryptów zakończyło się kodem 0: `Preview tests: 27 scenarios passed.`, `Controller tests: 40 scenarios passed; 0 skipped.`, `Component tests: 33 scenarios passed.`, `Router tests: 22 scenarios passed.`, `Routing HTTP tests: 73 scenarios passed.` i `Error handling HTTP tests: 12 scenarios passed.`
+- Testy HTTP potwierdziły 12 stałych podglądów z odpowiedzią 200, zachowanie strony głównej i jej aliasów, obsługę `HEAD`, odrzucanie niedozwolonych metod, brak możliwości wyboru widoku przez query, niedostępność plików źródłowych oraz 404 docelowych tras modułów. Nowe CSS i JS otrzymały 200, właściwy typ i treść zgodną z plikami.
+- W odizolowanym headless Edge przez CDP sprawdzono 56 widoków z JavaScript: stronę główną, 12 podglądów i 404 przy szerokościach 320, 390, 768 i 1440 px. Nie było poziomego przewijania dokumentu, powielonych identyfikatorów ani aktywnych formularzy podglądów. Sprawdzono etykiety, odnośniki ARIA i inicjalizację skryptu; zasoby CSS, JS i fonty zwracały 200.
+- Potwierdzono otwieranie menu Enterem i spacją, przejście Tabem do odnośników, zamykanie przez Escape z przywróceniem fokusu oraz rzeczywistą nawigację odnośnikiem. Sprawdzono granicę 1100/1101 px i przenoszenie fokusu przy zmianie szerokości, a także brak fokusu w ukrytym menu po zmodyfikowanym kliknięciu odnośnika. Aktywne zakładki świata pozostawały widoczne po bezpośrednim wejściu i zmianie szerokości, bez pionowego przesuwania dokumentu.
+- Bez JavaScript sprawdzono osiem widoków: stronę główną, bibliotekę, Spójność i logowanie przy 320 oraz 1440 px. Nawigacja była widoczna, przycisk zwijania ukryty, bez poziomego przewijania. Obejrzano też zrzuty Odkrywaj, biblioteki, O świecie, ustawień świata i logowania przy 390 oraz 1440 px.
+
+Weryfikacja 2.3 dotyczy podglądów i nawigacji. Nie potwierdza logowania, uprawnień, zapisu danych ani pełnej zgodności z WCAG; nie zamyka oceny prototypu z 0.5 ani kolejnych punktów 2.4–2.7.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres).

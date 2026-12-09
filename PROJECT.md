@@ -453,7 +453,11 @@ W 2.1 wartości wyglądu wydzielono do osobnego `public/assets/css/tokens.css`, 
 
 W 2.2 przygotowano wspólne fragmenty PHP dla przycisku, pola formularza, komunikatu i karty wizualnej oraz osobny `components.css`. Istniejące widoki korzystają ze wspólnych przycisków i kart informacyjnych. Komponenty przyjmują jawne parametry i kodują tekst; nie dodają modelu danych kart świata, zapisu formularzy ani reguł dostępu. Wybrany podział ogranicza powtarzanie struktury HTML i stylów w kolejnych modułach. Kontrakty i sposób weryfikacji opisuje [README — Komponenty interfejsu](README.md#komponenty-interfejsu).
 
-Etap 2 przygotowuje wspólne elementy, a strony i operacje biznesowe powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
+W 2.3 przygotowano 12 podglądów stron w osobnej przestrzeni `/preview`, aby ocenić układy i przejścia przed wdrożeniem kont i danych świata. Szablony podzielono według przyszłych modułów; korzystają ze wspólnego layoutu Sahara Dark, nagłówka i nawigacji zwijanej na małych ekranach. Podgląd świata otwiera O świecie, ma pięć zakładek z osobnymi adresami i przewijanym poziomo paskiem oraz oddzielny odnośnik ustawień. Bez JavaScript główne odnośniki pozostają widoczne. Każdy podgląd oznacza dane przykładowe, a pola i operacje zapisu są wyłączone. Graf i Spójność mają TBI; TBI grafu jest etapem przygotowania interfejsu i nie usuwa grafów z podstawowego MVP.
+
+Podglądy nie zmieniają docelowej [mapy stron](#mapa-stron), reguł prywatności ani uprawnień. Ich nagłówek umożliwia przechodzenie między przykładami, bez rozpoznawania kont i ról; nie udostępnia danych prawdziwego świata. Docelowe adresy modułów nadal zwracają 404. Osobną przestrzeń podglądów wybrano zamiast przedwczesnego publikowania tych adresów. Lista tras, ograniczenia i sposób weryfikacji są w [README — Podglądy stron i nawigacja](README.md#podglądy-stron-i-nawigacja).
+
+Etap 2 przygotowuje wspólne elementy i podglądy, a operacje biznesowe stron powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
 
 ## Realizacja na WdPAI
 

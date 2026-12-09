@@ -94,6 +94,11 @@ try {
 
     $projectRoot = dirname(__DIR__, 2);
     $css = $readFixture($projectRoot . '/public/assets/css/style.css');
+    $tokensCss = $readFixture($projectRoot . '/public/assets/css/tokens.css');
+    $componentsCss = $readFixture($projectRoot . '/public/assets/css/components.css');
+    $navigationCss = $readFixture($projectRoot . '/public/assets/css/navigation.css');
+    $previewCss = $readFixture($projectRoot . '/public/assets/css/preview.css');
+    $navigationJs = $readFixture($projectRoot . '/public/assets/js/navigation.js');
 } catch (Throwable $error) {
     fwrite(STDERR, 'Routing HTTP tests: ' . $error->getMessage() . PHP_EOL);
     exit(1);
@@ -108,6 +113,11 @@ $tests = [
     'GET /index.php' => $home,
     'GET /index.html' => $home,
     'GET /assets/css/style.css' => ['status' => 200, 'type' => 'text/css', 'body' => $css],
+    'GET /assets/css/tokens.css' => ['status' => 200, 'type' => 'text/css', 'body' => $tokensCss],
+    'GET /assets/css/components.css' => ['status' => 200, 'type' => 'text/css', 'body' => $componentsCss],
+    'GET /assets/css/navigation.css' => ['status' => 200, 'type' => 'text/css', 'body' => $navigationCss],
+    'GET /assets/css/preview.css' => ['status' => 200, 'type' => 'text/css', 'body' => $previewCss],
+    'GET /assets/js/navigation.js' => ['status' => 200, 'type' => ['application/javascript', 'text/javascript'], 'body' => $navigationJs],
     'GET /?q=myra&id=99' => $home,
     'GET /index.html?q=myra&id=99' => $home,
     'GET /?view=../composer.json&layout=../composer.json&title=%3Cscript%3Eunexpected%3C/script%3E' => $home,
@@ -138,10 +148,38 @@ $tests = [
     'GET /templates/partials/navigation.php' => ['status' => 404],
     'GET /vendor/autoload.php' => ['status' => 404],
     'GET /missing.php' => ['status' => 404],
+    'GET /src/Controller/PreviewController.php' => ['status' => 404],
+    'GET /templates/preview/index.php' => ['status' => 404],
 ];
+
+$previewPaths = [
+    '/preview', '/preview/discover', '/preview/library', '/preview/world',
+    '/preview/world/graph', '/preview/world/entities', '/preview/world/events',
+    '/preview/world/consistency', '/preview/world/settings', '/preview/account/settings',
+    '/preview/login', '/preview/register',
+];
+foreach ($previewPaths as $path) {
+    $tests['GET ' . $path] = ['status' => 200, 'preview' => $path, 'charset' => 'utf-8'];
+}
+foreach (['/preview', '/preview/world', '/preview/login', '/preview/account/settings'] as $path) {
+    $tests['HEAD ' . $path] = ['status' => 200, ...$emptyPhp];
+}
+foreach (['/preview/login', '/preview/register', '/preview/world/settings', '/preview/account/settings'] as $path) {
+    $tests['POST ' . $path] = [...$methodNotAllowed, 'requestBody' => 'preview-http-test=1'];
+}
+$tests['PUT /preview/world'] = $methodNotAllowed;
+$tests['GET /preview/discover?view=../composer.json&title=preview-http-marker'] = ['status' => 200, 'preview' => '/preview/discover', 'charset' => 'utf-8'];
+$tests['GET /preview/world?role=creator&world_id=99&title=preview-http-marker'] = ['status' => 200, 'preview' => '/preview/world', 'charset' => 'utf-8'];
+foreach ([
+    '/preview/missing', '/preview/world/unknown', '/preview/world/42',
+    '/library', '/login', '/register', '/account/settings', '/worlds/1', '/worlds/1/settings',
+] as $path) {
+    $tests['GET ' . $path] = $notFound;
+}
 
 $failures = [];
 $canonicalHome = null;
+$canonicalPreviews = [];
 foreach ($tests as $name => $expected) {
     try {
         [$method, $target] = explode(' ', $name, 2);
@@ -159,8 +197,8 @@ foreach ($tests as $name => $expected) {
         $expect($response['status'] === $expected['status'], 'Expected HTTP ' . $expected['status'] . '; ' . $details);
         $expect(count($contentTypes) === 1, 'Expected one Content-Type header; ' . $details);
         $type = strtolower(trim(explode(';', $contentType, 2)[0]));
-        $expectedType = $expected['type'] ?? 'text/html';
-        $expect($type === $expectedType, 'Expected MIME type ' . $expectedType . '; ' . $details);
+        $expectedTypes = (array) ($expected['type'] ?? 'text/html');
+        $expect(in_array($type, $expectedTypes, true), 'Expected MIME type ' . implode(' or ', $expectedTypes) . '; ' . $details);
 
         if (isset($expected['charset'])) {
             $expect(
@@ -194,8 +232,10 @@ foreach ($tests as $name => $expected) {
                 'Twój świat.<br>Wszystko jest<br><em>połączone.</em>',
                 'id="graph-title">Powiązania Elary w świecie Asteria</title>',
                 'id="idea"',
-                'href="/#idea"',
-                'href="/#world-preview"',
+                'href="/preview/discover"',
+                'href="/preview/library"',
+                'href="/preview/world"',
+                'href="/preview/account/settings"',
             ] as $fragment) {
                 $expect(str_contains($response['body'], $fragment), 'Missing expected home page markup ' . json_encode($fragment, JSON_UNESCAPED_UNICODE) . '; ' . $details);
             }
@@ -203,6 +243,24 @@ foreach ($tests as $name => $expected) {
                 $canonicalHome = $response['body'];
             } else {
                 $expect($response['body'] === $canonicalHome, 'Home aliases and query variants must return identical HTML; ' . $details);
+            }
+        }
+        if (isset($expected['preview'])) {
+            foreach (['html', 'head', 'body', 'main', 'footer', 'h1'] as $element) {
+                $expect(preg_match_all('~<' . $element . '\b~i', $response['body']) === 1, 'Expected one preview ' . $element . '; ' . $details);
+            }
+            $expect(preg_match_all('~<header\b[^>]*\bclass=[\'"][^\'"]*\bsite-header\b[^\'"]*[\'"][^>]*>~i', $response['body']) === 1, 'Expected one shared preview site header; ' . $details);
+            foreach (['Podgląd interfejsu', 'Dane przykładowe.', 'zapis i logowanie są niedostępne', '/assets/css/preview.css', '/assets/css/navigation.css', '/assets/js/navigation.js'] as $fragment) {
+                $expect(str_contains($response['body'], $fragment), 'Missing preview content ' . $fragment . '; ' . $details);
+            }
+            foreach (['preview-http-marker', 'Stack trace:', 'Fatal error:', '/var/www/html/', 'Uncaught'] as $diagnostic) {
+                $expect(!str_contains($response['body'], $diagnostic), 'Preview exposed request content or diagnostics; ' . $details);
+            }
+            $previewPath = $expected['preview'];
+            if (isset($canonicalPreviews[$previewPath])) {
+                $expect($canonicalPreviews[$previewPath] === $response['body'], 'Query parameters changed preview HTML; ' . $details);
+            } else {
+                $canonicalPreviews[$previewPath] = $response['body'];
             }
         }
         if (isset($expected['allow'])) {
