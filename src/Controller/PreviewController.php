@@ -24,35 +24,38 @@ final class PreviewController extends BaseController
     ];
 
     private const array PAGES = [
-        'index' => ['preview/index', 'Podglądy interfejsu', 'Przegląd układów stron i przejść między nimi.'],
-        'discover' => ['discover/index', 'Odkrywaj', 'Układ katalogu przykładowych światów.'],
-        'library' => ['library/index', 'Biblioteka', 'Układ własnych i udostępnionych projektów.'],
-        'world-about' => ['worlds/about', 'O świecie', 'Wprowadzenie do przykładowego świata Asteria.'],
-        'world-graph' => ['worlds/graph', 'Graf', 'Miejsce na przyszłe widoki powiązań świata.'],
-        'world-entities' => ['worlds/entities', 'Karty', 'Układ listy elementów świata.'],
-        'world-events' => ['worlds/events', 'Wydarzenia', 'Układ listy wydarzeń bez założenia konkretnego kalendarza.'],
-        'world-consistency' => ['worlds/consistency', 'Spójność', 'TBI — kontrola spójności w extended MVP.'],
-        'world-settings' => ['worlds/settings', 'Ustawienia świata', 'Układ informacji i ustawień projektu.'],
-        'account-settings' => ['account/settings', 'Ustawienia konta', 'Układ ustawień przykładowego konta.'],
-        'login' => ['auth/login', 'Logowanie', 'Układ ekranu logowania.'],
-        'register' => ['auth/register', 'Rejestracja', 'Układ ekranu tworzenia konta.'],
+        'index' => ['preview/index', 'preview.pages.index.heading', 'preview.pages.index.description'],
+        'discover' => ['discover/index', 'preview.pages.discover.heading', 'preview.pages.discover.description'],
+        'library' => ['library/index', 'preview.pages.library.heading', 'preview.pages.library.description'],
+        'world-about' => ['worlds/about', 'preview.pages.world-about.heading', 'preview.pages.world-about.description'],
+        'world-graph' => ['worlds/graph', 'preview.pages.world-graph.heading', 'preview.pages.world-graph.description'],
+        'world-entities' => ['worlds/entities', 'preview.pages.world-entities.heading', 'preview.pages.world-entities.description'],
+        'world-events' => ['worlds/events', 'preview.pages.world-events.heading', 'preview.pages.world-events.description'],
+        'world-consistency' => ['worlds/consistency', 'preview.pages.world-consistency.heading', 'preview.pages.world-consistency.description'],
+        'world-settings' => ['worlds/settings', 'preview.pages.world-settings.heading', 'preview.pages.world-settings.description'],
+        'account-settings' => ['account/settings', 'preview.pages.account-settings.heading', 'preview.pages.account-settings.description'],
+        'login' => ['auth/login', 'preview.pages.login.heading', 'preview.pages.login.description'],
+        'register' => ['auth/register', 'preview.pages.register.heading', 'preview.pages.register.description'],
     ];
 
     public function show(string $page): void
     {
-        [$view, $heading, $description] = self::PAGES[$page]
+        [$view, $headingKey, $descriptionKey] = self::PAGES[$page]
             ?? throw new InvalidArgumentException('Unknown preview page.');
+
+        $heading = $this->translator->t($headingKey);
+        $description = $this->translator->t($descriptionKey);
 
         $pages = [];
         foreach (self::PAGES as $key => [, $label, $summary]) {
             if ($key !== 'index') {
-                $pages[] = ['label' => $label, 'path' => self::PATHS[$key], 'description' => $summary];
+                $pages[] = ['label' => $this->translator->t($label), 'path' => self::PATHS[$key], 'description' => $this->translator->t($summary)];
             }
         }
 
         $this->render($view, [
-            'title' => $heading . ' — Podgląd | WorldGraph',
-            'description' => $description . ' Dane demonstracyjne, bez operacji zapisu.',
+            'title' => $this->translator->t('preview.meta.title', ['heading' => $heading]),
+            'description' => $this->translator->t('preview.meta.description', ['description' => $description]),
             'heading' => $heading,
             'isPreview' => true,
             'currentPath' => self::PATHS[$page],
@@ -72,18 +75,18 @@ final class PreviewController extends BaseController
                 'author' => 'Autor przykładowy',
             ],
             'worlds' => [
-                ['name' => 'Asteria', 'description' => 'Świat dwóch księżyców i zapomnianych przysiąg.', 'meta' => 'Projekt przykładowy'],
-                ['name' => 'Morze Popiołu', 'description' => 'Archipelag wysp, dawnych szlaków i niedokończonych opowieści.', 'meta' => 'Projekt przykładowy'],
-                ['name' => 'Kroniki Nocy', 'description' => 'Kraina wiecznego zmierzchu, odkryć i nieoczekiwanych sojuszy.', 'meta' => 'Projekt przykładowy'],
+                ['name' => 'Asteria', 'description' => 'Świat dwóch księżyców i zapomnianych przysiąg.', 'meta' => $this->translator->t('preview.shared.world-meta')],
+                ['name' => 'Morze Popiołu', 'description' => 'Archipelag wysp, dawnych szlaków i niedokończonych opowieści.', 'meta' => $this->translator->t('preview.shared.world-meta')],
+                ['name' => 'Kroniki Nocy', 'description' => 'Kraina wiecznego zmierzchu, odkryć i nieoczekiwanych sojuszy.', 'meta' => $this->translator->t('preview.shared.world-meta')],
             ],
             'entities' => [
-                ['name' => 'Elara', 'type' => 'Postać', 'summary' => 'Przykładowa bohaterka powiązana ze Srebrnym Zakonem.'],
-                ['name' => 'Wieża Świtu', 'type' => 'Lokacja', 'summary' => 'Miejsce pojawiające się w historii Elary.'],
-                ['name' => 'Kompas Północy', 'type' => 'Artefakt', 'summary' => 'Przedmiot łączący kilka wątków opowieści.'],
+                ['name' => 'Elara', 'type' => $this->translator->t('preview.entity-type.character'), 'summary' => 'Przykładowa bohaterka powiązana ze Srebrnym Zakonem.'],
+                ['name' => 'Wieża Świtu', 'type' => $this->translator->t('preview.entity-type.location'), 'summary' => 'Miejsce pojawiające się w historii Elary.'],
+                ['name' => 'Kompas Północy', 'type' => $this->translator->t('preview.entity-type.artifact'), 'summary' => 'Przedmiot łączący kilka wątków opowieści.'],
             ],
             'events' => [
-                ['name' => 'Noc dwóch księżyców', 'summary' => 'Przykład wydarzenia z udziałem bohaterów Asterii.', 'status' => 'Szkic · data nieustalona'],
-                ['name' => 'Odkrycie Wieży Świtu', 'summary' => 'Przykład kolejnego wpisu do opracowania.', 'status' => 'Szkic · kolejność nieustalona'],
+                ['name' => 'Noc dwóch księżyców', 'summary' => 'Przykład wydarzenia z udziałem bohaterów Asterii.', 'status' => $this->translator->t('preview.event-status.undated')],
+                ['name' => 'Odkrycie Wieży Świtu', 'summary' => 'Przykład kolejnego wpisu do opracowania.', 'status' => $this->translator->t('preview.event-status.unordered')],
             ],
         ], 'layouts/main');
     }

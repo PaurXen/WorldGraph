@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, wspólny layout Sahara z jasnym i ciemnym motywem oraz zapamiętywaniem wyboru, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer i testy w Docker Compose.** Podglądy pokazują dane przykładowe; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer i testy w Docker Compose.** Podglądy pokazują dane przykładowe; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -23,6 +23,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Kontrolery i widoki](#kontrolery-i-widoki)
 - [Tokeny CSS i typografia](#tokeny-css-i-typografia)
 - [Motywy Sahara — jasny i ciemny](#motywy-sahara--jasny-i-ciemny)
+- [Tłumaczenia PL/EN](#tłumaczenia-plen)
 - [Komponenty interfejsu](#komponenty-interfejsu)
 - [Podglądy stron i nawigacja](#podglądy-stron-i-nawigacja)
 - [Błędy i logi](#błędy-i-logi)
@@ -99,7 +100,7 @@ Sprawdzenie połączenia Nginx z PHP wykonuje osobny test HTTP:
 docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 ```
 
-Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query oraz niedostępność chronionych plików i przyszłych tras modułów. Nie zmienia danych aplikacji ani nie tworzy endpointów. Oczekiwany wynik: `Routing HTTP tests: 74 scenarios passed.`; kod 1 oznacza niepowodzenie.
+Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query, język w query/cookie oraz niedostępność chronionych plików i przyszłych tras modułów. Nie zmienia danych aplikacji ani nie tworzy endpointów. Oczekiwany wynik: `Routing HTTP tests: 99 scenarios passed.`; kod 1 oznacza niepowodzenie.
 
 ### Sprawdzenie routingu
 
@@ -127,7 +128,7 @@ Wspólne renderowanie stron pozostaje w bazowym kontrolerze, dzięki czemu kontr
 
 Renderowanie przyjmuje logiczną nazwę widoku, np. `home` lub `worlds/details`, oraz opcjonalnie layoutu, np. `layouts/main`. Odpowiadające pliki `.php` są wybierane wyłącznie z `templates/`, poza katalogiem publicznym. Nazwy mogą zawierać litery ASCII, cyfry, `_`, `-` oraz `/` rozdzielający segmenty. Nieprawidłowe nazwy są odrzucane; sprawdzana jest też rzeczywista ścieżka pliku, w tym dowiązania symboliczne, jego typ i dostępność do odczytu. Obie ścieżki są sprawdzane przed wykonaniem widoku.
 
-Widok otrzymuje dane jako tablicę `$data` w statycznej funkcji, bez `extract()` i bez dostępu do obiektu kontrolera przez `$this`. Widok i layout mają ponadto jawną zmienną `$components` z rendererem fragmentów; klucz `components` w `$data` nie zastępuje tej zmiennej. Layout otrzymuje `$data` oraz osobną zmienną `$content` z wyrenderowaną treścią widoku; klucz `content` w danych nie zastępuje tej zmiennej. Wartości nie są automatycznie kodowane; szablon koduje niezaufany tekst w miejscu wstawiania do HTML. Wspólny layout koduje tytuł i opis przez `htmlspecialchars()` z UTF-8. `$content` jest HTML-em wygenerowanym przez zaufany widok i trafia do dokumentu jako treść, bez ponownego kodowania.
+Widok otrzymuje dane jako tablicę `$data` w statycznej funkcji, bez `extract()` i bez dostępu do obiektu kontrolera przez `$this`. Widok i layout mają ponadto jawne zmienne `$components` z rendererem fragmentów oraz `$translator` z tłumaczem żądania; klucze w `$data` nie zastępują tych zmiennych. Layout otrzymuje `$data` oraz osobną zmienną `$content` z wyrenderowaną treścią widoku; klucz `content` w danych nie zastępuje tej zmiennej. Wartości nie są automatycznie kodowane; szablon koduje niezaufany tekst w miejscu wstawiania do HTML. Wspólny layout koduje tytuł i opis przez `htmlspecialchars()` z UTF-8. `$content` jest HTML-em wygenerowanym przez zaufany widok i trafia do dokumentu jako treść, bez ponownego kodowania.
 
 Widoki PHP są zaufanym kodem projektu i mają zachowywać bufor renderera. Renderer osobno buforuje widok i layout, a wynik emituje dopiero po ich poprawnym wykonaniu. Przy wyjątku lub niezrównoważonych buforach sprząta bufory otwarte podczas tej operacji. Przekazanie `null` jako layoutu zachowuje dotychczasowe renderowanie samego widoku.
 
@@ -198,6 +199,43 @@ Sprawdzenie ręczne po uruchomieniu środowiska:
 5. Przy zablokowanym zapisie przeglądarki sprawdź, czy przełączanie nadal działa w bieżącej stronie i nie powoduje błędu skryptu.
 
 Integrację sprawdzają istniejące `ControllerTest.php` (wczesny skrypt i dostępny przycisk na wspólnych stronach) oraz `RoutingHttpTest.php` (również HTTP 200, MIME i treść nowego zasobu). Polecenia i pozostałe testy są w [sekcji podglądów](#podglądy-stron-i-nawigacja); działanie preferencji i pierwszego renderowania wymaga także kontroli przeglądarkowej.
+
+## Tłumaczenia PL/EN
+
+Wspólny nagłówek udostępnia odnośniki **PL** i **EN**, również bez konta i JavaScript. PHP od razu generuje wybrany język, w tym tytuły, opisy, etykiety, teksty dostępności, komunikaty podglądów i strony błędów. `html lang` i `Content-Language` odpowiadają językowi interfejsu. Nazwy i treści przykładowego świata, kart i wydarzeń pozostają w języku autora.
+
+Kolejność wyboru: poprawne `?lang=pl` lub `?lang=en` → poprawne cookie `worldgraph_language` → domyślny polski. Inne wartości, tablice i próby wskazania pliku są ignorowane. Nie odczytujemy automatycznie języka przeglądarki. Jawny wybór przy żądaniu GET zapisuje cookie na 365 dni, dla ścieżki `/`, z `HttpOnly`, `SameSite=Lax` i `Secure` przy HTTPS; HEAD i pozostałe metody go nie zapisują. Na lokalnym HTTP nie ustawia się `Secure`.
+
+Gdy język został wybrany jawnie, lokalne odnośniki niosą `lang`, więc wybór przetrwa przejścia również bez przesyłania cookie. Przy samym zapisanym cookie adresy pozostają zwykłymi ścieżkami. Fragmenty strony nie powodują przeładowania. Przełącznik PL/EN zachowuje bieżącą ścieżkę, ale usuwa pozostałe parametry query; obecne podglądy nie mają działających filtrów ani paginacji. Przy ich wdrażaniu trzeba zachować zatwierdzone parametry danego widoku.
+
+Wybrano tłumaczenie po stronie PHP ze słownikami i cookie, aby pełny HTML i błędy były gotowe w wybranym języku bez JS. Tłumaczenie DOM przez JavaScript i zapis wyłącznie w `localStorage` wymagałyby osobnego przekazywania preferencji do PHP. Nie dodano biblioteki, konta, sesji ani endpointu językowego.
+
+| Plik | Odpowiedzialność |
+|---|---|
+| [pl.php](resources/lang/pl.php), [en.php](resources/lang/en.php) | Po 227 zgodnych kluczy zwykłego tekstu, np. `common.nav.library`, `errors.404.title`, `validation.required`. |
+| [Translator.php](src/Core/I18n/Translator.php) | `t($key, $parameters)`, interpolacja `{name}`, fallback do PL, odczyt z ustalonych plików, bezpieczne lokalne linki językowe. |
+| [LanguagePreference.php](src/Core/I18n/LanguagePreference.php) | Wybór języka z danych żądania i cookie, bez zapisu nagłówków i danych użytkownika. |
+| `public/index.php`, `config/routes.php` | Utworzenie tłumacza dla żądania, nagłówki i cookie, przekazanie do kontrolerów i błędów. |
+| `BaseController`, kontrolery i szablony | Wspólny tłumacz w kontrolerze i jawna zmienna `$translator` w widokach; kodowanie tekstu w miejscu wstawiania do HTML. |
+
+Brakujący klucz EN korzysta z polskiego odpowiednika; całkiem nieznany zwraca nazwę klucza. Test zgodności słowników ma wykrywać takie braki przed ukończeniem zmiany. Tłumacz zwraca tekst, a nie HTML; szablony i istniejące komponenty kodują również podstawione parametry. Przy braku autoloadera, katalogu lub renderera błędu awaryjna odpowiedź 500 pozostaje stałym tekstem PL/EN, bez zależności od tłumacza. Zachowano statusy, `Allow`, `Cache-Control: no-store` dla awarii i puste ciało HEAD.
+
+Walidacja biznesowa kont i edycji danych powstanie w odpowiednich modułach. Obecnie `validation.required` oraz test przetłumaczonego błędu pola potwierdzają przekazywanie komunikatu i kodowanie niezaufanego parametru z zachowaniem `aria-invalid`/`aria-describedby`; nie oznacza to działania rejestracji, logowania ani formularzy zapisu.
+
+Test tłumaczeń uruchom poleceniem:
+
+```sh
+docker compose exec -T php php tests/Unit/TranslationTest.php
+```
+
+Oczekiwane: `Translation tests: 18 scenarios passed.` Regresję zapewniają także istniejące testy kontrolerów, podglądów, komponentów, routera, HTTP i awarii; polecenia są w [sekcji podglądów](#podglądy-stron-i-nawigacja). Fixture testu awarii zawiera również klasy I18n i słowniki.
+
+Sprawdzenie ręczne:
+
+1. Otwórz `/preview`, wybierz EN, odśwież i przejdź do biblioteki, świata, ustawień oraz logowania. Etykiety powinny być angielskie, a treści świata pozostać źródłowe. Wybierz PL i powtórz.
+2. Sprawdź Tab i Enter na odnośnikach języka, widoczny fokus, oba motywy oraz szerokości 320, 390 i 1440 px.
+3. Wyłącz JavaScript i sprawdź oba odnośniki. Aby sprawdzić przejścia bez zapisanej preferencji, usuń tylko cookie `worldgraph_language`, wejdź z `?lang=en` i używaj odnośników strony.
+4. Sprawdź `/nieistniejaca-strona?lang=en` (404), `/?lang=en&q=%GG` (400) oraz `curl.exe -i -X POST http://localhost:8080/preview/login?lang=en` (405 i `Allow: GET, HEAD`). Wybór języka nie zmienia statusu ani uprawnień.
 
 ## Komponenty interfejsu
 
@@ -296,7 +334,7 @@ Sprawdzenie ręczne:
 4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
 5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` i `/worlds/42` powinny zwrócić 404.
 
-Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4; tłumaczenia, stany interfejsu i pełna kontrola dostępności pozostają w 2.5–2.7.
+Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4, a podstawowe PL/EN w 2.5; stany interfejsu i pełna kontrola dostępności pozostają w 2.6–2.7.
 
 ## Błędy i logi
 
@@ -492,4 +530,15 @@ Weryfikacja 2.3 dotyczy podglądów i nawigacji. Nie potwierdza logowania, upraw
 
 Weryfikacja obejmuje obecne widoki w Edge i emulację preferencji systemowej. Inne przeglądarki, przyszłe moduły oraz pełna dostępność pozostają do sprawdzenia w odpowiednich etapach; ukończenie 2.4 nie zamyka 2.5–2.7.
 
-Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
+9 grudnia 2026 zweryfikowano tłumaczenia z 2.5 na gałęzi `Interface`, na bazie `d1fe900` wraz ze zmianami roboczymi przed commitem:
+
+- Kontrola składni 36 plików PHP obejmujących nowe klasy, kontrolery, szablony, oba słowniki i zmienione testy przeszła. Siedem poleceń zaliczyło 260 scenariuszy: `Translation tests: 18 scenarios passed.`, `Controller tests: 42 scenarios passed; 0 skipped.`, `Preview tests: 27 scenarios passed.`, `Component tests: 33 scenarios passed.`, `Router tests: 22 scenarios passed.`, `Routing HTTP tests: 99 scenarios passed.` i `Error handling HTTP tests: 19 scenarios passed.`
+- Testy tłumaczeń potwierdziły zgodność 227 kluczy i parametrów obu słowników, fallback do PL, odrzucanie niepoprawnych języków, interpolację oraz kodowanie parametrów komunikatu pola. Sprawdzono izolację tłumacza od danych widoku, przekazanie go przez rejestrację tras oraz renderowanie wszystkich obecnych stron i błędów w EN bez surowych kluczy. Treści świata i nazwy pozostały źródłowe.
+- HTTP potwierdził query → cookie → PL, flagi cookie, brak zapisu preferencji na HEAD/POST, odrzucanie tablic i prób wyboru pliku, poprawne `Content-Language`, 400/404/405 oraz `Allow` i puste ciało HEAD. Test awarii potwierdził EN po wyjątku, odrzucenie częściowego wyniku i nieaktualnych nagłówków oraz dwujęzyczny tekst awaryjny przy niedostępnym autoloaderze, katalogu lub layoucie. Test katalogu poza `public/` sprawdza Nginx-owe 404, bez oczekiwania layoutu lub nagłówków aplikacji. Kontrole ujawnienia prywatnych znaczników i diagnostyki pozostały aktywne.
+- W odizolowanym headless Edge przez CDP sprawdzono 224 kombinacje: stronę główną, 12 podglądów i 404 w PL/EN, w obu motywach przy 320, 390, 768 i 1440 px. Potwierdzono poprawny język dokumentu, przetłumaczone etykiety, brak surowych kluczy i parametrów, brak poziomego przewijania, dotykowe odnośniki języka minimum 44 × 44 px oraz aktywne zakładki świata. Formularze podglądów pozostały nieaktywne. Dodatkowo sprawdzono angielski nagłówek na granicy 1100/1101 px.
+- Natywne Tab i Enter pozwoliły gościowi wybrać EN z nagłówka; fokus był widoczny. Cookie zachowało język po odświeżeniu i przejściu do biblioteki bez parametru. Po usuwaniu tylko cookie języka między żądaniami przejścia przez zakładki świata i główną nawigację nadal zachowywały EN dzięki jawnemu `lang` w odnośnikach.
+- Bez JavaScript sprawdzono 32 kombinacje strony głównej, biblioteki, Spójności i logowania: oba języki, oba motywy systemowe i szerokości 320/1440 px. Przełącznik języka oraz nawigacja pozostały dostępne, a dodatkowy natywny wybór EN na ekranie logowania z wyłączonym JS zadziałał. Nie wystąpiły nieprzechwycone błędy JavaScript. Obejrzano angielską stronę główną, bibliotekę, O świecie, ustawienia świata i logowanie przy 390 oraz 1440 px, a także polską stronę główną przy 390 px.
+
+Weryfikacja dotyczy obecnego interfejsu w Edge. Nie wdraża walidacji biznesowej kont i danych ani pełnego audytu WCAG; tłumaczenia kolejnych modułów trzeba rozwijać wraz z ich funkcjami. Kryterium tłumaczeń całej aplikacji pozostaje częściowe, a 2.6–2.7 i 12.5 pozostają otwarte.
+
+Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php).

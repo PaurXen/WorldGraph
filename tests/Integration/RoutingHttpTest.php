@@ -18,7 +18,7 @@ $readFixture = static function (string $path): string {
 };
 
 /** @return array{status: int, headers: array<string, list<string>>, body: string} */
-$request = static function (string $baseUrl, string $method, string $target, ?string $body): array {
+$request = static function (string $baseUrl, string $method, string $target, ?string $body, array $extraHeaders = []): array {
     $headers = [
         'Connection: close',
         'Accept-Encoding: identity',
@@ -36,7 +36,7 @@ $request = static function (string $baseUrl, string $method, string $target, ?st
         $headers[] = 'Content-Length: ' . strlen($body);
         $options['content'] = $body;
     }
-    $options['header'] = implode("\r\n", $headers);
+    $options['header'] = implode("\r\n", [...$headers, ...$extraHeaders]);
 
     $stream = @fopen($baseUrl . $target, 'rb', false, stream_context_create(['http' => $options]));
     if ($stream === false) {
@@ -179,13 +179,61 @@ foreach ([
     $tests['GET ' . $path] = $notFound;
 }
 
+foreach (['/', ...$previewPaths] as $path) {
+    $tests['GET ' . $path . '?lang=en'] = [
+        'status' => 200, 'locale' => 'en', 'charset' => 'utf-8', 'languageCookie' => 'en',
+        'contains' => ['href="/preview/library?lang=en"'],
+    ];
+}
+$tests['GET /preview/library (stored English)'] = [
+    'target' => '/preview/library', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
+    'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => null,
+];
+$tests['GET /preview/library?lang=pl (explicit Polish)'] = [
+    'target' => '/preview/library?lang=pl', 'status' => 200, 'locale' => 'pl', 'charset' => 'utf-8',
+    'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => 'pl',
+];
+$tests['GET /preview/library?lang=fr (invalid language)'] = [
+    'target' => '/preview/library?lang=fr', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
+    'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => null,
+];
+$tests['GET /preview/library?lang%5B%5D=pl (array language)'] = [
+    'target' => '/preview/library?lang%5B%5D=pl', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
+    'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => null,
+];
+$tests['GET /preview/library (invalid cookie)'] = [
+    'target' => '/preview/library', 'status' => 200, 'locale' => 'pl', 'charset' => 'utf-8',
+    'requestHeaders' => ['Cookie: worldgraph_language=..%2Fen'], 'languageCookie' => null,
+];
+$tests['GET /?lang=..%2Fcomposer.json'] = [
+    'status' => 200, 'locale' => 'pl', 'charset' => 'utf-8', 'languageCookie' => null,
+];
+$tests['GET /missing-page?lang=en'] = [
+    'status' => 404, 'locale' => 'en', 'charset' => 'utf-8', 'languageCookie' => 'en',
+];
+$tests['GET /?lang=en&q=%GG'] = [
+    'status' => 400, 'locale' => 'en', 'charset' => 'utf-8', 'languageCookie' => 'en',
+];
+$tests['HEAD /preview/library?lang=en'] = [
+    'status' => 200, 'locale' => 'en', ...$emptyPhp, 'languageCookie' => null,
+];
+$tests['HEAD /missing-page?lang=en'] = [
+    'status' => 404, 'locale' => 'en', ...$emptyPhp, 'languageCookie' => null,
+];
+$tests['POST /preview/login?lang=en'] = [
+    'status' => 405, 'locale' => 'en', 'charset' => 'utf-8', 'allow' => ['GET', 'HEAD'],
+    'languageCookie' => null, 'requestBody' => 'translation-test=1',
+];
+$tests['GET /resources/lang/en.php'] = ['status' => 404];
+
 $failures = [];
 $canonicalHome = null;
 $canonicalPreviews = [];
 foreach ($tests as $name => $expected) {
     try {
         [$method, $target] = explode(' ', $name, 2);
-        $response = $request($baseUrl, $method, $target, $expected['requestBody'] ?? null);
+        $target = $expected['target'] ?? $target;
+        $response = $request($baseUrl, $method, $target, $expected['requestBody'] ?? null, $expected['requestHeaders'] ?? []);
         $contentTypes = $response['headers']['content-type'] ?? [];
         $contentType = implode(', ', $contentTypes);
         $details = sprintf(
@@ -207,6 +255,7 @@ foreach ($tests as $name => $expected) {
                 preg_match('/(?:^|;)\s*charset\s*=\s*"?utf-8"?(?:\s*;|\s*$)/i', $contentType) === 1,
                 'Expected UTF-8 charset; ' . $details,
             );
+            $expect(($response['headers']['content-language'] ?? []) === [$expected['locale'] ?? 'pl'], 'Expected the selected Content-Language; ' . $details);
         }
         if (array_key_exists('body', $expected)) {
             $expect(
@@ -284,6 +333,33 @@ foreach ($tests as $name => $expected) {
             $allowed = array_map('trim', explode(',', implode(',', $response['headers']['allow'] ?? [])));
             sort($allowed, SORT_STRING);
             $expect($allowed === $expected['allow'], 'Expected Allow: GET, HEAD; ' . $details);
+        }
+        if (array_key_exists('languageCookie', $expected)) {
+            $cookies = $response['headers']['set-cookie'] ?? [];
+            $languageCookies = array_values(array_filter($cookies, static fn (string $cookie): bool => str_starts_with($cookie, 'worldgraph_language=')));
+            if ($expected['languageCookie'] === null) {
+                $expect($languageCookies === [], 'Language must only be persisted for explicit valid GET selection; ' . $details);
+            } else {
+                $expect(count($languageCookies) === 1 && str_starts_with($languageCookies[0], 'worldgraph_language=' . $expected['languageCookie'] . ';'), 'Expected one language preference cookie; ' . $details);
+                foreach (['path=/', 'httponly', 'samesite=lax'] as $attribute) {
+                    $expect(str_contains(strtolower($languageCookies[0]), $attribute), 'Missing language cookie attribute ' . $attribute . '; ' . $details);
+                }
+            }
+        }
+        if (isset($expected['locale']) && $response['body'] !== '') {
+            $expect(str_contains($response['body'], '<html lang="' . $expected['locale'] . '">'), 'Wrong document language; ' . $details);
+            $expect(str_contains($response['body'], 'id="language-switcher"'), 'The guest language control is missing; ' . $details);
+            $text = html_entity_decode(strip_tags($response['body']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $expect(preg_match('~\b(?:common|nav|home|preview|errors|validation)\.[a-z_][a-z0-9_.]*\b~i', $text) !== 1, 'An untranslated key is visible; ' . $details);
+            if ($expected['locale'] === 'en') {
+                $expect(!str_contains($text, 'Ciemny motyw') && str_contains($text, 'Library'), 'Shared navigation was not translated to English; ' . $details);
+                foreach (['request-marker', 'Stack trace:', 'Fatal error:', 'Uncaught'] as $diagnostic) {
+                    $expect(!str_contains($response['body'], $diagnostic), 'English response exposed diagnostics; ' . $details);
+                }
+            }
+            foreach ($expected['contains'] ?? [] as $fragment) {
+                $expect(str_contains($response['body'], $fragment), 'Missing language-preserving link; ' . $details);
+            }
         }
         if (isset($expected['error'])) {
             $messages = [

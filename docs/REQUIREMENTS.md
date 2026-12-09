@@ -59,6 +59,8 @@ Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, r
 
 Aktualizacja po TODO 2.4: **2026-12-09**, gałąź `Interface`, baza `7d1ea87` wraz ze zmianami roboczymi motywów. Kryterium 18 zweryfikowano dla obecnego wspólnego interfejsu w Edge: dwa motywy, wybór przed CSS, zapis, preferencja systemowa i scenariusze odmowy zapisu. [Wyniki i instrukcja powtórzenia](../README.md#motywy-sahara--jasny-i-ciemny) nie stanowią audytu WCAG ani przyznania punktów; kolejne moduły wymagają regresji obu motywów.
 
+Aktualizacja po TODO 2.5: **2026-12-09**, gałąź `Interface`, baza `d1fe900` wraz ze zmianami roboczymi tłumaczeń. Istniejący interfejs i błędy są renderowane w PL/EN ze słowników PHP; wybór jest dostępny bez konta i JS. Kryterium 30 zmienia status z „TODO” na „Częściowo”: przeszły testy mechanizmu i odpowiedzi, ale rzeczywiste formularze oraz ich walidacje powstaną w kolejnych modułach. [Opis i polecenia weryfikacji](../README.md#tłumaczenia-plen) rozróżniają tłumaczenie prezentacji od wdrożenia operacji biznesowych.
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -81,7 +83,7 @@ Aktualizacja po TODO 2.4: **2026-12-09**, gałąź `Interface`, baza `7d1ea87` w
 | 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko i szablon. |
 | 2 | [Docker](#2-docker) | Do weryfikacji | [Compose](../compose.yaml) i historyczne sprawdzenia w README. |
 | 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | Istnieją [plan architektury](../ARCHITECTURE.md), [router](../src/Core/Http/Router.php), [kontroler strony głównej](../src/Controller/HomeController.php) i [wspólne renderowanie](../src/Controller/BaseController.php); warstwy biznesowe pozostają do implementacji. |
-| 4 | [Routing](#4-routing) | Częściowo | [Przegląd routingu](../README.md#sprawdzenie-routingu) i testy 12 [stałych podglądów](../README.md#podglądy-stron-i-nawigacja); 74 scenariusze HTTP. Chronione przepływy i rzeczywiste adresy modułów pozostają do wdrożenia i sprawdzenia. |
+| 4 | [Routing](#4-routing) | Częściowo | [Przegląd routingu](../README.md#sprawdzenie-routingu) i testy 12 [stałych podglądów](../README.md#podglądy-stron-i-nawigacja); 99 scenariuszy HTTP, w tym wybór języka. Chronione przepływy i rzeczywiste adresy modułów pozostają do wdrożenia i sprawdzenia. |
 | 5 | [Obiektowy backend](#5-obiektowy-backend) | TODO | Współpracują [Router](../src/Core/Http/Router.php), [HomeController](../src/Controller/HomeController.php) i [BaseController](../src/Controller/BaseController.php); brak warstw Service, Repository i Domain oraz przypadków biznesowych. |
 | 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Częściowo | [Diagram pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności), bez schematu bazy. |
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
@@ -107,7 +109,7 @@ Aktualizacja po TODO 2.4: **2026-12-09**, gałąź `Interface`, baza `7d1ea87` w
 | 27 | [Security Bingo](#27-security-bingo) | Do doprecyzowania | Brak dokładnej karty Bingo od prowadzącego. |
 | 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php); [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli przyciski i karty. Brak pozostałych modułów aplikacji. |
 | 29 | [Czystość i przejrzystość kodu](#29-czystość-i-przejrzystość-kodu) | Częściowo | Istnieją typowane [router](../src/Core/Http/Router.php) i [kontrolery](../src/Controller/BaseController.php), osobna konfiguracja tras, pliki statyczne i [zasady warstw](../AGENTS.md#granice-warstw). |
-| 30 | [Tłumaczenia](#30-tłumaczenia) | TODO | Strona demonstracyjna jest po polsku; brak przełączania PL/EN. |
+| 30 | [Tłumaczenia](#30-tłumaczenia) | Częściowo | [Słowniki PHP i wybór PL/EN](../README.md#tłumaczenia-plen) obejmują istniejące widoki oraz błędy; przyszłe formularze i walidacja biznesowa wymagają wdrożenia w obu językach. |
 | 31 | [Testy jednostkowe](#31-testy-jednostkowe) | TODO | Istnieją skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php); brak wymaganych testów reguł domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
 | 33 | [PHP Mailer](#33-php-mailer) | TODO | Brak wysyłki e-mail i konfiguracji SMTP aplikacji. |
@@ -328,7 +330,7 @@ Aktualizacja po TODO 2.4: **2026-12-09**, gałąź `Interface`, baza `7d1ea87` w
 
 - **Warunek akceptacji:** Interfejs PL/EN obejmuje nawigację, formularze, walidację i komunikaty błędów; wybór języka zachowuje się spójnie między stronami. Nie wymaga automatycznego tłumaczenia autorskiej treści świata.
 - **Weryfikacja:** Przejść istotne przepływy w obu językach, także błędne dane i puste stany; sprawdzić brak brakujących kluczy i problemów z dłuższymi etykietami.
-- **Dowód:** Istnieje [layout z lang=pl](../templates/layouts/main.php), bez mechanizmu tłumaczeń. Docelowo: zasoby językowe, kod wyboru języka i wyniki scenariuszy.
+- **Dowód:** Istnieją słowniki [PL](../resources/lang/pl.php) i [EN](../resources/lang/en.php), po 227 zgodnych kluczy, [Translator](../src/Core/I18n/Translator.php), [wybór języka](../src/Core/I18n/LanguagePreference.php) oraz [layout](../templates/layouts/main.php) z dynamicznym `lang`. Nagłówek udostępnia PL/EN bez konta i JS. Poprawne query `lang` ma pierwszeństwo przed cookie, a domyślny język to PL; jawny język jest zachowany w lokalnych linkach. Tłumaczone są metadane, teksty interfejsu, etykiety, opisy dostępności i błędy 400/404/405/500; awaryjny tekst 500 pozostaje samodzielny i dwujęzyczny. Nazwy i treści świata nie są tłumaczone. Klucz `validation.required` i test przekazania zakodowanego błędu do pola przygotowują prezentację walidacji, bez reguł biznesowych. 9 grudnia 2026 na bazie `d1fe900` + zmiany robocze 2.5 przeszło 18 scenariuszy [TranslationTest](../tests/Unit/TranslationTest.php), 42 kontrolerów bez pominięć, 27 podglądów, 33 komponentów, 22 routera, 99 HTTP i 19 odizolowanych awarii — łącznie 260. [Opis i polecenia](../README.md#tłumaczenia-plen) obejmują kompletność słowników, interpolację i kodowanie, niedozwolony język, preferencję query/cookie, odpowiedzi obu języków oraz awarię katalogu/autoloadera. Pełne kryterium pozostaje częściowe do wdrożenia rzeczywistych formularzy, walidacji i procesów kolejnych modułów w obu językach.
 - **TODO:** 2.5, 12.5.
 
 ### 31. Testy jednostkowe

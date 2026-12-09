@@ -10,8 +10,8 @@ final class HomeController extends BaseController
     {
         $this->render('home', [
             'currentPath' => '/',
-            'title' => 'WorldGraph — wszystko jest połączone',
-            'description' => 'WorldGraph — pomysł na uporządkowaną przestrzeń dla postaci, miejsc i historii twojego fikcyjnego świata. Poznaj demonstracyjny szablon projektu.',
+            'title' => $this->translator->t('common.home.title'),
+            'description' => $this->translator->t('common.home.description'),
         ], 'layouts/main');
     }
 }

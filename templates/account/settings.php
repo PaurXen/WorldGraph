@@ -7,26 +7,26 @@ $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES
 ?>
 <section class="preview-content container" aria-labelledby="account-settings-title">
     <header class="preview-heading">
-        <p class="preview-eyebrow">Preferencje konta · podgląd</p>
+        <p class="preview-eyebrow"><?= $escape($translator->t('preview.account.eyebrow')) ?></p>
         <h1 id="account-settings-title"><?= $escape($data['heading']) ?></h1>
-        <p>Układ edycji danych własnego konta. Nie odczytuje profilu ani danych zalogowanego użytkownika.</p>
+        <p><?= $escape($translator->t('preview.account.introduction')) ?></p>
     </header>
     <div class="preview-columns">
         <div class="preview-panel preview-form">
             <fieldset class="preview-fieldset" disabled>
-                <legend class="preview-fieldset-title">Nazwa wyświetlana</legend>
-                <?= $components->render('form-field', ['id' => 'account-display-name', 'name' => 'display_name', 'label' => 'Nazwa wyświetlana', 'value' => 'Autor przykładowy', 'disabled' => true]) ?>
-                <?= $components->render('button', ['label' => 'Zapisz nazwę', 'disabled' => true]) ?>
+                <legend class="preview-fieldset-title"><?= $escape($translator->t('preview.shared.display-name')) ?></legend>
+                <?= $components->render('form-field', ['id' => 'account-display-name', 'name' => 'display_name', 'label' => $translator->t('preview.shared.display-name'), 'value' => 'Autor przykładowy', 'disabled' => true]) ?>
+                <?= $components->render('button', ['label' => $translator->t('preview.account.save-name'), 'disabled' => true]) ?>
             </fieldset>
         </div>
         <div class="preview-panel preview-form">
             <fieldset class="preview-fieldset" disabled>
-                <legend class="preview-fieldset-title">Zmiana hasła</legend>
-                <?= $components->render('form-field', ['id' => 'account-current-password', 'name' => 'current_password', 'label' => 'Obecne hasło', 'type' => 'password', 'autocomplete' => 'off', 'disabled' => true]) ?>
-                <?= $components->render('form-field', ['id' => 'account-new-password', 'name' => 'new_password', 'label' => 'Nowe hasło', 'type' => 'password', 'autocomplete' => 'off', 'disabled' => true]) ?>
-                <?= $components->render('button', ['label' => 'Zmień hasło', 'disabled' => true]) ?>
+                <legend class="preview-fieldset-title"><?= $escape($translator->t('preview.account.change-password')) ?></legend>
+                <?= $components->render('form-field', ['id' => 'account-current-password', 'name' => 'current_password', 'label' => $translator->t('preview.account.current-password'), 'type' => 'password', 'autocomplete' => 'off', 'disabled' => true]) ?>
+                <?= $components->render('form-field', ['id' => 'account-new-password', 'name' => 'new_password', 'label' => $translator->t('preview.account.new-password'), 'type' => 'password', 'autocomplete' => 'off', 'disabled' => true]) ?>
+                <?= $components->render('button', ['label' => $translator->t('preview.account.save-password'), 'disabled' => true]) ?>
             </fieldset>
         </div>
     </div>
-    <p class="preview-muted">Pola są nieaktywne. Nie wpisuj rzeczywistych danych dostępowych; obsługa kont powstanie w etapie 3.</p>
+    <p class="preview-muted"><?= $escape($translator->t('preview.account.note')) ?></p>
 </section>

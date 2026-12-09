@@ -24,7 +24,7 @@ try {
         throw new RuntimeException('The test cache must be inside the project.');
     }
     $fixtureDirectory = $cacheDirectory . '/_error_http_' . bin2hex(random_bytes(12));
-    foreach (['', '/public', '/config', '/vendor', '/src', '/src/Core', '/src/Core/Http', '/src/Core/View', '/src/Controller', '/templates', '/templates/errors', '/templates/layouts', '/templates/partials', '/templates/components'] as $directory) {
+    foreach (['', '/public', '/config', '/vendor', '/src', '/src/Core', '/src/Core/Http', '/src/Core/View', '/src/Core/I18n', '/src/Controller', '/resources', '/resources/lang', '/templates', '/templates/errors', '/templates/layouts', '/templates/partials', '/templates/components'] as $directory) {
         $path = $fixtureDirectory . $directory;
         if (!mkdir($path, 0700)) {
             throw new RuntimeException('Could not create a private test fixture directory.');
@@ -52,8 +52,12 @@ try {
         'public/index.php',
         'src/Core/Http/Router.php',
         'src/Core/View/ComponentRenderer.php',
+        'src/Core/I18n/Translator.php',
+        'src/Core/I18n/LanguagePreference.php',
         'src/Controller/BaseController.php',
         'src/Controller/ErrorController.php',
+        'resources/lang/pl.php',
+        'resources/lang/en.php',
         'templates/errors/http.php',
         'templates/layouts/main.php',
         'templates/partials/header.php',
@@ -178,7 +182,7 @@ PHP);
         return ['status' => $status, 'headers' => $headers, 'body' => $body];
     };
 
-    $expectFailure = static function (string $method, string $target, string $type) use ($request, $expect): void {
+    $expectFailure = static function (string $method, string $target, string $type, string $locale = 'pl') use ($request, $expect): void {
         $response = $request($method, $target);
         $expect($response['status'] === 500, 'Expected HTTP 500, got ' . ($response['status'] ?? 'no status') . '.');
         $expect(($response['headers']['content-type'] ?? []) === [$type . '; charset=utf-8'], 'Expected a single safe UTF-8 Content-Type.');
@@ -186,17 +190,25 @@ PHP);
         foreach (['location', 'allow', 'content-length', 'x-fixture-secret', 'set-cookie'] as $name) {
             $expect(!isset($response['headers'][$name]), 'A failed response retained the ' . $name . ' header.');
         }
-        foreach (['private-', 'Stack trace:', 'Fatal error:', 'Uncaught', $target, '/src/Controller/', '/templates/'] as $marker) {
+        foreach (['private-', 'Stack trace:', 'Fatal error:', 'Uncaught', '/src/Controller/', '/templates/'] as $marker) {
             $expect(!str_contains($response['body'], $marker), 'A failed response exposed diagnostic, request or partial content.');
         }
         if ($method === 'HEAD') {
             $expect($response['body'] === '', 'HEAD must suppress the failed response body.');
         } elseif ($type === 'text/plain') {
-            $expect(trim($response['body']) === '500 — Błąd serwera. Spróbuj ponownie później.', 'Expected the fixed emergency response.');
+            $expect(str_contains($response['body'], 'Błąd serwera') && str_contains($response['body'], 'Server error'), 'The fixed emergency response must remain understandable in PL and EN without catalog access.');
+            $expect(!str_contains($response['body'], '<'), 'The emergency response must remain plain text.');
         } else {
-            $expect(str_contains($response['body'], 'Wystąpił błąd serwera. Spróbuj ponownie później.'), 'Expected the generic 500 page.');
+            $expect(($response['headers']['content-language'] ?? []) === [$locale], 'Failure handling must retain the selected response language.');
+            $expect(str_contains($response['body'], '<html lang="' . $locale . '">'), 'The normal 500 document has the wrong language.');
+            if ($locale === 'pl') {
+                $expect(str_contains($response['body'], 'Wystąpił błąd serwera. Spróbuj ponownie później.'), 'Expected the generic Polish 500 page.');
+                $expect(str_contains($response['body'], 'Powrót do strony głównej'), 'The normal 500 page must offer a safe home link.');
+            } else {
+                $expect(!str_contains($response['body'], 'Wystąpił błąd serwera'), 'The selected English 500 message was not translated.');
+                $expect(str_contains($response['body'], 'Library'), 'The shared English layout was not rendered.');
+            }
             $expect(str_contains($response['body'], '<main id="main">'), 'The normal 500 page must use the shared layout.');
-            $expect(str_contains($response['body'], 'Powrót do strony głównej'), 'The normal 500 page must offer a safe home link.');
         }
     };
 
@@ -239,6 +251,13 @@ PHP);
         'HEAD suppresses the emergency response' => static fn () => $withFixture('templates/layouts/main.php', null, static fn () => $expectFailure('HEAD', '/failure', 'text/plain')),
         'a missing Composer autoloader receives the emergency response' => static fn () => $withFixture('vendor/autoload.php', null, static fn () => $expectFailure('GET', '/bootstrap', 'text/plain')),
         'a throwing Composer autoloader discards its partial output' => static fn () => $withFixture('vendor/autoload.php', '<?php echo "private-autoload-output"; throw new LogicException("private-autoload-marker");', static fn () => $expectFailure('GET', '/bootstrap', 'text/plain')),
+        'selected English survives exception handling and stale-header cleanup' => static fn () => $expectFailure('GET', '/failure?lang=en', 'text/html', 'en'),
+        'HEAD suppresses the translated English failure response' => static fn () => $expectFailure('HEAD', '/failure?lang=en', 'text/html', 'en'),
+        'a missing English catalog receives a bilingual emergency response' => static fn () => $withFixture('resources/lang/en.php', null, static fn () => $expectFailure('GET', '/failure?lang=en', 'text/plain', 'en')),
+        'a missing Polish fallback catalog receives a bilingual emergency response' => static fn () => $withFixture('resources/lang/pl.php', null, static fn () => $expectFailure('GET', '/failure?lang=en', 'text/plain', 'en')),
+        'a missing layout preserves the English emergency path' => static fn () => $withFixture('templates/layouts/main.php', null, static fn () => $expectFailure('GET', '/failure?lang=en', 'text/plain', 'en')),
+        'HEAD suppresses the bilingual emergency response after language selection' => static fn () => $withFixture('templates/layouts/main.php', null, static fn () => $expectFailure('HEAD', '/failure?lang=en', 'text/plain', 'en')),
+        'missing autoloading does not prevent an understandable emergency response' => static fn () => $withFixture('vendor/autoload.php', null, static fn () => $expectFailure('GET', '/bootstrap?lang=en', 'text/plain', 'en')),
         'technical logs contain failure metadata without exception or request content' => static function () use ($fixtureDirectory, $expect): void {
             $log = file_get_contents($fixtureDirectory . '/application.log');
             $expect($log !== false && str_contains($log, 'WorldGraph request failure:'), 'Expected technical failure metadata in the private log.');

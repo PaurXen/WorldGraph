@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — WorldGraph
 
-> Dokument planowanej architektury aplikacji. Dostępny jest punkt wejścia PHP, własny router, przekazywanie tras przez Nginx, kontrolery strony głównej, błędów i podglądów, wspólne renderowanie, layout z fragmentami nagłówka, nawigacji i stopki, komponenty interfejsu, responsywna nawigacja z JavaScript oraz testy w lokalnym środowisku Docker Compose. Strona startowa i podglądy korzystają ze statycznych danych; warstwy biznesowe pozostają do implementacji.
+> Dokument planowanej architektury aplikacji. Dostępny jest punkt wejścia PHP, własny router, przekazywanie tras przez Nginx, kontrolery strony głównej, błędów i podglądów, wspólne renderowanie, layout z fragmentami nagłówka, nawigacji i stopki, komponenty interfejsu, responsywna nawigacja z JavaScript oraz testy w lokalnym środowisku Docker Compose. Interfejs jest renderowany w PL/EN ze słowników PHP; strona startowa i podglądy korzystają ze statycznych danych. Warstwy biznesowe pozostają do implementacji.
 
 ## Spis treści
 
@@ -10,6 +10,7 @@
 - [Komponenty interfejsu — 2.2](#komponenty-interfejsu--22)
 - [Podglądy i nawigacja — 2.3](#podglądy-i-nawigacja--23)
 - [Motywy interfejsu — 2.4](#motywy-interfejsu--24)
+- [Tłumaczenia interfejsu — 2.5](#tłumaczenia-interfejsu--25)
 - [Planowany model pojęciowy](#planowany-model-pojęciowy)
   - [Pojęcia](#pojęcia)
   - [Własność i członkostwo](#własność-i-członkostwo)
@@ -89,6 +90,16 @@ To prezentacja bez kont, sesji i autoryzacji; ukrywanie nawigacji nie jest kontr
 Palety i `color-scheme` znajdują się w `tokens.css`. Wspólne fonty, odstępy i zaokrąglenia pozostają niezależne od motywu. CSS korzysta z jasnej palety systemowej tylko przy braku `data-theme`; bez JS nawigacja pozostaje dostępna, a przycisk motywu jest ukryty. Jasny blok powtórzono w klasycznej regule media, aby nie uzależniać obu palet od dodatkowych funkcji CSS. `navigation.js` nadal jest odrębnym skryptem z `defer`.
 
 Preferencja jest lokalnym stanem prezentacji, bez sesji, SQL, endpointu i zmian modelu świata. Wybrano przełącznik dwóch motywów bez trzeciej opcji; powrót do domyślnej preferencji systemowej można sprawdzić po usunięciu wyłącznie tego klucza. Kontrakt, testy i ograniczenia: [README — Motywy Sahara](README.md#motywy-sahara--jasny-i-ciemny).
+
+## Tłumaczenia interfejsu — 2.5
+
+[Translator](src/Core/I18n/Translator.php) odczytuje stałe słowniki [PL](resources/lang/pl.php) i [EN](resources/lang/en.php), po 227 zgodnych kluczy. `t()` wybiera tekst dla języka żądania, następnie polski odpowiednik, a przy braku obu zwraca klucz. Parametry zastępuje jako zwykły tekst, bez wykonywania HTML; kodowanie odbywa się w miejscu wstawienia do widoku lub w istniejącym komponencie. [BaseController](src/Controller/BaseController.php) przyjmuje tłumacza w konstruktorze i przekazuje go widokom jako osobną zmienną `$translator`, niezależną od `$data`. Kontrolery tłumaczą metadane oraz komunikaty, a szablony pozostałe teksty prezentacji. Komponenty i skrypty JS zachowują dotychczasowe kontrakty.
+
+[LanguagePreference](src/Core/I18n/LanguagePreference.php) rozstrzyga wyłącznie dozwolone `pl` i `en`: poprawne query `lang` ma pierwszeństwo przed cookie `worldgraph_language`, a przy braku obu obowiązuje PL. Nie buduje ścieżki pliku na podstawie niezaufanej wartości. [Punkt wejścia](public/index.php) tworzy tłumacza przed kontrolerami, ustawia `Content-Language` i przekazuje go do konfiguracji tras oraz obsługi błędów. Tylko jawny poprawny wybór w GET zapisuje cookie na rok, z `Path=/`, `HttpOnly`, `SameSite=Lax` i `Secure` przy HTTPS. Nie powstaje sesja, rekord konta ani nowy endpoint.
+
+Nagłówek zawiera zwykłe odnośniki PL/EN w grupie `language-switcher`; layout ustawia odpowiednie `html lang`. Wybór działa bez JS. Przy jawnym języku `Translator::url()` zachowuje go w lokalnych odnośnikach, również bez cookies; odrzuca zewnętrzne adresy i niedozwolone znaki. Przełącznik języka korzysta z bieżącej ścieżki bez innych query; działające filtry i paginacja jeszcze nie istnieją i przy ich wdrażaniu trzeba uwzględnić zachowanie parametrów. Autorskie dane świata pozostają źródłowe.
+
+Odpowiedzi aplikacji 400/404/405/500 korzystają ze słowników. Końcowy awaryjny tekst 500 jest samodzielny i dwujęzyczny, więc nie wymaga sprawnego katalogu ani autoloadera; dotychczasowa obsługa statusów, `Allow`, `HEAD` i odrzucania częściowej odpowiedzi pozostaje zachowana. Klucz `validation.required` oraz test kodowania komunikatu przy polu przygotowują prezentację błędów bez wdrażania reguł biznesowych. Test awarii zawiera kopię nowych zależności w prywatnym fixture. Zasoby, ograniczenia i weryfikacja: [README — Tłumaczenia PL/EN](README.md#tłumaczenia-plen).
 
 ## Planowany model pojęciowy
 

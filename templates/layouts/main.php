@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 ?>
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="<?= htmlspecialchars($translator->locale(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,7 +24,7 @@ declare(strict_types=1);
     <script src="/assets/js/navigation.js" defer></script>
 </head>
 <body id="top">
-    <a class="skip-link" href="#main">Przejdź do treści</a>
+    <a class="skip-link" href="#main"><?= htmlspecialchars($translator->t('common.skip'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
 
 <?php require dirname(__DIR__) . '/partials/header.php'; ?>
 
@@ -32,8 +32,8 @@ declare(strict_types=1);
 <?php if ($data['isPreview'] ?? false): ?>
         <div class="container preview-notice">
             <?= $components->render('alert', [
-                'title' => 'Podgląd interfejsu',
-                'message' => 'Dane przykładowe. Ten widok nie korzysta z kont ani bazy danych; zapis i logowanie są niedostępne.',
+                'title' => $translator->t('common.preview.title'),
+                'message' => $translator->t('common.preview.message'),
             ]) ?>
         </div>
 <?php endif; ?>

@@ -6,10 +6,18 @@ namespace WorldGraph\Controller;
 
 use InvalidArgumentException;
 use RuntimeException;
+use WorldGraph\Core\I18n\Translator;
 use WorldGraph\Core\View\ComponentRenderer;
 
 abstract class BaseController
 {
+    protected readonly Translator $translator;
+
+    public function __construct(?Translator $translator = null)
+    {
+        $this->translator = $translator ?? new Translator();
+    }
+
     protected function render(string $view, array $data = [], ?string $layout = null): void
     {
         $templateFile = $this->resolveTemplate($view);
@@ -51,9 +59,9 @@ abstract class BaseController
         $bufferLevel = ob_get_level();
         ob_start();
         try {
-            (static function (string $templateFile, array $data, ?string $content, ComponentRenderer $components): void {
+            (static function (string $templateFile, array $data, ?string $content, ComponentRenderer $components, Translator $translator): void {
                 require $templateFile;
-            })($templateFile, $data, $content, new ComponentRenderer());
+            })($templateFile, $data, $content, new ComponentRenderer(), $this->translator);
 
             if (ob_get_level() !== $bufferLevel + 1) {
                 throw new RuntimeException('Template did not preserve output buffering.');

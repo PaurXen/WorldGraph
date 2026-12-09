@@ -7,16 +7,16 @@ $escape = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES
 ?>
 <section class="preview-content container" aria-labelledby="preview-title">
     <header class="preview-heading">
-        <p class="preview-eyebrow">Interfejs WorldGraph</p>
+        <p class="preview-eyebrow"><?= $escape($translator->t('preview.index.eyebrow')) ?></p>
         <h1 id="preview-title"><?= $escape($data['heading']) ?></h1>
-        <p>Wybierz ekran, aby obejrzeć jego układ i przejścia między stronami. Przykładowe dane nie są zapisywane, a formularze pozostają nieaktywne.</p>
+        <p><?= $escape($translator->t('preview.index.introduction')) ?></p>
     </header>
     <div class="preview-grid">
 <?php foreach ($data['pages'] as $page): ?>
         <?= $components->render('card', [
             'title' => $page['label'], 'text' => $page['description'], 'headingLevel' => 2,
-            'meta' => 'Podgląd interfejsu',
-            'actions' => [['label' => 'Otwórz podgląd', 'href' => $page['path'], 'icon' => '↗']],
+            'meta' => $translator->t('preview.shared.interface'),
+            'actions' => [['label' => $translator->t('preview.shared.open'), 'href' => $translator->url($page['path']), 'icon' => '↗']],
         ]) ?>
 <?php endforeach; ?>
     </div>
