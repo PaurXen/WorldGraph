@@ -9,6 +9,7 @@
 - [Planowany przepływ](#planowany-przepływ)
 - [Komponenty interfejsu — 2.2](#komponenty-interfejsu--22)
 - [Podglądy i nawigacja — 2.3](#podglądy-i-nawigacja--23)
+- [Motywy interfejsu — 2.4](#motywy-interfejsu--24)
 - [Planowany model pojęciowy](#planowany-model-pojęciowy)
   - [Pojęcia](#pojęcia)
   - [Własność i członkostwo](#własność-i-członkostwo)
@@ -80,6 +81,14 @@ Kontroler przygotowuje wyłącznie stałe dane demonstracyjne i renderuje widoki
 Wspólny nagłówek ma jedną listę odnośników. `navigation.js`, ładowany przez `defer`, po inicjalizacji włącza zwijanie przy szerokości do 1100 px; bez JS odnośniki pozostają widoczne. Skrypt synchronizuje `hidden`, `aria-expanded` i fokus przy otwieraniu, Escape, wyborze odnośnika i zmianie szerokości. Przewija jedynie pasek zakładek świata, aby pokazać aktywną pozycję. Reguły nagłówka przeniesiono z `style.css` do `navigation.css`; `preview.css` odpowiada za układy nowych stron, przy zachowaniu wspólnych tokenów Sahara. Nie dodano zależności frontendowych.
 
 To prezentacja bez kont, sesji i autoryzacji; ukrywanie nawigacji nie jest kontrolą dostępu. Docelowe reguły produktu z PROJECT.md nadal wymagają egzekwowania w backendzie przy wdrażaniu modułów. Adresy, testy i ręczną weryfikację opisuje [README — Podglądy stron i nawigacja](README.md#podglądy-stron-i-nawigacja).
+
+## Motywy interfejsu — 2.4
+
+[theme.js](public/assets/js/theme.js) jest małym skryptem przeglądarkowym, uruchamianym synchronicznie w `head` przed CSS. Odczytuje tylko poprawne `light`/`dark` z `localStorage` pod kluczem `worldgraph.theme`, a przy braku ręcznego wyboru korzysta z `matchMedia('(prefers-color-scheme: dark)')`. Ustawia `data-theme` na `html` oraz `meta theme-color`; zmiany systemowe uwzględnia do ręcznego wyboru. Po `DOMContentLoaded` podpina natywny przycisk o stałej nazwie „Ciemny motyw”, ustawia `aria-pressed` i ujawnia kontrolkę. Przy odmowie odczytu lub zapisu preferencji nie przerywa działania strony.
+
+Palety i `color-scheme` znajdują się w `tokens.css`. Wspólne fonty, odstępy i zaokrąglenia pozostają niezależne od motywu. CSS korzysta z jasnej palety systemowej tylko przy braku `data-theme`; bez JS nawigacja pozostaje dostępna, a przycisk motywu jest ukryty. Jasny blok powtórzono w klasycznej regule media, aby nie uzależniać obu palet od dodatkowych funkcji CSS. `navigation.js` nadal jest odrębnym skryptem z `defer`.
+
+Preferencja jest lokalnym stanem prezentacji, bez sesji, SQL, endpointu i zmian modelu świata. Wybrano przełącznik dwóch motywów bez trzeciej opcji; powrót do domyślnej preferencji systemowej można sprawdzić po usunięciu wyłącznie tego klucza. Kontrakt, testy i ograniczenia: [README — Motywy Sahara](README.md#motywy-sahara--jasny-i-ciemny).
 
 ## Planowany model pojęciowy
 

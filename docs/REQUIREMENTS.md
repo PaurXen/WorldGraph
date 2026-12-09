@@ -57,6 +57,8 @@ Aktualizacja dowodów HTML, designu, współdzielenia i testów po TODO 2.2: **2
 
 Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, routingu i nawigacji mobilnej/desktopowej. JavaScript zmienia status z „TODO” na „Częściowo” na podstawie sprawdzonych interakcji menu i zakładek; pozostałe statusy pozostają bez zmian. [Wyniki i ograniczenia](../README.md#weryfikacja-konfiguracji) dotyczą podglądów, bez backendu modułów.
 
+Aktualizacja po TODO 2.4: **2026-12-09**, gałąź `Interface`, baza `7d1ea87` wraz ze zmianami roboczymi motywów. Kryterium 18 zweryfikowano dla obecnego wspólnego interfejsu w Edge: dwa motywy, wybór przed CSS, zapis, preferencja systemowa i scenariusze odmowy zapisu. [Wyniki i instrukcja powtórzenia](../README.md#motywy-sahara--jasny-i-ciemny) nie stanowią audytu WCAG ani przyznania punktów; kolejne moduły wymagają regresji obu motywów.
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -79,7 +81,7 @@ Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, r
 | 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko i szablon. |
 | 2 | [Docker](#2-docker) | Do weryfikacji | [Compose](../compose.yaml) i historyczne sprawdzenia w README. |
 | 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | Istnieją [plan architektury](../ARCHITECTURE.md), [router](../src/Core/Http/Router.php), [kontroler strony głównej](../src/Controller/HomeController.php) i [wspólne renderowanie](../src/Controller/BaseController.php); warstwy biznesowe pozostają do implementacji. |
-| 4 | [Routing](#4-routing) | Częściowo | [Przegląd routingu](../README.md#sprawdzenie-routingu) i testy 12 [stałych podglądów](../README.md#podglądy-stron-i-nawigacja); 73 scenariusze HTTP. Chronione przepływy i rzeczywiste adresy modułów pozostają do wdrożenia i sprawdzenia. |
+| 4 | [Routing](#4-routing) | Częściowo | [Przegląd routingu](../README.md#sprawdzenie-routingu) i testy 12 [stałych podglądów](../README.md#podglądy-stron-i-nawigacja); 74 scenariusze HTTP. Chronione przepływy i rzeczywiste adresy modułów pozostają do wdrożenia i sprawdzenia. |
 | 5 | [Obiektowy backend](#5-obiektowy-backend) | TODO | Współpracują [Router](../src/Core/Http/Router.php), [HomeController](../src/Controller/HomeController.php) i [BaseController](../src/Controller/BaseController.php); brak warstw Service, Repository i Domain oraz przypadków biznesowych. |
 | 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Częściowo | [Diagram pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności), bez schematu bazy. |
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
@@ -89,11 +91,11 @@ Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, r
 | 11 | [Złożoność bazy danych](#11-złożoność-bazy-danych) | Do doprecyzowania | Brak szczegółowego progu prowadzącego i schematu aplikacji. |
 | 12 | [Eksport bazy do pliku .sql](#12-eksport-bazy-do-pliku-sql) | TODO | Brak eksportu bazy aplikacji. |
 | 13 | [PHP](#13-php) | Częściowo | Istnieją [punkt wejścia PHP](../public/index.php), [router](../src/Core/Http/Router.php), [kontroler](../src/Controller/HomeController.php), [renderowanie widoków](../src/Controller/BaseController.php) i testy CLI; operacje biznesowe pozostają do implementacji. |
-| 14 | [JavaScript](#14-javascript) | Częściowo | [Nawigacja JS](../public/assets/js/navigation.js): zwijane menu, zarządzanie fokusem i widoczność aktywnej zakładki świata; [wyniki kontroli](../README.md#weryfikacja-konfiguracji). Kryterium 14 oznacza JavaScript. |
+| 14 | [JavaScript](#14-javascript) | Częściowo | [Nawigacja JS](../public/assets/js/navigation.js) i [motywy](../public/assets/js/theme.js): menu, fokus, zakładki oraz zapamiętywanie wyglądu; [wyniki kontroli](../README.md#weryfikacja-konfiguracji). Kryterium 14 oznacza JavaScript. |
 | 15 | [Fetch API (AJAX)](#15-fetch-api-ajax) | TODO | Brak działającego Fetch i endpointów aplikacji. |
-| 16 | [Design](#16-design) | Częściowo | [Podglądy stron](../README.md#podglądy-stron-i-nawigacja), wspólne komponenty i [tokeny Sahara Dark](../public/assets/css/tokens.css); status prototypu w TODO 0.5 to `[?]`. |
+| 16 | [Design](#16-design) | Częściowo | [Podglądy stron](../README.md#podglądy-stron-i-nawigacja), wspólne komponenty i [tokeny obu motywów Sahara](../public/assets/css/tokens.css); status prototypu w TODO 0.5 to `[?]`. |
 | 17 | [Responsywność](#17-responsywność) | Częściowo | [Menu](../public/assets/css/navigation.css), [układy podglądów](../public/assets/css/preview.css) i sprawdzenia przy 320–1440 px, również bez JS; [wyniki](../README.md#weryfikacja-konfiguracji). |
-| 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | TODO | [Tokeny CSS](../public/assets/css/tokens.css) definiują jeden ciemny wariant Sahara; brak przełączania. |
+| 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | Zweryfikowane | [Oba motywy Sahara](../README.md#motywy-sahara--jasny-i-ciemny), dwustanowy przełącznik, zapis i preferencja systemowa. Edge, 2026-12-09, baza `7d1ea87` + zmiany robocze 2.4; [wyniki](../README.md#weryfikacja-konfiguracji). |
 | 19 | [Zgodność z WCAG](#19-zgodność-z-wcag) | Do doprecyzowania | Są elementy dostępności; brak określonej wersji i poziomu oceny. |
 | 20 | [Logowanie](#20-logowanie) | TODO | Jest [nieaktywny podgląd ekranu](../templates/auth/login.php); brak weryfikacji danych, sesji i backendu logowania. |
 | 21 | [Sesja użytkownika](#21-sesja-użytkownika) | TODO | Brak mechanizmu sesji aplikacji. |
@@ -212,7 +214,7 @@ Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, r
 
 - **Warunek akceptacji:** JavaScript realizuje rzeczywiste interakcje aplikacji, np. motyw, aktualizację danych lub obsługę grafów, z czytelną obsługą błędów i stanów interfejsu.
 - **Weryfikacja:** Sprawdzić interakcje w przeglądarce, błędy konsoli i scenariusze niepowodzenia; nie traktować samej obecności pliku JS jako dowodu.
-- **Dowód:** [navigation.js](../public/assets/js/navigation.js), dołączany przez [layout](../templates/layouts/main.php), obsługuje zwijane menu, `aria-expanded`, fokus i przewijanie aktywnej zakładki świata. 5 grudnia 2026 w Edge sprawdzono 56 widoków z JS i osiem bez niego, w tym klawiaturę, Escape, zmianę szerokości i bezpośrednie wejścia na zakładki; [wyniki](../README.md#weryfikacja-konfiguracji). Bez JS główne odnośniki są dostępne. Interakcje motywu, danych i grafów pozostają do implementacji. Zachowano uzgodnioną interpretację Python → JavaScript; istniejąca nawigacja uzasadnia status częściowy.
+- **Dowód:** [navigation.js](../public/assets/js/navigation.js), dołączany przez [layout](../templates/layouts/main.php), obsługuje zwijane menu, `aria-expanded`, fokus i przewijanie aktywnej zakładki świata. 5 grudnia 2026 w Edge sprawdzono 56 widoków z JS i osiem bez niego, w tym klawiaturę, Escape, zmianę szerokości i bezpośrednie wejścia na zakładki; [wyniki](../README.md#weryfikacja-konfiguracji). Bez JS główne odnośniki są dostępne. W 2.4 dodano [theme.js](../public/assets/js/theme.js) i sprawdzono przełączanie motywów, zapis preferencji oraz zachowanie przy odmowie zapisu; szczegóły w [kryterium 18](#18-tryb-darklight-mode). Interakcje danych i grafów pozostają do implementacji. Zachowano uzgodnioną interpretację Python → JavaScript; istniejąca nawigacja i motywy uzasadniają status częściowy.
 - **TODO:** 0.1, 2.3–2.4, 6.7, 7.3–7.8.
 
 ### 15. Fetch API (AJAX)
@@ -242,7 +244,7 @@ Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, r
 
 - **Warunek akceptacji:** Działają oba motywy, przełączanie przez data-theme, zapamiętanie wyboru i uwzględnienie preferencji systemowej; wybrany motyw jest ustawiany przed renderowaniem.
 - **Weryfikacja:** Sprawdzić oba motywy, odświeżenie, przejścia między stronami, pierwszy odczyt preferencji systemowej i czytelność stanów interfejsu.
-- **Dowód:** Istnieje tylko ciemna paleta Sahara w [tokenach CSS](../public/assets/css/tokens.css), używana przez [reguły strony](../public/assets/css/style.css). Brak przełącznika i mechanizmu zapamiętywania. Docelowo: kod motywów/JS i wyniki scenariuszy.
+- **Dowód:** [Tokeny CSS](../public/assets/css/tokens.css) definiują oba motywy Sahara i `color-scheme`. [theme.js](../public/assets/js/theme.js), dołączony przez [layout](../templates/layouts/main.php) przed CSS, ustawia `data-theme` z poprawnej wartości `worldgraph.theme` lub preferencji systemowej. [Nagłówek](../templates/partials/header.php) zawiera natywny przełącznik z `aria-pressed`. 9 grudnia 2026 na gałęzi `Interface`, baza `7d1ea87` + zmiany robocze 2.4, w headless Edge przez CDP przeszły 112 kombinacji widok/motyw/szerokość i 16 bez JS. Potwierdzono wybór przed arkuszami, odświeżenie, przejścia między stronami, system jasny/ciemny, pierwszeństwo wyboru użytkownika, błędny zapis, odmowę odczytu i zapisu oraz natywne Tab, Enter, spację, fokus i dostępną nazwę kontrolki. Testy integracji zaliczyły 42 scenariusze kontrolerów i 74 HTTP. [Instrukcja](../README.md#motywy-sahara--jasny-i-ciemny) i [datowane wyniki](../README.md#weryfikacja-konfiguracji) pozwalają powtórzyć sprawdzenie. Zakres obejmuje istniejący interfejs w Edge z emulacją preferencji systemowej; nie obejmuje innych przeglądarek, przyszłych modułów ani pełnego audytu WCAG.
 - **TODO:** 2.4, 2.7, 12.4.
 
 ### 19. Zgodność z WCAG

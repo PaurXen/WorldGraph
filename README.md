@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, wspólny layout Sahara Dark, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer i testy w Docker Compose.** Podglądy pokazują dane przykładowe; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, wspólny layout Sahara z jasnym i ciemnym motywem oraz zapamiętywaniem wyboru, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer i testy w Docker Compose.** Podglądy pokazują dane przykładowe; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -22,6 +22,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
   - [Sprawdzenie routingu](#sprawdzenie-routingu)
 - [Kontrolery i widoki](#kontrolery-i-widoki)
 - [Tokeny CSS i typografia](#tokeny-css-i-typografia)
+- [Motywy Sahara — jasny i ciemny](#motywy-sahara--jasny-i-ciemny)
 - [Komponenty interfejsu](#komponenty-interfejsu)
 - [Podglądy stron i nawigacja](#podglądy-stron-i-nawigacja)
 - [Błędy i logi](#błędy-i-logi)
@@ -98,7 +99,7 @@ Sprawdzenie połączenia Nginx z PHP wykonuje osobny test HTTP:
 docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 ```
 
-Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query oraz niedostępność chronionych plików i przyszłych tras modułów. Nie zmienia danych aplikacji ani nie tworzy endpointów. Oczekiwany wynik: `Routing HTTP tests: 73 scenarios passed.`; kod 1 oznacza niepowodzenie.
+Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query oraz niedostępność chronionych plików i przyszłych tras modułów. Nie zmienia danych aplikacji ani nie tworzy endpointów. Oczekiwany wynik: `Routing HTTP tests: 74 scenarios passed.`; kod 1 oznacza niepowodzenie.
 
 ### Sprawdzenie routingu
 
@@ -156,9 +157,9 @@ Sprawdzają przekazywanie danych i izolację zmiennych, składanie z layoutem, k
 
 Wartości wyglądu są wydzielone do [tokens.css](public/assets/css/tokens.css), ładowanego przed regułami komponentów, nawigacji i stron przez wspólny layout. Oddzielny arkusz zastępuje definicje na początku pliku reguł, dzięki czemu kolory, typografię, odstępy i zaokrąglenia można zmieniać w jednym miejscu. Reguły komponentów, strony i istniejącego grafu SVG korzystają z tych wartości przez `var(...)`.
 
-Arkusz zawiera 76 używanych tokenów: 27 kolorów, 31 wartości typografii, 15 odstępów i 3 zaokrąglenia. W 2.2 dodano dziesięć kolorów przycisku usuwania i komunikatów. Grupy mają prefiksy `--color-*`, `--font-*` i `--text-*`, `--space-*` oraz `--radius-*`. Odstępy opierają się na skali 4 px zapisanej w `rem`; szerokości układu, breakpointy i geometria SVG pozostają w regułach strony.
+Arkusz zawiera 76 używanych nazw tokenów: 27 kolorów z osobnymi wartościami dla obu motywów, 31 wartości typografii, 15 odstępów i 3 zaokrąglenia. W 2.2 dodano dziesięć kolorów przycisku usuwania i komunikatów. Grupy mają prefiksy `--color-*`, `--font-*` i `--text-*`, `--space-*` oraz `--radius-*`. Odstępy opierają się na skali 4 px zapisanej w `rem`; szerokości układu, breakpointy i geometria SVG pozostają w regułach strony.
 
-Aktualna paleta to **Sahara Dark**: ciepłe ciemne tło, jasny tekst i pomarańczowy akcent. Korzystają z niej strona główna, strony błędów i podglądy. Jasny wariant, przełączanie i zapamiętywanie motywu należą do TODO 2.4.
+Dostępne są **Sahara Light** i **Sahara Dark**: ciepłe jasne lub ciemne tło i pomarańczowy akcent. Korzystają z nich strona główna, strony błędów i podglądy. Reguły typografii, odstępów i układu są wspólne. Zachowanie przełącznika opisuje poniższa sekcja.
 
 Fonty są udostępniane lokalnie z `public/assets/fonts/` przez `@font-face` z `font-display: swap`. Otwarcie strony nie wymaga połączenia z Google Fonts. Zestaw obejmuje podstawowy alfabet łaciński i rozszerzony z polskimi znakami:
 
@@ -175,6 +176,28 @@ Weryfikacja ręczna po uruchomieniu środowiska:
 1. Otwórz `/` i nieznany adres, np. `/nieistniejaca-strona`, przy szerokościach 320, 390 i 1440 px. Sprawdź nagłówki, polskie znaki, czytelność SVG i brak poziomego przewijania.
 2. W narzędziach przeglądarki sprawdź kolejność `tokens.css` → `components.css` → `navigation.css` → `style.css` (w podglądach dodatkowo `preview.css`), odpowiedzi 200 dla arkuszy i fontów oraz faktycznie używane rodziny fontów.
 3. Przejdź klawiszem Tab do „Przejdź do treści”, aktywuj Enterem i sprawdź dalszą nawigację. Wyniki wykonanych kontroli są zapisane w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+
+## Motywy Sahara — jasny i ciemny
+
+Wspólny nagłówek zawiera dwustanowy przycisk **Ciemny motyw**: wciśnięty oznacza motyw ciemny, wyłączony — jasny. Można go obsłużyć Enterem i spacją. Przy szerokości do 420 px etykieta jest wizualnie ukryta, ale pozostaje dostępna dla czytników ekranu; widoczna jest ikona księżyca. Wybrano prosty przełącznik dwóch motywów, bez osobnej opcji „Systemowy”. Nie wymaga konta ani działania podglądowych formularzy ustawień.
+
+[theme.js](public/assets/js/theme.js) odczytuje z `localStorage` wyłącznie `light` albo `dark` pod kluczem `worldgraph.theme`. Zapisany ręczny wybór ma pierwszeństwo. Przy braku poprawnej wartości strona korzysta z `prefers-color-scheme` i reaguje na jego zmiany do pierwszego ręcznego przełączenia. Wybrany wygląd ustawia przez `data-theme` na `html`. Preferencja jest lokalna dla przeglądarki i adresu aplikacji, nie jest ustawieniem konta ani danych świata.
+
+Klasyczny skrypt jest ładowany w `head`, przed arkuszami, bez `defer` i `async`. Dzięki temu wybiera motyw przed wyświetleniem treści; obsługę przycisku podpina po zbudowaniu DOM i dopiero wtedy go ujawnia. Aktualizuje również obie deklaracje `meta theme-color`. `navigation.js` nadal korzysta z `defer`. Palety i natywne kontrolki formularzy otrzymują odpowiadający im `color-scheme` w `tokens.css`.
+
+Bez JavaScript przycisk jest ukryty, a CSS wybiera motyw systemowy. Gdy przeglądarka odmawia dostępu do `localStorage`, strona nadal działa, a przełączenie zachowuje efekt w bieżącym dokumencie. Przy odmowie zapisu nowy wybór może nie przetrwać odświeżenia: ponownie odczytywana jest wcześniejsza poprawna preferencja albo system. Błędne wartości zapisu są ignorowane; skrypt nie czyści innych danych przeglądarki.
+
+Jasną paletę oparto na materiałach Sahara z PROJECT.md. Akcent dopasowano z koncepcyjnego `#c2652a` do `#a55221`, a hover do `#91451b`, aby zachować czytelność małego tekstu na wszystkich trzech powierzchniach. Zachowano dotychczasowe kolory ciemnej palety. Pomiary wybranych par i ograniczenia są w [wynikach weryfikacji](#weryfikacja-konfiguracji).
+
+Sprawdzenie ręczne po uruchomieniu środowiska:
+
+1. Otwórz `/`, przełącz „Ciemny motyw”, odśwież stronę i przejdź do `/preview/library`, świata, logowania i nieznanego adresu. Wybór powinien pozostać spójny.
+2. Sprawdź Tab, Enter i spację oraz widoczny fokus. Na telefonie sprawdź ikonę motywu i otwieranie menu; zmiana motywu nie powinna zmieniać bieżącego adresu ani układu stron.
+3. Aby powtórzyć pierwszy odczyt systemu, usuń tylko klucz `worldgraph.theme` w narzędziach przeglądarki i odśwież. Zmień preferencję systemową lub jej emulację: bez ręcznego wyboru strona powinna za nią podążać, a po ręcznym wyborze zachować własny motyw.
+4. Wyłącz JavaScript i odśwież: motyw powinien wynikać z systemu, przycisk motywu być ukryty, a główna nawigacja pozostać dostępna. Po kontroli włącz JS ponownie.
+5. Przy zablokowanym zapisie przeglądarki sprawdź, czy przełączanie nadal działa w bieżącej stronie i nie powoduje błędu skryptu.
+
+Integrację sprawdzają istniejące `ControllerTest.php` (wczesny skrypt i dostępny przycisk na wspólnych stronach) oraz `RoutingHttpTest.php` (również HTTP 200, MIME i treść nowego zasobu). Polecenia i pozostałe testy są w [sekcji podglądów](#podglądy-stron-i-nawigacja); działanie preferencji i pierwszego renderowania wymaga także kontroli przeglądarkowej.
 
 ## Komponenty interfejsu
 
@@ -248,7 +271,7 @@ Każdy podgląd ma komunikat o danych przykładowych. Pola i przyciski operacji 
 
 [PreviewController](src/Controller/PreviewController.php) zawiera stały katalog `PATHS` oraz mapę stron `PAGES`, przygotowuje dane przykładowe i korzysta z istniejącego `BaseController`. [Konfiguracja tras](config/routes.php) wiąże każdy adres z określoną stroną; query nie wybiera szablonu, świata ani roli. Dostępne są tylko `GET` i `HEAD`; pozostałe metody zwracają 405 z `Allow: GET, HEAD`. `/`, `/index.php` i `/index.html` zachowują stronę główną. Docelowe adresy, np. `/login`, `/library`, `/worlds/42` i `/account/settings`, nadal zwracają 404.
 
-Widoki znajdują się w `templates/preview/`, `discover/`, `library/`, `worlds/`, `account/` i `auth/`. Wspólne `templates/partials/world-header.php` zawiera nagłówek przykładowego świata, pięć zakładek i osobny odnośnik ustawień. Każda zakładka ma własny adres. Layout dołącza `preview.css` i komunikat tylko do podglądów; wszystkie strony korzystają z tych samych tokenów i komponentów Sahara Dark.
+Widoki znajdują się w `templates/preview/`, `discover/`, `library/`, `worlds/`, `account/` i `auth/`. Wspólne `templates/partials/world-header.php` zawiera nagłówek przykładowego świata, pięć zakładek i osobny odnośnik ustawień. Każda zakładka ma własny adres. Layout dołącza `preview.css` i komunikat tylko do podglądów; wszystkie strony korzystają z tych samych tokenów i komponentów obu motywów Sahara.
 
 [Wspólna nawigacja](templates/partials/navigation.php) ma jedną listę sześciu odnośników: Start, Odkrywaj, Biblioteka, Świat, Ustawienia konta i Podglądy. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Skrypt pokazuje aktywną zakładkę świata również po wejściu bezpośrednim adresem, bez przewijania całej strony.
 
@@ -268,12 +291,12 @@ docker compose exec -T php php tests/Integration/ErrorHandlingTest.php
 Sprawdzenie ręczne:
 
 1. Otwórz `/preview` i przejdź do biblioteki, świata, ustawień i ekranów konta. Sprawdź oznaczenie danych przykładowych oraz wyłączone pola i przyciski.
-2. Przy szerokości 390 px przejdź Tabem przez skip-link, logo i przycisk menu. Otwórz menu Enterem lub spacją, przejdź do odnośników i zamknij je Escape. Sprawdź fokus i zachowanie po zmianie szerokości na 1440 px oraz z powrotem.
+2. Przy szerokości 390 px przejdź Tabem przez skip-link, logo, przełącznik motywu i przycisk menu. Otwórz menu Enterem lub spacją, przejdź do odnośników i zamknij je Escape. Sprawdź fokus i zachowanie po zmianie szerokości na 1440 px oraz z powrotem.
 3. Wejdź bezpośrednio na `/preview/world/consistency`: aktywna zakładka powinna być widoczna w przewijanym pasku. Przejdź do pozostałych zakładek i ustawień świata.
 4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
 5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` i `/worlds/42` powinny zwrócić 404.
 
-Backend i operacje tych stron pozostają w etapach 3–9. Przełączanie motywu, tłumaczenia i pełna kontrola dostępności pozostają w 2.4–2.7.
+Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4; tłumaczenia, stany interfejsu i pełna kontrola dostępności pozostają w 2.5–2.7.
 
 ## Błędy i logi
 
@@ -457,4 +480,16 @@ Zakończenie 2.2 przygotowało wspólne elementy prezentacji do nawigacji z 2.3.
 
 Weryfikacja 2.3 dotyczy podglądów i nawigacji. Nie potwierdza logowania, uprawnień, zapisu danych ani pełnej zgodności z WCAG; nie zamyka oceny prototypu z 0.5 ani kolejnych punktów 2.4–2.7.
 
-Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres).
+9 grudnia 2026 zweryfikowano motywy z 2.4 na gałęzi `Interface`, na bazie `7d1ea87` wraz ze zmianami roboczymi przed commitem:
+
+- Uruchomiono istniejący Docker Desktop i środowisko przez `docker compose up -d --wait`. Usługi osiągnęły stan gotowości. Zachowano `.env` i istniejące dane; nie zmieniano konfiguracji kontenerów ani zależności.
+- Kontrola składni layoutu, nagłówka i obu zmienionych testów PHP przeszła. Sześć istniejących poleceń zakończyło się kodem 0: `Controller tests: 42 scenarios passed; 0 skipped.`, `Routing HTTP tests: 74 scenarios passed.`, `Preview tests: 27 scenarios passed.`, `Component tests: 33 scenarios passed.`, `Router tests: 22 scenarios passed.` i `Error handling HTTP tests: 12 scenarios passed.` Nowe scenariusze obejmują wczesny synchroniczny skrypt przed CSS, wspólny natywny przełącznik i poprawne udostępnienie `theme.js` przez Nginx.
+- W odizolowanym headless Edge przez CDP sprawdzono 112 kombinacji: stronę główną, 12 podglądów i 404 w obu motywach przy 320, 390, 768 i 1440 px. Potwierdzono poprawne `data-theme`, `color-scheme`, kolor tła, `aria-pressed`, obie wartości `meta theme-color`, przycisk o rozmiarze minimum 44 × 44 px, brak poziomego przewijania dokumentu, nawigację i widoczność aktywnej zakładki świata. Obserwacja dodania pierwszego arkusza potwierdziła, że motyw był już wybrany; test PHP niezależnie sprawdza jego kolejność ładowania.
+- Bez zapisanej preferencji emulowane ustawienie systemowe wybierało jasny i ciemny motyw oraz aktualizowało wygląd bez zapisywania ręcznej preferencji. Enter i spacja przełączały motyw, stan przycisku i zapis. Ręczny wybór miał pierwszeństwo przed zmianą systemową i przetrwał przejście do biblioteki oraz odświeżenie. Błędna wartość zapisu była ignorowana. Symulowana odmowa dostępu do `localStorage` i osobna odmowa zapisu nie blokowały przełączania w bieżącym dokumencie. Nie wystąpiły nieprzechwycone błędy JavaScript.
+- Sprawdzono rzeczywistą kolejność Tab od skip-linku przez logo do przełącznika przy 390 i 1440 px, Enter, widoczny fokus oraz nazwę „Ciemny motyw” w drzewie dostępności. Menu mobilne zachowało Enter i Escape z przywróceniem fokusu. Dodatkowo sprawdzono nagłówek na granicy 1100/1101 px i po zmianie szerokości na 320 oraz 1440 px.
+- Bez JavaScript sprawdzono 16 kombinacji: stronę główną, bibliotekę, Spójność i logowanie przy 320 oraz 1440 px dla obu preferencji systemowych. CSS wybierał odpowiednią paletę, przełącznik pozostawał ukryty, a nawigacja dostępna. Obejrzano zrzuty strony głównej, biblioteki, O świecie, ustawień świata i logowania przy 390 i 1440 px w obu motywach.
+- Obliczeniowo sprawdzono 30 wybranych par kolorów na motyw: tekst i akcenty na powierzchniach, przyciski, komunikaty, kolorowe węzły SVG i obramowania `secondary`. Minimalny kontrast tekstu/przycisków/komunikatów wyniósł 4,57:1 dla jasnego i 5,13:1 dla ciemnego motywu; `secondary` względem powierzchni co najmniej 3,66:1 i 5,21:1. Nie jest to pełny audyt WCAG ani kontrola wszystkich kombinacji, w tym przezroczystości wyłączonych elementów.
+
+Weryfikacja obejmuje obecne widoki w Edge i emulację preferencji systemowej. Inne przeglądarki, przyszłe moduły oraz pełna dostępność pozostają do sprawdzenia w odpowiednich etapach; ukończenie 2.4 nie zamyka 2.5–2.7.
+
+Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).

@@ -1,5 +1,7 @@
-:root {
+:root,
+:root[data-theme="dark"] {
     /* Sahara Dark */
+    color-scheme: dark;
     --color-background: #141210;
     --color-surface: #1d1915;
     --color-surface-raised: #24201b;
@@ -27,7 +29,75 @@
     --color-location-surface: #1e2b26;
     --color-artifact: #ddbf88;
     --color-artifact-surface: #30291e;
+}
 
+:root[data-theme="light"] {
+    /* Sahara Light */
+    color-scheme: light;
+    --color-background: #faf5ee;
+    --color-surface: #fffaf3;
+    --color-surface-raised: #f2e9df;
+    --color-text: #3a302a;
+    --color-text-muted: #605850;
+    --color-accent: #a55221;
+    --color-accent-hover: #91451b;
+    --color-on-accent: #fffaf3;
+    --color-border: #d8d0c8;
+    --color-border-strong: #9b8b7b;
+    --color-secondary: #887564;
+    --color-info: #35577e;
+    --color-info-surface: #eaf0f7;
+    --color-success: #416638;
+    --color-success-surface: #eaf2e7;
+    --color-warning: #79591d;
+    --color-warning-surface: #f6edda;
+    --color-error: #a23429;
+    --color-error-surface: #fae9e5;
+    --color-danger: #b43b2c;
+    --color-danger-hover: #9c2c22;
+    --color-event: #765187;
+    --color-event-surface: #f1e8f4;
+    --color-location: #3b6655;
+    --color-location-surface: #e8f1ec;
+    --color-artifact: #7a5925;
+    --color-artifact-surface: #f4eddd;
+}
+
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+        /* Follow the system when JavaScript has not selected a theme. */
+        color-scheme: light;
+        --color-background: #faf5ee;
+        --color-surface: #fffaf3;
+        --color-surface-raised: #f2e9df;
+        --color-text: #3a302a;
+        --color-text-muted: #605850;
+        --color-accent: #a55221;
+        --color-accent-hover: #91451b;
+        --color-on-accent: #fffaf3;
+        --color-border: #d8d0c8;
+        --color-border-strong: #9b8b7b;
+        --color-secondary: #887564;
+        --color-info: #35577e;
+        --color-info-surface: #eaf0f7;
+        --color-success: #416638;
+        --color-success-surface: #eaf2e7;
+        --color-warning: #79591d;
+        --color-warning-surface: #f6edda;
+        --color-error: #a23429;
+        --color-error-surface: #fae9e5;
+        --color-danger: #b43b2c;
+        --color-danger-hover: #9c2c22;
+        --color-event: #765187;
+        --color-event-surface: #f1e8f4;
+        --color-location: #3b6655;
+        --color-location-surface: #e8f1ec;
+        --color-artifact: #7a5925;
+        --color-artifact-surface: #f4eddd;
+    }
+}
+
+:root {
     --font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
     --font-heading: "EB Garamond", Georgia, "Times New Roman", serif;
     --font-mono: "Courier Prime", "Courier New", monospace;

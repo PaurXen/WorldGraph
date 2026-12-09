@@ -99,6 +99,7 @@ try {
     $navigationCss = $readFixture($projectRoot . '/public/assets/css/navigation.css');
     $previewCss = $readFixture($projectRoot . '/public/assets/css/preview.css');
     $navigationJs = $readFixture($projectRoot . '/public/assets/js/navigation.js');
+    $themeJs = $readFixture($projectRoot . '/public/assets/js/theme.js');
 } catch (Throwable $error) {
     fwrite(STDERR, 'Routing HTTP tests: ' . $error->getMessage() . PHP_EOL);
     exit(1);
@@ -118,6 +119,7 @@ $tests = [
     'GET /assets/css/navigation.css' => ['status' => 200, 'type' => 'text/css', 'body' => $navigationCss],
     'GET /assets/css/preview.css' => ['status' => 200, 'type' => 'text/css', 'body' => $previewCss],
     'GET /assets/js/navigation.js' => ['status' => 200, 'type' => ['application/javascript', 'text/javascript'], 'body' => $navigationJs],
+    'GET /assets/js/theme.js' => ['status' => 200, 'type' => ['application/javascript', 'text/javascript'], 'body' => $themeJs],
     'GET /?q=myra&id=99' => $home,
     'GET /index.html?q=myra&id=99' => $home,
     'GET /?view=../composer.json&layout=../composer.json&title=%3Cscript%3Eunexpected%3C/script%3E' => $home,
@@ -216,6 +218,21 @@ foreach ($tests as $name => $expected) {
                     $details,
                 ),
             );
+        }
+        if (($expected['home'] ?? false) || isset($expected['preview']) || isset($expected['error'])) {
+            preg_match('~<head\b[^>]*>(.*?)</head>~is', $response['body'], $head);
+            preg_match_all('~<script\b(?=[^>]*\bsrc=[\'"]/assets/js/theme\.js[\'"])[^>]*>~i', $response['body'], $themeScripts);
+            $expect(count($themeScripts[0]) === 1 && str_contains($head[1] ?? '', $themeScripts[0][0]), 'Expected one theme initializer in the document head; ' . $details);
+            $expect(preg_match('~\s(?:async|defer)(?:\s|=|>)|\stype\s*=\s*[\'"]module[\'"]~i', $themeScripts[0][0]) === 0, 'Initial theme execution must precede rendering; ' . $details);
+            $firstStyle = preg_match('~<(?:style\b|link\b(?=[^>]*\brel=[\'"]stylesheet[\'"]))~i', $head[1], $styles, PREG_OFFSET_CAPTURE);
+            $expect($firstStyle === 1 && strpos($head[1], $themeScripts[0][0]) < $styles[0][1], 'The theme initializer must precede styles; ' . $details);
+            preg_match_all('~<button\b[^>]*\bid=[\'"]theme-toggle[\'"][^>]*>(.*?)</button>~is', $response['body'], $themeButtons);
+            $expect(count($themeButtons[0]) === 1, 'Expected one shared theme button; ' . $details);
+            $themeButton = $themeButtons[0][0];
+            $expect(preg_match('~\stype=[\'"]button[\'"]~i', $themeButton) === 1, 'Theme switching must not submit a form; ' . $details);
+            $expect(preg_match('~\saria-pressed=[\'"](?:true|false)[\'"]~i', $themeButton) === 1, 'Theme toggle needs an accessible pressed state; ' . $details);
+            $expect(preg_match('~\shidden(?:\s|=|>)~i', $themeButton) === 1, 'Theme control must stay hidden until initialized; ' . $details);
+            $expect(trim(html_entity_decode(strip_tags($themeButtons[1][0]), ENT_QUOTES | ENT_HTML5, 'UTF-8')) === 'Ciemny motyw', 'Theme toggle needs its stable accessible label; ' . $details);
         }
         if ($expected['home'] ?? false) {
             foreach (['html', 'head', 'body', 'header', 'nav', 'main', 'footer'] as $element) {
