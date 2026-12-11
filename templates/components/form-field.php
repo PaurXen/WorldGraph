@@ -41,7 +41,7 @@ $label = static function () use ($props, $escape): void {
 <?php else: ?>
     <?php $label(); ?>
 <?php if ($props['type'] === 'textarea'): ?>
-    <textarea class="form-field__input" id="<?= $escape($props['id']) ?>" name="<?= $escape($props['name']) ?>" rows="<?= $props['rows'] ?>"<?php if ($props['placeholder'] !== ''): ?> placeholder="<?= $escape($props['placeholder']) ?>"<?php endif; ?><?php $attributes(); ?>><?= $escape($props['value']) ?></textarea>
+    <textarea class="form-field__input" id="<?= $escape($props['id']) ?>" name="<?= $escape($props['name']) ?>" rows="<?= $props['rows'] ?>"<?php if ($props['placeholder'] !== ''): ?> placeholder="<?= $escape($props['placeholder']) ?>"<?php endif; ?><?php $attributes(); ?>><?= "\n" . $escape($props['value']) ?></textarea>
 <?php elseif ($props['type'] === 'select'): ?>
     <select class="form-field__input" id="<?= $escape($props['id']) ?>" name="<?= $escape($props['name']) ?>"<?php $attributes(); ?>>
 <?php foreach ($props['options'] as $option): ?>
