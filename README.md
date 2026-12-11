@@ -2,14 +2,16 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: demonstracyjna strona startowa w szablonach PHP ze wspólnym layoutem, kontrolowane odpowiedzi błędów aplikacji, własny router PHP, przekazywanie tras przez Nginx, autoloading Composer i testy w lokalnym środowisku Docker Compose.** Warstwy biznesowe i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer i testy w Docker Compose.** Podglądy pokazują dane przykładowe; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
 - [Widoki interfejsu w Figma — desktop i mobile](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=18-42)
+- [Koncepcje Sahara light/dark w Stitch](https://stitch.google.com/projects/2785863128548274388) — [źródła i ustalenia stylistyki etapu 2](PROJECT.md#materiały-koncepcyjne-interfejsu--etap-2).
 - [Przykładowe repozytorium od prowadzącego](https://github.com/AdrianWii/wdpai-2027)
 - [Instrukcje dla agentów](AGENTS.md)
 - [Lista 36 kryteriów zaliczenia](docs/REQUIREMENTS.md)
+- [Katalog podglądów działającego interfejsu](http://localhost:8080/preview) — po uruchomieniu środowiska lokalnego.
 
 Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach wskazuje **planowaną organizację kodu**; działające fragmenty opisano poniżej.
 
@@ -19,6 +21,13 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Routing](#routing)
   - [Sprawdzenie routingu](#sprawdzenie-routingu)
 - [Kontrolery i widoki](#kontrolery-i-widoki)
+- [Tokeny CSS i typografia](#tokeny-css-i-typografia)
+- [Motywy Sahara — jasny i ciemny](#motywy-sahara--jasny-i-ciemny)
+- [Tłumaczenia PL/EN](#tłumaczenia-plen)
+- [Komponenty interfejsu](#komponenty-interfejsu)
+- [Stany interfejsu — 2.6](#stany-interfejsu--26)
+- [Kontrola dostępności — 2.7](#kontrola-dostępności--27)
+- [Podglądy stron i nawigacja](#podglądy-stron-i-nawigacja)
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
 - [Kontenery i dane](#kontenery-i-dane)
@@ -53,15 +62,15 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose exec php composer install --no-interaction
    ```
 
-Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8, ze stylami w `public/assets/css/style.css`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
+Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8; layout ładuje kolejno `tokens.css`, `components.css`, `navigation.css` i `style.css` z `public/assets/css/`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
 
-Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Odnośniki we wspólnej nawigacji prowadzą do sekcji strony głównej (`/#idea` i `/#world-preview`), a logo do `/`.
+Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Wspólna nawigacja prowadzi do Startu i podglądów stron, a logo do `/`. Sekcje strony głównej nadal mają adresy `/#idea` i `/#world-preview`.
 
-Przedstawione postacie i powiązania są danymi demonstracyjnymi. Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. Nie tworzy to nowych stron ani operacji biznesowych. Warstwy biznesowe i połączenie aplikacji z bazą pozostają do implementacji.
+Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. Warstwy biznesowe i połączenie aplikacji z bazą pozostają do implementacji.
 
 ## Routing
 
-Routing realizuje własna klasa PHP `WorldGraph\Core\Http\Router`, dodana w zadaniu 1.3. `add($method, $path, $handler)` rejestruje ścieżkę dosłowną, a `addRegex($method, $pattern, $handler)` wzorzec PCRE z delimiterami. Router wymaga dopasowania całej ścieżki; nazwane grupy regex stają się parametrami. Nie obsługuje szablonów `{id}`. W aplikacji zarejestrowano tylko adresy obecnej strony: `/`, `/index.php` i `/index.html`; trasy światów oraz operacje zapisu w testach są izolowanymi przykładami.
+Routing realizuje własna klasa PHP `WorldGraph\Core\Http\Router`, dodana w zadaniu 1.3. `add($method, $path, $handler)` rejestruje ścieżkę dosłowną, a `addRegex($method, $pattern, $handler)` wzorzec PCRE z delimiterami. Router wymaga dopasowania całej ścieżki; nazwane grupy regex stają się parametrami. Nie obsługuje szablonów `{id}`. W aplikacji zarejestrowano trzy adresy strony głównej: `/`, `/index.php` i `/index.html`, oraz 12 stałych adresów [podglądów](#podglądy-stron-i-nawigacja). Dynamiczne trasy światów oraz operacje zapisu w testach są izolowanymi przykładami.
 
 Własna klasa zapewnia wymagane dopasowania metod, ścieżek i parametrów bez instalowania biblioteki routingu ani frameworka. Oddziela wybór operacji od wysyłania odpowiedzi HTTP, co pozwala sprawdzać reguły dopasowania samodzielnymi testami CLI opisanymi niżej.
 
@@ -77,7 +86,7 @@ Przekazywanie tras przez Nginx, dodane w zadaniu 1.4, zachowuje bezpośrednią o
 
 Ten podział pozwala Nginx udostępniać zasoby statyczne bez wykonywania PHP, a routerowi rozstrzygać adresy aplikacji. Nie przekazuje wszystkich plików przez kontroler PHP ani nie wymaga przekierowania przeglądarki. Połączenie obu warstw sprawdzają opisane niżej testy HTTP.
 
-CSS nadal obsługuje bezpośrednio Nginx. Po przeniesieniu HTML do szablonów adres `/index.html` trafia przez istniejące `try_files` do routera PHP. Ukryte ścieżki, również w katalogach zasobów, są blokowane, a nieistniejące skrypty PHP otrzymują 404 przed PHP-FPM. Pliki spoza `public/`, w tym layout i fragmenty widoków, nie są udostępniane. Nie dodano publicznych tras demonstracyjnych; dynamiczne dopasowania routera pozostają objęte testami CLI.
+CSS i JavaScript obsługuje bezpośrednio Nginx. Po przeniesieniu HTML do szablonów adres `/index.html` trafia przez istniejące `try_files` do routera PHP. Ukryte ścieżki, również w katalogach zasobów, są blokowane, a nieistniejące skrypty PHP otrzymują 404 przed PHP-FPM. Pliki spoza `public/`, w tym layout i fragmenty widoków, nie są udostępniane. Publiczne podglądy mają stałe adresy; dynamiczne dopasowania routera pozostają objęte testami CLI.
 
 Testy routera nie wymagają nowego frameworka:
 
@@ -93,7 +102,7 @@ Sprawdzenie połączenia Nginx z PHP wykonuje osobny test HTTP:
 docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 ```
 
-Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami, treść i typ CSS, komunikaty błędów, metody, błędne query oraz niedostępność chronionych ścieżek. Nie zmienia danych aplikacji ani nie tworzy endpointów. Wynik podaje liczbę wykonanych scenariuszy; kod 1 oznacza niepowodzenie.
+Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query, język w query/cookie oraz niedostępność chronionych plików i przyszłych tras modułów. Nie zmienia danych aplikacji ani nie tworzy endpointów. Oczekiwany wynik: `Routing HTTP tests: 99 scenarios passed.`; kod 1 oznacza niepowodzenie.
 
 ### Sprawdzenie routingu
 
@@ -109,7 +118,7 @@ Zadanie 1.9 zamyka przegląd pokrycia i potwierdzenie istniejących testów szki
 | Błędny format żądania | Niepoprawne query `/?q=%GG` otrzymuje 400. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 | Odpowiedź na `HEAD` | `HEAD` dla strony oraz błędów 400 i 404 zachowuje właściwy status i zwraca puste ciało. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 
-Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją wyłącznie trzy adresy strony głównej. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania kont, ochrony tras i modułów danych w etapach 3–4 TODO.
+Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej i stałe podglądy `/preview/...`, bez tras rekordów bazy. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania kont, ochrony tras i modułów danych w etapach 3–4 TODO.
 
 Przegląd obejmuje także regresję renderowania w [ControllerTest.php](tests/Unit/ControllerTest.php) i odpowiedzi awaryjnych w [ErrorHandlingTest.php](tests/Integration/ErrorHandlingTest.php). Polecenia ich uruchomienia opisują sekcje [Kontrolery i widoki](#kontrolery-i-widoki) oraz [Błędy i logi](#błędy-i-logi).
 
@@ -117,11 +126,11 @@ Przegląd obejmuje także regresję renderowania w [ControllerTest.php](tests/Un
 
 Renderowanie w bazowym kontrolerze, dodane w zadaniach 1.5–1.7, używa `BaseController` ze wspólną chronioną metodą `render(string $view, array $data = [], ?string $layout = null): void` i `HomeController` z akcją `index(array $parameters, array $query): void`. Definicje tras wskazują metodę istniejącego obiektu kontrolera. Router i punkt wejścia zachowują dotychczasowy kontrakt; nie wybierają klasy ani pliku z danych żądania.
 
-Wspólne renderowanie pozostaje w bazowym kontrolerze, dzięki czemu kontrolery korzystają z jednego mechanizmu wyboru i buforowania szablonów. Nie wydzielano osobnej klasy renderera ani nie dodawano silnika szablonów; widoki i layout są plikami PHP. Zachowanie mechanizmu sprawdzają testy kontrolerów opisane niżej.
+Wspólne renderowanie stron pozostaje w bazowym kontrolerze, dzięki czemu kontrolery korzystają z jednego mechanizmu wyboru i buforowania szablonów. Dla małych fragmentów interfejsu działa osobny `ComponentRenderer`; nie zastępuje renderowania stron i nie dodaje zewnętrznego silnika szablonów. Widoki i layout są plikami PHP. Zachowanie mechanizmu sprawdzają testy kontrolerów opisane niżej.
 
 Renderowanie przyjmuje logiczną nazwę widoku, np. `home` lub `worlds/details`, oraz opcjonalnie layoutu, np. `layouts/main`. Odpowiadające pliki `.php` są wybierane wyłącznie z `templates/`, poza katalogiem publicznym. Nazwy mogą zawierać litery ASCII, cyfry, `_`, `-` oraz `/` rozdzielający segmenty. Nieprawidłowe nazwy są odrzucane; sprawdzana jest też rzeczywista ścieżka pliku, w tym dowiązania symboliczne, jego typ i dostępność do odczytu. Obie ścieżki są sprawdzane przed wykonaniem widoku.
 
-Widok otrzymuje dane jako tablicę `$data` w statycznej funkcji, bez `extract()` i bez dostępu do obiektu kontrolera przez `$this`. Layout otrzymuje `$data` oraz osobną zmienną `$content` z wyrenderowaną treścią widoku; klucz `content` w danych nie zastępuje tej zmiennej. Wartości nie są automatycznie kodowane; szablon koduje niezaufany tekst w miejscu wstawiania do HTML. Wspólny layout koduje tytuł i opis przez `htmlspecialchars()` z UTF-8. `$content` jest HTML-em wygenerowanym przez zaufany widok i trafia do dokumentu jako treść, bez ponownego kodowania.
+Widok otrzymuje dane jako tablicę `$data` w statycznej funkcji, bez `extract()` i bez dostępu do obiektu kontrolera przez `$this`. Widok i layout mają ponadto jawne zmienne `$components` z rendererem fragmentów oraz `$translator` z tłumaczem żądania; klucze w `$data` nie zastępują tych zmiennych. Layout otrzymuje `$data` oraz osobną zmienną `$content` z wyrenderowaną treścią widoku; klucz `content` w danych nie zastępuje tej zmiennej. Wartości nie są automatycznie kodowane; szablon koduje niezaufany tekst w miejscu wstawiania do HTML. Wspólny layout koduje tytuł i opis przez `htmlspecialchars()` z UTF-8. `$content` jest HTML-em wygenerowanym przez zaufany widok i trafia do dokumentu jako treść, bez ponownego kodowania.
 
 Widoki PHP są zaufanym kodem projektu i mają zachowywać bufor renderera. Renderer osobno buforuje widok i layout, a wynik emituje dopiero po ich poprawnym wykonaniu. Przy wyjątku lub niezrównoważonych buforach sprząta bufory otwarte podczas tej operacji. Przekazanie `null` jako layoutu zachowuje dotychczasowe renderowanie samego widoku.
 
@@ -133,11 +142,11 @@ Strona główna korzysta z następującego podziału:
 |---|---|
 | `templates/layouts/main.php` | Dokument HTML, metadane, CSS, odnośnik „Przejdź do treści” i `main` z treścią widoku. |
 | `templates/partials/header.php` | Logo, nagłówek i dołączenie wspólnej nawigacji. |
-| `templates/partials/navigation.php` | Odnośniki do istniejących sekcji strony głównej. |
+| `templates/partials/navigation.php` | Jedna lista odnośników do Startu i podglądów stron, wspólna dla komputerów i telefonów. |
 | `templates/partials/footer.php` | Stopka i powrót na początek bieżącej strony. |
 | `templates/home.php` | Sekcje strony demonstracyjnej oraz przykładowy graf SVG. |
 
-Fragmenty są dołączane ze stałych ścieżek projektu. Zachowano obecne klasy CSS, treść i graf demonstracyjny; strona nie wymaga bazy. Kolejne strony powstaną przy implementacji ich modułów: konta w etapie 3, biblioteka i światy w etapie 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Nawigacja otwartego świata z TBI dla Spójności należy do etapu jego wdrażania, a nie do migracji demonstracyjnej strony.
+Fragmenty są dołączane ze stałych ścieżek projektu. Zachowano treść strony głównej i graf demonstracyjny; strona nie wymaga bazy. W 2.3 dodano osobne szablony podglądów oraz nagłówek i zakładki przykładowego świata. Operacje modułów powstaną w kolejnych etapach: konta w 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9.
 
 Testy renderowania uruchamia się bez dodatkowego frameworka:
 
@@ -146,6 +155,243 @@ docker compose exec -T php php tests/Unit/ControllerTest.php
 ```
 
 Sprawdzają przekazywanie danych i izolację zmiennych, składanie z layoutem, kodowanie metadanych, odrzucenie nieprawidłowych ścieżek, błędy i buforowanie oraz obsługę strony przez kontroler i trzy istniejące adresy. Tymczasowe szablony powstają w unikalnym podkatalogu `templates/` i są usuwane w `finally`. Test dowiązania jest jawnie pomijany, jeżeli platforma nie umożliwia jego utworzenia; wynik pokazuje liczbę pominiętych scenariuszy.
+
+## Tokeny CSS i typografia
+
+Wartości wyglądu są wydzielone do [tokens.css](public/assets/css/tokens.css), ładowanego przed regułami komponentów, nawigacji i stron przez wspólny layout. Oddzielny arkusz zastępuje definicje na początku pliku reguł, dzięki czemu kolory, typografię, odstępy i zaokrąglenia można zmieniać w jednym miejscu. Reguły komponentów, strony i istniejącego grafu SVG korzystają z tych wartości przez `var(...)`.
+
+Arkusz zawiera 76 używanych nazw tokenów: 27 kolorów z osobnymi wartościami dla obu motywów, 31 wartości typografii, 15 odstępów i 3 zaokrąglenia. W 2.2 dodano dziesięć kolorów przycisku usuwania i komunikatów. Grupy mają prefiksy `--color-*`, `--font-*` i `--text-*`, `--space-*` oraz `--radius-*`. Odstępy opierają się na skali 4 px zapisanej w `rem`; szerokości układu, breakpointy i geometria SVG pozostają w regułach strony.
+
+Dostępne są **Sahara Light** i **Sahara Dark**: ciepłe jasne lub ciemne tło i pomarańczowy akcent. Korzystają z nich strona główna, strony błędów i podglądy. Reguły typografii, odstępów i układu są wspólne. Zachowanie przełącznika opisuje poniższa sekcja.
+
+Fonty są udostępniane lokalnie z `public/assets/fonts/` przez `@font-face` z `font-display: swap`. Otwarcie strony nie wymaga połączenia z Google Fonts. Zestaw obejmuje podstawowy alfabet łaciński i rozszerzony z polskimi znakami:
+
+| Rodzina | Zastosowanie i pliki | Licencja |
+|---|---|---|
+| Manrope | Tekst interfejsu; `manrope-latin.woff2`, `manrope-latin-ext.woff2`, wagi 200–800 | [SIL OFL 1.1](public/assets/fonts/OFL-Manrope.txt) |
+| EB Garamond | Nagłówki; `eb-garamond-latin.woff2`, `eb-garamond-latin-ext.woff2` oraz odpowiedniki `eb-garamond-italic-*`, wagi 400–800 | [SIL OFL 1.1](public/assets/fonts/OFL-EB-Garamond.txt) |
+| Courier Prime | Drobne informacje pomocnicze; `courier-prime-latin.woff2`, `courier-prime-latin-ext.woff2`, waga 400 | [SIL OFL 1.1](public/assets/fonts/OFL-Courier-Prime.txt) |
+
+Źródłem plików jest [oficjalne API Google Fonts](https://fonts.googleapis.com/css2?family=Courier+Prime&family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Manrope:wght@200..800&display=swap) i wskazane przez nie zasoby `fonts.gstatic.com`, pobrane 2026-12-02: Manrope v23, EB Garamond v33 i Courier Prime v11. Oryginalne licencje zachowano przy fontach; systemowe fonty zastępcze są zdefiniowane w tokenach.
+
+Weryfikacja ręczna po uruchomieniu środowiska:
+
+1. Otwórz `/` i nieznany adres, np. `/nieistniejaca-strona`, przy szerokościach 320, 390 i 1440 px. Sprawdź nagłówki, polskie znaki, czytelność SVG i brak poziomego przewijania.
+2. W narzędziach przeglądarki sprawdź kolejność `tokens.css` → `components.css` → `navigation.css` → `style.css` (w podglądach dodatkowo `preview.css`), odpowiedzi 200 dla arkuszy i fontów oraz faktycznie używane rodziny fontów.
+3. Przejdź klawiszem Tab do „Przejdź do treści”, aktywuj Enterem i sprawdź dalszą nawigację. Wyniki wykonanych kontroli są zapisane w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+
+## Motywy Sahara — jasny i ciemny
+
+Wspólny nagłówek zawiera dwustanowy przycisk **Ciemny motyw**: wciśnięty oznacza motyw ciemny, wyłączony — jasny. Można go obsłużyć Enterem i spacją. Przy szerokości do 420 px etykieta jest wizualnie ukryta, ale pozostaje dostępna dla czytników ekranu; widoczna jest ikona księżyca. Wybrano prosty przełącznik dwóch motywów, bez osobnej opcji „Systemowy”. Nie wymaga konta ani działania podglądowych formularzy ustawień.
+
+[theme.js](public/assets/js/theme.js) odczytuje z `localStorage` wyłącznie `light` albo `dark` pod kluczem `worldgraph.theme`. Zapisany ręczny wybór ma pierwszeństwo. Przy braku poprawnej wartości strona korzysta z `prefers-color-scheme` i reaguje na jego zmiany do pierwszego ręcznego przełączenia. Wybrany wygląd ustawia przez `data-theme` na `html`. Preferencja jest lokalna dla przeglądarki i adresu aplikacji, nie jest ustawieniem konta ani danych świata.
+
+Klasyczny skrypt jest ładowany w `head`, przed arkuszami, bez `defer` i `async`. Dzięki temu wybiera motyw przed wyświetleniem treści; obsługę przycisku podpina po zbudowaniu DOM i dopiero wtedy go ujawnia. Aktualizuje również obie deklaracje `meta theme-color`. `navigation.js` nadal korzysta z `defer`. Palety i natywne kontrolki formularzy otrzymują odpowiadający im `color-scheme` w `tokens.css`.
+
+Bez JavaScript przycisk jest ukryty, a CSS wybiera motyw systemowy. Gdy przeglądarka odmawia dostępu do `localStorage`, strona nadal działa, a przełączenie zachowuje efekt w bieżącym dokumencie. Przy odmowie zapisu nowy wybór może nie przetrwać odświeżenia: ponownie odczytywana jest wcześniejsza poprawna preferencja albo system. Błędne wartości zapisu są ignorowane; skrypt nie czyści innych danych przeglądarki.
+
+Jasną paletę oparto na materiałach Sahara z PROJECT.md. Akcent dopasowano z koncepcyjnego `#c2652a` do `#a55221`, a hover do `#91451b`, aby zachować czytelność małego tekstu na wszystkich trzech powierzchniach. Zachowano dotychczasowe kolory ciemnej palety. Pomiary wybranych par i ograniczenia są w [wynikach weryfikacji](#weryfikacja-konfiguracji).
+
+Sprawdzenie ręczne po uruchomieniu środowiska:
+
+1. Otwórz `/`, przełącz „Ciemny motyw”, odśwież stronę i przejdź do `/preview/library`, świata, logowania i nieznanego adresu. Wybór powinien pozostać spójny.
+2. Sprawdź Tab, Enter i spację oraz widoczny fokus. Na telefonie sprawdź ikonę motywu i otwieranie menu; zmiana motywu nie powinna zmieniać bieżącego adresu ani układu stron.
+3. Aby powtórzyć pierwszy odczyt systemu, usuń tylko klucz `worldgraph.theme` w narzędziach przeglądarki i odśwież. Zmień preferencję systemową lub jej emulację: bez ręcznego wyboru strona powinna za nią podążać, a po ręcznym wyborze zachować własny motyw.
+4. Wyłącz JavaScript i odśwież: motyw powinien wynikać z systemu, przycisk motywu być ukryty, a główna nawigacja pozostać dostępna. Po kontroli włącz JS ponownie.
+5. Przy zablokowanym zapisie przeglądarki sprawdź, czy przełączanie nadal działa w bieżącej stronie i nie powoduje błędu skryptu.
+
+Integrację sprawdzają istniejące `ControllerTest.php` (wczesny skrypt i dostępny przycisk na wspólnych stronach) oraz `RoutingHttpTest.php` (również HTTP 200, MIME i treść nowego zasobu). Polecenia i pozostałe testy są w [sekcji podglądów](#podglądy-stron-i-nawigacja); działanie preferencji i pierwszego renderowania wymaga także kontroli przeglądarkowej.
+
+## Tłumaczenia PL/EN
+
+Wspólny nagłówek udostępnia odnośniki **PL** i **EN**, również bez konta i JavaScript. PHP od razu generuje wybrany język, w tym tytuły, opisy, etykiety, teksty dostępności, komunikaty podglądów i strony błędów. `html lang` i `Content-Language` odpowiadają językowi interfejsu. Nazwy i treści przykładowego świata, kart i wydarzeń pozostają w języku autora.
+
+Kolejność wyboru: poprawne `?lang=pl` lub `?lang=en` → poprawne cookie `worldgraph_language` → domyślny polski. Inne wartości, tablice i próby wskazania pliku są ignorowane. Nie odczytujemy automatycznie języka przeglądarki. Jawny wybór przy żądaniu GET zapisuje cookie na 365 dni, dla ścieżki `/`, z `HttpOnly`, `SameSite=Lax` i `Secure` przy HTTPS; HEAD i pozostałe metody go nie zapisują. Na lokalnym HTTP nie ustawia się `Secure`.
+
+Gdy język został wybrany jawnie, lokalne odnośniki niosą `lang`, więc wybór przetrwa przejścia również bez przesyłania cookie. Przy samym zapisanym cookie adresy pozostają zwykłymi ścieżkami. Fragmenty strony nie powodują przeładowania. Przełącznik PL/EN zachowuje bieżącą ścieżkę, ale usuwa pozostałe parametry query; obecne podglądy nie mają działających filtrów ani paginacji. Przy ich wdrażaniu trzeba zachować zatwierdzone parametry danego widoku.
+
+Wybrano tłumaczenie po stronie PHP ze słownikami i cookie, aby pełny HTML i błędy były gotowe w wybranym języku bez JS. Tłumaczenie DOM przez JavaScript i zapis wyłącznie w `localStorage` wymagałyby osobnego przekazywania preferencji do PHP. Nie dodano biblioteki, konta, sesji ani endpointu językowego.
+
+| Plik | Odpowiedzialność |
+|---|---|
+| [pl.php](resources/lang/pl.php), [en.php](resources/lang/en.php) | Po 243 zgodne klucze zwykłego tekstu, w tym 16 tekstów stanów dodanych w 2.6; np. `common.nav.library`, `errors.404.title`, `validation.required`. |
+| [Translator.php](src/Core/I18n/Translator.php) | `t($key, $parameters)`, interpolacja `{name}`, fallback do PL, odczyt z ustalonych plików, bezpieczne lokalne linki językowe. |
+| [LanguagePreference.php](src/Core/I18n/LanguagePreference.php) | Wybór języka z danych żądania i cookie, bez zapisu nagłówków i danych użytkownika. |
+| `public/index.php`, `config/routes.php` | Utworzenie tłumacza dla żądania, nagłówki i cookie, przekazanie do kontrolerów i błędów. |
+| `BaseController`, kontrolery i szablony | Wspólny tłumacz w kontrolerze i jawna zmienna `$translator` w widokach; kodowanie tekstu w miejscu wstawiania do HTML. |
+
+Brakujący klucz EN korzysta z polskiego odpowiednika; całkiem nieznany zwraca nazwę klucza. Test zgodności słowników ma wykrywać takie braki przed ukończeniem zmiany. Tłumacz zwraca tekst, a nie HTML; szablony i istniejące komponenty kodują również podstawione parametry. Przy braku autoloadera, katalogu lub renderera błędu awaryjna odpowiedź 500 pozostaje stałym tekstem PL/EN, bez zależności od tłumacza. Zachowano statusy, `Allow`, `Cache-Control: no-store` dla awarii i puste ciało HEAD.
+
+Walidacja biznesowa kont i edycji danych powstanie w odpowiednich modułach. Obecnie `validation.required` oraz test przetłumaczonego błędu pola potwierdzają przekazywanie komunikatu i kodowanie niezaufanego parametru z zachowaniem `aria-invalid`/`aria-describedby`; nie oznacza to działania rejestracji, logowania ani formularzy zapisu.
+
+Test tłumaczeń uruchom poleceniem:
+
+```sh
+docker compose exec -T php php tests/Unit/TranslationTest.php
+```
+
+Oczekiwane: `Translation tests: 19 scenarios passed.` Test sprawdza również, czy dostępne nazwy odnośników języka zawierają widoczne skróty PL/EN i pełne nazwy języków. Regresję zapewniają także istniejące testy kontrolerów, podglądów, komponentów, routera, HTTP i awarii; polecenia są w [sekcji podglądów](#podglądy-stron-i-nawigacja). Fixture testu awarii zawiera również klasy I18n i słowniki.
+
+Sprawdzenie ręczne:
+
+1. Otwórz `/preview`, wybierz EN, odśwież i przejdź do biblioteki, świata, ustawień oraz logowania. Etykiety powinny być angielskie, a treści świata pozostać źródłowe. Wybierz PL i powtórz.
+2. Sprawdź Tab i Enter na odnośnikach języka, widoczny fokus, oba motywy oraz szerokości 320, 390 i 1440 px.
+3. Wyłącz JavaScript i sprawdź oba odnośniki. Aby sprawdzić przejścia bez zapisanej preferencji, usuń tylko cookie `worldgraph_language`, wejdź z `?lang=en` i używaj odnośników strony.
+4. Sprawdź `/nieistniejaca-strona?lang=en` (404), `/?lang=en&q=%GG` (400) oraz `curl.exe -i -X POST http://localhost:8080/preview/login?lang=en` (405 i `Allow: GET, HEAD`). Wybór języka nie zmienia statusu ani uprawnień.
+
+## Komponenty interfejsu
+
+[ComponentRenderer](src/Core/View/ComponentRenderer.php) udostępnia `render(string $name, array $props = []): string`. Widoki wywołują go przez `$components`; otrzymany HTML wstawiają do szablonu. Wybrano wspólne fragmenty PHP wraz z [components.css](public/assets/css/components.css), aby współdzielić zarówno strukturę HTML, jak i wygląd. Same wzorce HTML z CSS wymagałyby powtarzania znaczników w kolejnych modułach. Nie powstaje uniwersalny generator formularzy ani nowy renderer stron.
+
+| Nazwa i szablon | Parametry |
+|---|---|
+| [button](templates/components/button.php) | Wymagany `label`. Opcjonalne `href` (domyślnie `null`, czyli przycisk), `variant`: `primary`/`secondary`/`danger`, `type`: `button`/`submit`/`reset` (domyślnie `button`), `disabled` i tekstowy `icon`. |
+| [form-field](templates/components/form-field.php) | Wymagane `id`, `name`, `label`. `type`: `text`/`email`/`password`/`search`/`textarea`/`select`/`checkbox`, domyślnie `text`. Opcjonalne `value`, `help`, `error`, `required`, `disabled`, `placeholder`, `autocomplete` oraz parametry właściwe dla rodzaju pola opisane niżej. |
+| [alert](templates/components/alert.php) | Wymagany `message`; opcjonalne `title`, `variant`: `info`/`success`/`warning`/`error` i `announce` typu bool. Domyślne `variant=info`, `announce=true`. Ogłaszane `warning` i `error` mają `role="alert"`, pozostałe `role="status"`. `announce=false` pomija rolę i ogłaszanie, zachowując tekst i wygląd. |
+| [card](templates/components/card.php) | Wymagany `title`. Opcjonalne `text`, `meta`, `number`, `symbol`, `variant`: `default`/`feature`, `headingLevel`: liczba 2–6 (domyślnie 3) oraz `actions`: lista parametrów komponentu `button`. |
+
+Przykład użycia w widoku PHP; są to fragmenty prezentacji bez obsługi zapisu formularza:
+
+```php
+<?= $components->render('form-field', [
+    'id' => 'world-title', 'name' => 'title', 'label' => 'Nazwa świata',
+    'help' => 'Wpisz nazwę projektu.', 'required' => true,
+]) ?>
+<?= $components->render('button', ['label' => 'Zapisz', 'type' => 'submit']) ?>
+<?= $components->render('alert', ['title' => 'Informacja', 'message' => 'Przykładowy komunikat.']) ?>
+<?= $components->render('card', [
+    'title' => 'Przykładowa karta', 'text' => 'Opis elementu interfejsu.',
+    'actions' => [['label' => 'Strona główna', 'href' => '/']],
+]) ?>
+```
+
+Nazwę komponentu wybiera kod widoku z czterech dozwolonych wartości. Parametry mają jawne typy: tekst jest ciągiem znaków, flagi `bool`, a listy tablicami bez kluczy nazwanych. Nieznane nazwy, parametry, typy i warianty powodują `InvalidArgumentException`. Niedostępny szablon powoduje `RuntimeException`. Walidacja parametrów odbywa się przed generowaniem fragmentu; renderer nie wypisuje częściowego wyniku i przy błędzie sprząta swój bufor.
+
+Każdy komponent wykonuje się w odizolowanym zakresie z tablicą `$props`, bez `extract()`. Tekst i atrybuty są kodowane przez `htmlspecialchars()` z `ENT_QUOTES | ENT_SUBSTITUTE` i UTF-8. API nie przyjmuje surowych slotów HTML; akcje karty są renderowane jako zagnieżdżone, zwalidowane przyciski. Komponenty nie wykonują SQL, operacji HTTP ani autoryzacji; prawa i zapis danych pozostają odpowiedzialnością backendu odpowiedniego modułu.
+
+Odnośnik przycisku może wskazywać wyłącznie ścieżkę zaczynającą się od `/` albo fragment `#`. Adresy `//`, znaki sterujące, spacje i ukośniki wsteczne są odrzucane, podobnie jak zewnętrzne adresy i schematy takie jak `javascript:`. Link nie może mieć `type="submit"` ani `type="reset"`. Nieaktywny link nie ma `href`, zachowuje `role="link"`, `aria-disabled="true"` i `tabindex="-1"`; nieaktywny przycisk korzysta z natywnego `disabled`.
+
+Pola formularzy wymagają unikalnego na stronie `id`, zaczynającego się literą ASCII i zawierającego dalej wyłącznie litery ASCII, cyfry, `_` lub `-`. `name` określa nazwę przyszłego parametru formularza. Etykieta wskazuje pole przez `for`; niepuste opisy `help` i `error` otrzymują identyfikatory `{id}-help` i `{id}-error` oraz odwołania `aria-describedby`. Błąd dodaje `aria-invalid="true"`.
+
+- Tylko `textarea` przyjmuje `rows`, liczbę całkowitą 1–20, domyślnie 4; tekst jest kodowany wewnątrz elementu.
+- Tylko `select` przyjmuje `options`: listę `['value' => 'wartość', 'label' => 'Etykieta']`. Wartości i etykiety są tekstem; wybór porównuje `value` jako ciąg znaków, również `'0'`.
+- Tylko `checkbox` przyjmuje `checked`; domyślna wartość wysyłana to `'1'`, a zaznaczenie wymaga jawnego `true`.
+- Pole `password` nie odtwarza wartości. Przekazanie niepustego `value` jest odrzucane.
+
+Strona główna używa wspólnego przycisku i trzech kart `feature`; strony błędów używają tego samego przycisku powrotu. Podglądy korzystają również z pól, komunikatów i kart. Karta jest elementem wizualnym, bez modelu danych kart świata. Układy stron pozostają w ich szablonach, a arkusze są ładowane w kolejności `tokens.css` → `components.css` → `navigation.css` → `style.css`, z dodatkowym `preview.css` tylko dla podglądów.
+
+Testy kontraktów, kodowania i integracji uruchamia się bez nowego frameworka:
+
+```sh
+docker compose exec -T php php tests/Unit/ComponentTest.php
+```
+
+Regresję renderowania i obsługi awarii zapewniają istniejące testy opisane w [Kontrolerach i widokach](#kontrolery-i-widoki), [Routingu](#routing) i [Błędach i logach](#błędy-i-logi). Wyniki kontroli mobilnej, desktopowej i klawiatury opisuje [weryfikacja konfiguracji](#weryfikacja-konfiguracji). Roboczy podgląd komponentów z 2.2 usunięto po kontroli; w 2.3 dodano opisane poniżej stałe podglądy stron, bez formularzy biznesowych.
+
+## Stany interfejsu — 2.6
+
+[Wzorce stanów](http://localhost:8080/preview#interface-states) są sekcją istniejącego katalogu podglądów. Każdy z czterech przykładów ma widoczne oznaczenie, a wstęp wyjaśnia, że nic nie jest pobierane ani zapisywane. Wybrano statyczne przykłady z obecnych komponentów, aby ocenić treść i wygląd przed wdrożeniem operacji modułów. Nie dodano osobnej trasy, przełączania przez JS ani symulowanych żądań.
+
+| Stan | Wzorzec i zasada przyszłego użycia |
+|---|---|
+| Pusta lista | Karta z wyjaśnieniem braku dodanej zawartości. Brak wyników wyszukiwania ma osobny tekst o zmianie lub wyczyszczeniu filtrów. Brak dostępu i TBI nie są pustą listą. Akcja utworzenia wymaga istniejącej operacji i uprawnienia. |
+| Ładowanie | Czytelny tekst oraz dekoracyjny, nieruchomy wskaźnik. W module pokazuj stan tylko podczas rzeczywistej operacji, bez sztucznych opóźnień i wymyślonego procentowego postępu. |
+| Powodzenie | Komunikat `success` dopiero po potwierdzonym zakończeniu. Zapis świata wymaga zatwierdzenia danych i historii; samo rozpoczęcie żądania nie potwierdza zapisu. |
+| Błąd | Komunikat `error` z bezpiecznym wyjaśnieniem i dostępną dalszą czynnością. Zachowuj roboczą treść przy poprawialnym błędzie i konflikcie 409; ponawiaj tylko istniejącą operację, którą można bezpiecznie powtórzyć. |
+
+Pusta lista i ładowanie korzystają z `card`, powodzenie i błąd z `alert` z `announce=false`. Flaga jest ściśle typu bool; domyślne `true` zachowuje dotychczasowe role i działanie istniejących komunikatów. Oba tryby kodują tytuł i wiadomość. Przykład statycznej prezentacji:
+
+```php
+<?= $components->render('alert', [
+    'title' => $translator->t('states.success.title'),
+    'message' => $translator->t('states.success.message'),
+    'variant' => 'success',
+    'announce' => false,
+]) ?>
+```
+
+Galeria nie ma regionów live, `aria-busy`, aktywnych przycisków zapisu ani ponawiania. Dekoracja ładowania ma `aria-hidden=true` i nie animuje się. W działającym przepływie dobierz pilność ogłoszenia do sytuacji: spokojną aktualizację można ogłaszać jako `status`, pilną jako `alert`; nie przenoś samoczynnie fokusu. `aria-busy` dotyczy tylko aktualizowanego obszaru i kończy się wraz z rzeczywistą operacją. `announce=false` służy statycznym opisom, nie zastępuje dostępnego powiadomienia o wyniku działania użytkownika.
+
+Teksty `states.*` są w słownikach PL/EN, a układ i kolory w `components.css`, z użyciem tokenów Sahara. Powiązanie tych wzorców z pobieraniem, zapisem, walidacją i autoryzacją należy do modułów 3–9; 2.6 nie dodaje tych operacji.
+
+Weryfikacja komponentu i galerii:
+
+```sh
+docker compose exec -T php php tests/Unit/ComponentTest.php
+docker compose exec -T php php tests/Unit/PreviewTest.php
+```
+
+Oczekiwane wyniki: `Component tests: 36 scenarios passed.` i `Preview tests: 29 scenarios passed.` Testy sprawdzają domyślne role, jawne włączenie/wyłączenie ogłaszania, typ flagi i kodowanie, cztery oznaczone przykłady PL/EN oraz brak live/busy i interaktywnych operacji w galerii. Pozostałe polecenia regresji opisują [podglądy](#podglądy-stron-i-nawigacja) i [tłumaczenia](#tłumaczenia-plen).
+
+Sprawdzenie ręczne: otwórz `/preview#interface-states` i `/preview?lang=en#interface-states`, obejrzyj oba motywy przy 320, 390 i 1440 px, a następnie przejdź przez nagłówek klawiaturą. Wszystkie cztery przykłady powinny być czytelne i podpisane, bez aktywnych operacji. Po wyłączeniu JS wybór PL/EN i przykłady pozostają dostępne; motyw wynika wtedy z systemu. Kontrola 2.7 obejmuje obecny interfejs, w tym galerię stanów; pełna ocena gotowej aplikacji należy do 12.4.
+
+## Kontrola dostępności — 2.7
+
+Zakres obejmuje stronę główną `/`, [12 podglądów](#podglądy-stron-i-nawigacja), galerię `/preview#interface-states` oraz wspólne strony błędów. Sprawdzenia dotyczą obu języków i motywów Sahara. Nie uruchamiają operacji demonstracyjnych formularzy ani nie potwierdzają dostępności przyszłych modułów.
+
+W [style.css](public/assets/css/style.css) dodano dziedziczone `overflow-wrap: anywhere`, kolumny `minmax(0, 1fr)` sekcji hero oraz `min-width: 0` jej tekstu, aby długie ciągi mogły się zawijać bez rozszerzania układu. [Nagłówek](templates/partials/header.php) nadaje odnośnikom nazwy „PL — Polski” i „EN — English”: nazwa dostępna zachowuje widoczną etykietę oraz wyjaśnia język. [navigation.js](public/assets/js/navigation.js) przewija pasek zakładek świata do odnośnika z fokusem po przejściu klawiaturą; dopiero przy braku fokusu w pasku wybiera bieżącą zakładkę. Poprawia to widoczność wybieranego odnośnika bez przenoszenia fokusu i bez przewijania całego dokumentu przez skrypt. Zastosowano poprawki wspólnych elementów; paleta kolorów pozostaje bez zmian.
+
+Powtórzenie kontroli po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego):
+
+1. Otwórz `http://localhost:8080/` oraz wszystkie adresy podglądów z tabeli poniżej. Sprawdź PL/EN i oba motywy przy szerokościach 320, 390, 768 i 1440 px. Obejrzyj również cztery oznaczone przykłady stanów i ich treści.
+2. Przejdź interfejs przez Tab i Shift+Tab. Pierwszy skip-link powinien pozwolić ominąć nagłówek i przejść do treści; fokus ma pozostać widoczny, nieobcięty i zgodny z kolejnością elementów. Enter aktywuje odnośniki, Enter i spacja przyciski; Escape zamyka rozwinięte menu i przywraca fokus jego przyciskowi. Sprawdź też zakładki świata oraz zmianę szerokości z otwartym menu, w tym granicę 1100/1101 px. Fokus nie może pozostać w ukrytym elemencie.
+3. Sprawdź nazwy kontrolek w drzewie dostępności przeglądarki: menu, motyw, PL/EN i pola. Etykieta pola powinna wskazywać jego `id`, a opis i błąd mieć prawidłowe powiązanie. Pola demonstracyjne pozostają wyłączone i są pomijane przez Tab.
+4. Zmierz kontrast rzeczywiście użytych par tekst/tło w obu motywach, także komunikatów i stanów kontrolek. Robocze progi to co najmniej 4,5:1 dla zwykłego tekstu i 3:1 dla dużego tekstu zgodnie z [wyjaśnieniem W3C](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Osobno sprawdź widoczność fokusu; dekoracyjnych obramowań i nieaktywnych kontrolek nie oceniaj automatycznie jako zwykłego tekstu.
+5. Ustaw rzeczywiste powiększenie przeglądarki do 200%, kontrolując również wartości pośrednie. Sprawdź czytelność, dostępność kontrolek i brak nakładania albo utraty treści. Zmniejszenie samego viewportu lub `transform: scale()` nie zastępuje tej próby.
+6. Tymczasowo podmień w narzędziach deweloperskich tekst nazwy świata, karty, opisu i komunikatu na długą nazwę, kilka akapitów oraz URL lub ciąg bez spacji. Sprawdź zawijanie i dostęp do pełnej treści. Zmiany mają dotyczyć wyłącznie bieżącego dokumentu testowego; odświeżenie powinno przywrócić przykłady, bez zapisu danych.
+7. Powtórz podstawowe przejścia bez JavaScript: odnośniki główne, PL/EN i treść galerii pozostają dostępne, a motyw wynika z preferencji systemowej. Po sprawdzeniu włącz JavaScript ponownie. Błędy 400 i 404 można obejrzeć pod `/?lang=en&q=%GG` oraz `/nieistniejaca-strona?lang=en`; 405 wywołuje `curl.exe -i -X POST http://localhost:8080/preview/login?lang=en`. Odpowiedź 500 i jej wariant awaryjny sprawdza istniejący [test odizolowanych awarii](#błędy-i-logi), bez dodawania publicznej trasy awarii.
+
+Zapisuj datę, wersję przeglądarki, strony, języki, motywy, szerokości, poziomy zoomu, wyniki i niewykonane kontrole w [weryfikacji konfiguracji](#weryfikacja-konfiguracji). Testy PHP sprawdzają semantykę i regresję renderowania; nie zastępują kontroli wizualnej, klawiatury ani rzeczywistego zoomu. Podstawą roboczych kontroli są również [widoczny fokus — W3C](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) i [powiększenie tekstu — W3C](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html). Wersja, poziom i zakres formalnej oceny WCAG nadal wymagają potwierdzenia zgodnie z [kryterium 19](docs/REQUIREMENTS.md#19-zgodność-z-wcag); raport całej gotowej aplikacji przewiduje TODO 12.4.
+
+## Podglądy stron i nawigacja
+
+W 2.3 przygotowano osobne strony do oceny układu i przejść przed wdrożeniem kont i danych świata. Zacznij od [katalogu podglądów](http://localhost:8080/preview); przy innym `APP_PORT` zmień port adresu. Wybrano osobną przestrzeń `/preview`, aby można było przetestować nawigację bez publikowania docelowych adresów modułów. Szablony są już podzielone według przyszłych modułów zamiast rozbudowywania jednej strony o kolejne sekcje.
+
+| Widok | Adres |
+|---|---|
+| Katalog podglądów | `/preview` |
+| Odkrywaj | `/preview/discover` |
+| Biblioteka | `/preview/library` |
+| Świat — O świecie | `/preview/world` |
+| Świat — Graf | `/preview/world/graph` |
+| Świat — Karty | `/preview/world/entities` |
+| Świat — Wydarzenia | `/preview/world/events` |
+| Świat — Spójność | `/preview/world/consistency` |
+| Ustawienia świata | `/preview/world/settings` |
+| Ustawienia konta | `/preview/account/settings` |
+| Logowanie | `/preview/login` |
+| Rejestracja | `/preview/register` |
+
+Każdy podgląd ma komunikat o danych przykładowych. Pola i przyciski operacji są wyłączone, nie ma wysyłanych formularzy, logowania, sesji, zapisu ani odczytu bazy. Wyszukiwanie i filtrowanie są jedynie elementami układu. Karty katalogów prowadzą do jednego przykładowego świata Asteria, co wyjaśnia tekst strony. Graf i Spójność zawierają TBI: grafy pozostają w etapach 7 i 9 podstawowego MVP, a analiza spójności w etapie 10 extended MVP. Podgląd nie przydziela ról ani dostępu do rzeczywistych danych.
+
+[PreviewController](src/Controller/PreviewController.php) zawiera stały katalog `PATHS` oraz mapę stron `PAGES`, przygotowuje dane przykładowe i korzysta z istniejącego `BaseController`. [Konfiguracja tras](config/routes.php) wiąże każdy adres z określoną stroną; query nie wybiera szablonu, świata ani roli. Dostępne są tylko `GET` i `HEAD`; pozostałe metody zwracają 405 z `Allow: GET, HEAD`. `/`, `/index.php` i `/index.html` zachowują stronę główną. Docelowe adresy, np. `/login`, `/library`, `/worlds/42` i `/account/settings`, nadal zwracają 404.
+
+Widoki znajdują się w `templates/preview/`, `discover/`, `library/`, `worlds/`, `account/` i `auth/`. Wspólne `templates/partials/world-header.php` zawiera nagłówek przykładowego świata, pięć zakładek i osobny odnośnik ustawień. Każda zakładka ma własny adres. Layout dołącza `preview.css` i komunikat tylko do podglądów; wszystkie strony korzystają z tych samych tokenów i komponentów obu motywów Sahara.
+
+[Wspólna nawigacja](templates/partials/navigation.php) ma jedną listę sześciu odnośników: Start, Odkrywaj, Biblioteka, Świat, Ustawienia konta i Podglądy. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Po wejściu bezpośrednim adresem skrypt pokazuje aktywną zakładkę świata, a podczas przechodzenia klawiaturą daje pierwszeństwo odnośnikowi z fokusem. Obsługuje `focusin`, zmianę szerokości i zakończenie ładowania fontów; przewija wyłącznie pasek, bez samoczynnego przenoszenia fokusu.
+
+Testy podglądów i regresji:
+
+```sh
+docker compose exec -T php php tests/Unit/PreviewTest.php
+docker compose exec -T php php tests/Unit/ControllerTest.php
+docker compose exec -T php php tests/Unit/ComponentTest.php
+docker compose exec -T php php tests/Unit/RouterTest.php
+docker compose exec -T php php tests/Integration/RoutingHttpTest.php
+docker compose exec -T php php tests/Integration/ErrorHandlingTest.php
+```
+
+[PreviewTest](tests/Unit/PreviewTest.php) sprawdza 29 scenariuszy: wybór stron, stałe trasy, ignorowanie query przy wyborze widoku, metody HTTP, aktywne zakładki, nieaktywne pola, TBI, galerię stanów PL/EN i zachowanie strony głównej. Test HTTP sprawdza również zasoby CSS/JS oraz brak docelowych tras modułów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+
+Sprawdzenie ręczne:
+
+1. Otwórz `/preview` i przejdź do biblioteki, świata, ustawień i ekranów konta. Sprawdź oznaczenie danych przykładowych oraz wyłączone pola i przyciski.
+2. Przy szerokości 390 px przejdź Tabem przez skip-link, logo, przełącznik motywu i przycisk menu. Otwórz menu Enterem lub spacją, przejdź do odnośników i zamknij je Escape. Sprawdź fokus i zachowanie po zmianie szerokości na 1440 px oraz z powrotem.
+3. Wejdź bezpośrednio na `/preview/world/consistency`: aktywna zakładka powinna być widoczna w przewijanym pasku. Przejdź do pozostałych zakładek i ustawień świata.
+4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
+5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` i `/worlds/42` powinny zwrócić 404.
+
+Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4, podstawowe PL/EN w 2.5, a wzorce stanów przygotowano w 2.6. Kontrola 2.7 dotyczy obecnego interfejsu; pełna ocena gotowej aplikacji należy do 12.4.
 
 ## Błędy i logi
 
@@ -298,4 +544,78 @@ Weryfikacja 1.6–1.7 dotyczyła jednej strony demonstracyjnej i jej migracji do
 - Testy wykonano w istniejącym środowisku Docker Compose z działającymi usługami; kontener bazy miał stan `healthy`. Nie uruchamiano ponownie usług, nie przebudowywano obrazów ani nie zmieniano konfiguracji. Tymczasowe szablony i prywatne pliki testów HTTP zostały posprzątane.
 - Zamknięcie 1.9 potwierdza routing szkieletu aplikacji. Nie stanowi dowodu działania przyszłych adresów światów, identyfikatorów rekordów bazy ani chronionych przepływów; po implementacji tych modułów potrzebne będą odpowiednie testy danych i dostępu.
 
-Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres).
+2 grudnia 2026 zweryfikowano zadanie 2.1 — osobny arkusz tokenów i zastosowanie Sahara Dark do istniejących widoków:
+
+- Uruchomiono istniejące środowisko przez `docker compose up -d --wait`, bez przebudowy obrazów, zmiany `.env` ani usuwania danych lub wolumenów.
+- Kontrola składni `templates/layouts/main.php` i `templates/home.php` przeszła. Istniejące testy zakończyły się kodem 0: `Controller tests: 40 scenarios passed; 0 skipped.` oraz `Routing HTTP tests: 34 scenarios passed.` Testy HTTP potwierdzono ponownie po ukończeniu CSS; skrypty testów pozostały bez zmian.
+- Oba arkusze i osiem plików WOFF2 zwróciły HTTP 200, odpowiednio `text/css` i `font/woff2`, z bajtami zgodnymi z plikami w repozytorium. Wszystkie 66 tokenów jest używanych i nie ma odwołań do niezdefiniowanych zmiennych.
+- W odizolowanej, bezokienkowej instancji Edge przez CDP sprawdzono `/`, stronę 404 i żądanie z błędnym query zwracające 400 przy szerokościach 320, 390, 768 i 1440 px. Nie stwierdzono poziomego przewijania. Potwierdzono kolejność arkuszy, wartości palety i załadowanie lokalnych fontów, w tym polskich znaków i kursywy nagłówka. Obejrzano zrzuty mobilne i desktopowe.
+- Tab pokazywał widoczny odnośnik „Przejdź do treści”, Enter przechodził do `#main`, a kolejny Tab do odnośnika treści lub powrotu. Kontrola obejmowała wszystkie 12 kombinacji adresu i szerokości.
+- Obliczone kontrasty podstawowych par wyniosły: tekst/tło 16,11:1, tekst pomocniczy/tło 8,64:1 i ciemny tekst przycisku/akcent 5,92:1. To kontrola zmienionych kolorów, nie pełny audyt WCAG ani ukończenie 2.7.
+
+Weryfikacja 2.1 dotyczy istniejącej strony demonstracyjnej i wspólnego widoku błędów. Jasny motyw oraz przełączanie i zapamiętywanie jego wyboru pozostają do realizacji w 2.4; kryterium dark/light nie zostało oznaczone jako wykonane.
+
+5 grudnia 2026 zweryfikowano zadanie 2.2 — wspólne komponenty PHP i CSS:
+
+- Kontrola składni dziewięciu plików aplikacji obejmujących renderer, szablony i integrację oraz nowego `ComponentTest.php` przeszła. Testy zakończyły się kodem 0: `Component tests: 33 scenarios passed.`, `Controller tests: 40 scenarios passed; 0 skipped.` i `Routing HTTP tests: 34 scenarios passed.` Sprawdzono kontrakty parametrów, kodowanie tekstu i atrybutów, bezpieczne linki, semantykę pól, zagnieżdżone akcje i zachowanie buforów.
+- Fixture `ErrorHandlingTest.php` uzupełniono o nowe zależności renderowania, zachowując istniejące asercje. Pierwszy przebieg zaliczył 11 z 12 scenariuszy: przypadek rzucającego wyjątek widoku błędu otrzymał 404 zamiast 500; dwa kolejne przebiegi przeszły w całości. Osobny prywatny probe potwierdził aktywny OPcache w SAPI `cli-server` mimo `opcache.enable_cli=0`, z `revalidate_freq=2`. Taka konfiguracja mogła utrzymywać poprzednią treść podmienianych szablonów. Ponieważ test zmienia źródła podczas działania, dodano `-d opcache.enable=0` wyłącznie do jego prywatnego serwera. Probe potwierdził wyłączenie cache, a poprawiony test ponownie zaliczył wszystkie 12 scenariuszy. Nie zmieniano konfiguracji aplikacji ani kontenerów i nie dodano ponowień lub opóźnień.
+- W Edge przez CDP sprawdzono 16 kombinacji: stronę główną, błędy 400 i 404 oraz roboczy podgląd komponentów przy szerokościach 320, 390, 768 i 1440 px. Nie stwierdzono poziomego przewijania. Potwierdzono odpowiedzi HTTP 200 dla trzech arkuszy oraz fontów, powiązania etykiet i opisów z polami, unikalność identyfikatorów oraz zawijanie długich treści. Ładunek HTML był wyświetlany jako tekst i nie wykonywał się. Obejrzano zrzuty podglądu przy 390 i 1440 px oraz strony głównej przy 390 px.
+- Tab pokazywał odnośnik „Przejdź do treści”, Enter przechodził do `#main`, a kolejny Tab do odnośnika treści lub powrotu. Pola zachowały natywne typy; klawisz ArrowUp zmieniał wybór `select`, a spacja przełączała checkbox.
+- Obliczony kontrast tekstu przycisku usuwania wyniósł 5,69:1, a tytułów komunikatów na ich tłach 7,75–9,14:1. Kontrole dotyczą nowych elementów; nie są pełnym audytem WCAG ani ukończeniem 2.7.
+
+Zakończenie 2.2 przygotowało wspólne elementy prezentacji do nawigacji z 2.3. Przełączanie motywów, tłumaczenia, przepływy komunikatów i pełna weryfikacja dostępności pozostają w 2.4–2.7, a formularze zapisujące dane w odpowiednich modułach.
+
+5 grudnia 2026 zweryfikowano podglądy stron i nawigację z 2.3 na gałęzi `Interface`, w roboczych zmianach przed commitem:
+
+- Kontrola składni wszystkich 22 nowych i zmienionych plików PHP przeszła. Sześć skryptów zakończyło się kodem 0: `Preview tests: 27 scenarios passed.`, `Controller tests: 40 scenarios passed; 0 skipped.`, `Component tests: 33 scenarios passed.`, `Router tests: 22 scenarios passed.`, `Routing HTTP tests: 73 scenarios passed.` i `Error handling HTTP tests: 12 scenarios passed.`
+- Testy HTTP potwierdziły 12 stałych podglądów z odpowiedzią 200, zachowanie strony głównej i jej aliasów, obsługę `HEAD`, odrzucanie niedozwolonych metod, brak możliwości wyboru widoku przez query, niedostępność plików źródłowych oraz 404 docelowych tras modułów. Nowe CSS i JS otrzymały 200, właściwy typ i treść zgodną z plikami.
+- W odizolowanym headless Edge przez CDP sprawdzono 56 widoków z JavaScript: stronę główną, 12 podglądów i 404 przy szerokościach 320, 390, 768 i 1440 px. Nie było poziomego przewijania dokumentu, powielonych identyfikatorów ani aktywnych formularzy podglądów. Sprawdzono etykiety, odnośniki ARIA i inicjalizację skryptu; zasoby CSS, JS i fonty zwracały 200.
+- Potwierdzono otwieranie menu Enterem i spacją, przejście Tabem do odnośników, zamykanie przez Escape z przywróceniem fokusu oraz rzeczywistą nawigację odnośnikiem. Sprawdzono granicę 1100/1101 px i przenoszenie fokusu przy zmianie szerokości, a także brak fokusu w ukrytym menu po zmodyfikowanym kliknięciu odnośnika. Aktywne zakładki świata pozostawały widoczne po bezpośrednim wejściu i zmianie szerokości, bez pionowego przesuwania dokumentu.
+- Bez JavaScript sprawdzono osiem widoków: stronę główną, bibliotekę, Spójność i logowanie przy 320 oraz 1440 px. Nawigacja była widoczna, przycisk zwijania ukryty, bez poziomego przewijania. Obejrzano też zrzuty Odkrywaj, biblioteki, O świecie, ustawień świata i logowania przy 390 oraz 1440 px.
+
+Weryfikacja 2.3 dotyczy podglądów i nawigacji. Nie potwierdza logowania, uprawnień, zapisu danych ani pełnej zgodności z WCAG; nie zamyka oceny prototypu z 0.5 ani kolejnych punktów 2.4–2.7.
+
+9 grudnia 2026 zweryfikowano motywy z 2.4 na gałęzi `Interface`, na bazie `7d1ea87` wraz ze zmianami roboczymi przed commitem:
+
+- Uruchomiono istniejący Docker Desktop i środowisko przez `docker compose up -d --wait`. Usługi osiągnęły stan gotowości. Zachowano `.env` i istniejące dane; nie zmieniano konfiguracji kontenerów ani zależności.
+- Kontrola składni layoutu, nagłówka i obu zmienionych testów PHP przeszła. Sześć istniejących poleceń zakończyło się kodem 0: `Controller tests: 42 scenarios passed; 0 skipped.`, `Routing HTTP tests: 74 scenarios passed.`, `Preview tests: 27 scenarios passed.`, `Component tests: 33 scenarios passed.`, `Router tests: 22 scenarios passed.` i `Error handling HTTP tests: 12 scenarios passed.` Nowe scenariusze obejmują wczesny synchroniczny skrypt przed CSS, wspólny natywny przełącznik i poprawne udostępnienie `theme.js` przez Nginx.
+- W odizolowanym headless Edge przez CDP sprawdzono 112 kombinacji: stronę główną, 12 podglądów i 404 w obu motywach przy 320, 390, 768 i 1440 px. Potwierdzono poprawne `data-theme`, `color-scheme`, kolor tła, `aria-pressed`, obie wartości `meta theme-color`, przycisk o rozmiarze minimum 44 × 44 px, brak poziomego przewijania dokumentu, nawigację i widoczność aktywnej zakładki świata. Obserwacja dodania pierwszego arkusza potwierdziła, że motyw był już wybrany; test PHP niezależnie sprawdza jego kolejność ładowania.
+- Bez zapisanej preferencji emulowane ustawienie systemowe wybierało jasny i ciemny motyw oraz aktualizowało wygląd bez zapisywania ręcznej preferencji. Enter i spacja przełączały motyw, stan przycisku i zapis. Ręczny wybór miał pierwszeństwo przed zmianą systemową i przetrwał przejście do biblioteki oraz odświeżenie. Błędna wartość zapisu była ignorowana. Symulowana odmowa dostępu do `localStorage` i osobna odmowa zapisu nie blokowały przełączania w bieżącym dokumencie. Nie wystąpiły nieprzechwycone błędy JavaScript.
+- Sprawdzono rzeczywistą kolejność Tab od skip-linku przez logo do przełącznika przy 390 i 1440 px, Enter, widoczny fokus oraz nazwę „Ciemny motyw” w drzewie dostępności. Menu mobilne zachowało Enter i Escape z przywróceniem fokusu. Dodatkowo sprawdzono nagłówek na granicy 1100/1101 px i po zmianie szerokości na 320 oraz 1440 px.
+- Bez JavaScript sprawdzono 16 kombinacji: stronę główną, bibliotekę, Spójność i logowanie przy 320 oraz 1440 px dla obu preferencji systemowych. CSS wybierał odpowiednią paletę, przełącznik pozostawał ukryty, a nawigacja dostępna. Obejrzano zrzuty strony głównej, biblioteki, O świecie, ustawień świata i logowania przy 390 i 1440 px w obu motywach.
+- Obliczeniowo sprawdzono 30 wybranych par kolorów na motyw: tekst i akcenty na powierzchniach, przyciski, komunikaty, kolorowe węzły SVG i obramowania `secondary`. Minimalny kontrast tekstu/przycisków/komunikatów wyniósł 4,57:1 dla jasnego i 5,13:1 dla ciemnego motywu; `secondary` względem powierzchni co najmniej 3,66:1 i 5,21:1. Nie jest to pełny audyt WCAG ani kontrola wszystkich kombinacji, w tym przezroczystości wyłączonych elementów.
+
+Weryfikacja obejmuje obecne widoki w Edge i emulację preferencji systemowej. Inne przeglądarki, przyszłe moduły oraz pełna dostępność pozostają do sprawdzenia w odpowiednich etapach; ukończenie 2.4 nie zamyka 2.5–2.7.
+
+9 grudnia 2026 zweryfikowano tłumaczenia z 2.5 na gałęzi `Interface`, na bazie `d1fe900` wraz ze zmianami roboczymi przed commitem:
+
+- Kontrola składni 36 plików PHP obejmujących nowe klasy, kontrolery, szablony, oba słowniki i zmienione testy przeszła. Siedem poleceń zaliczyło 260 scenariuszy: `Translation tests: 18 scenarios passed.`, `Controller tests: 42 scenarios passed; 0 skipped.`, `Preview tests: 27 scenarios passed.`, `Component tests: 33 scenarios passed.`, `Router tests: 22 scenarios passed.`, `Routing HTTP tests: 99 scenarios passed.` i `Error handling HTTP tests: 19 scenarios passed.`
+- Testy tłumaczeń potwierdziły zgodność 227 kluczy i parametrów obu słowników, fallback do PL, odrzucanie niepoprawnych języków, interpolację oraz kodowanie parametrów komunikatu pola. Sprawdzono izolację tłumacza od danych widoku, przekazanie go przez rejestrację tras oraz renderowanie wszystkich obecnych stron i błędów w EN bez surowych kluczy. Treści świata i nazwy pozostały źródłowe.
+- HTTP potwierdził query → cookie → PL, flagi cookie, brak zapisu preferencji na HEAD/POST, odrzucanie tablic i prób wyboru pliku, poprawne `Content-Language`, 400/404/405 oraz `Allow` i puste ciało HEAD. Test awarii potwierdził EN po wyjątku, odrzucenie częściowego wyniku i nieaktualnych nagłówków oraz dwujęzyczny tekst awaryjny przy niedostępnym autoloaderze, katalogu lub layoucie. Test katalogu poza `public/` sprawdza Nginx-owe 404, bez oczekiwania layoutu lub nagłówków aplikacji. Kontrole ujawnienia prywatnych znaczników i diagnostyki pozostały aktywne.
+- W odizolowanym headless Edge przez CDP sprawdzono 224 kombinacje: stronę główną, 12 podglądów i 404 w PL/EN, w obu motywach przy 320, 390, 768 i 1440 px. Potwierdzono poprawny język dokumentu, przetłumaczone etykiety, brak surowych kluczy i parametrów, brak poziomego przewijania, dotykowe odnośniki języka minimum 44 × 44 px oraz aktywne zakładki świata. Formularze podglądów pozostały nieaktywne. Dodatkowo sprawdzono angielski nagłówek na granicy 1100/1101 px.
+- Natywne Tab i Enter pozwoliły gościowi wybrać EN z nagłówka; fokus był widoczny. Cookie zachowało język po odświeżeniu i przejściu do biblioteki bez parametru. Po usuwaniu tylko cookie języka między żądaniami przejścia przez zakładki świata i główną nawigację nadal zachowywały EN dzięki jawnemu `lang` w odnośnikach.
+- Bez JavaScript sprawdzono 32 kombinacje strony głównej, biblioteki, Spójności i logowania: oba języki, oba motywy systemowe i szerokości 320/1440 px. Przełącznik języka oraz nawigacja pozostały dostępne, a dodatkowy natywny wybór EN na ekranie logowania z wyłączonym JS zadziałał. Nie wystąpiły nieprzechwycone błędy JavaScript. Obejrzano angielską stronę główną, bibliotekę, O świecie, ustawienia świata i logowanie przy 390 oraz 1440 px, a także polską stronę główną przy 390 px.
+
+Weryfikacja dotyczy obecnego interfejsu w Edge. Nie wdraża walidacji biznesowej kont i danych ani pełnego audytu WCAG; tłumaczenia kolejnych modułów trzeba rozwijać wraz z ich funkcjami. Kryterium tłumaczeń całej aplikacji pozostaje częściowe, a 2.6–2.7 i 12.5 pozostają otwarte.
+
+9 grudnia 2026 sprawdzono implementację statycznych wzorców z 2.6 na gałęzi `Interface`, na bazie `5e0a89c` wraz ze zmianami roboczymi:
+
+- Kontrola składni wszystkich siedmiu zmienionych plików PHP przeszła: renderer, szablon alertu, katalog podglądów, oba słowniki i oba testy. Słowniki mają po 243 zgodne klucze, w tym 16 nowych tekstów `states.*`.
+- Siedem poleceń zaliczyło 265 scenariuszy: `Component tests: 36 scenarios passed.`, `Preview tests: 29 scenarios passed.`, `Translation tests: 18 scenarios passed.`, `Controller tests: 42 scenarios passed; 0 skipped.`, `Router tests: 22 scenarios passed.`, `Routing HTTP tests: 99 scenarios passed.` i `Error handling HTTP tests: 19 scenarios passed.` Nowe sprawdzenia obejmują ścisły typ flagi `announce`, zachowanie domyślnych ról, statyczny tryb z kodowaniem tekstu oraz cztery oznaczone przykłady PL/EN bez ogłaszania, zajętości i interaktywnych operacji.
+- Przegląd kodu potwierdził hierarchię h2–h3–h4, dekoracyjny wskaźnik `aria-hidden`, brak animacji, regionów live i `aria-busy` wewnątrz galerii oraz brak zmian tras, JS i backendu. Nie jest to pełny audyt dostępności.
+- 9 grudnia kontrola wizualna nowych przykładów na telefonie i komputerze, w PL/EN i obu motywach, pozostała do uzupełnienia: połączenie z kartami przeglądarki było niedostępne, a żądanie dostępu do Chrome wygasło. Galeria została objęta zakresem [kontroli 2.7](#kontrola-dostępności--27); datowane wyniki uzupełnienia należy odczytywać oddzielnie od powyższych testów PHP/HTTP.
+
+11 grudnia 2026 wykonano kontrolę 2.7 i uzupełniono kontrolę wizualną 2.6 na gałęzi `Interface`, na bazie `03ff5e3` wraz ze zmianami roboczymi. Użyto Edge 158.0.4370.61 w odizolowanych profilach, w trybie headless przez lokalne CDP; nie korzystano z kart ani profilu użytkownika.
+
+- **Poprawki:** próby długich nazw i URL ujawniły rozszerzanie strony. Dziedziczone `overflow-wrap: anywhere`, `minmax(0, 1fr)` i `min-width: 0` sekcji hero usuwają przepełnienie. Przy 390 px zakładka „Spójność” otrzymywała fokus, ale tylko fragment pozostawał widoczny. `navigation.js` przewija teraz pasek po `focusin` i daje pierwszeństwo zakładce z fokusem przed aktywnym adresem. Nazwy dostępne „PL — Polski” i „EN — English” zawierają widoczne skróty. Wybrano poprawki wspólnego CSS i istniejącego skryptu; nie dodano zależności, widoków, tras ani operacji danych. Paleta pozostała bez zmian.
+- **Regresja kodu:** składnia nagłówka i testu tłumaczeń oraz `node --check public/assets/js/navigation.js` przeszły. Siedem istniejących poleceń zaliczyło 266 scenariuszy: komponenty 36, podglądy 29, tłumaczenia 19, kontrolery 42 bez pominięć, router 22, HTTP 99 i odizolowane awarie 19. Nowy scenariusz tłumaczeń sprawdza widoczną etykietę i pełną nazwę języka w nazwach dostępnych. Po ostatnich zmianach CSS/JS ponowiono test 99 scenariuszy HTTP; zasoby odpowiadały aktualnym plikom.
+- **Zwykły układ:** 224 kombinacje: strona główna, 12 podglądów i 404 × PL/EN × Light/Dark × 320/390/768/1440 px. Nie wykryto poziomego przepełnienia dokumentu, duplikatów ID, nieistniejących referencji ARIA, nieopisanych pól ani dodatnich `tabindex`. Obejrzano reprezentatywne zrzuty galerii na małym i dużym ekranie.
+- **Klawiatura i fokus:** 56 przejść przez wszystkie 14 widoków przy 390/1440 px w PL Light i EN Dark oraz 8 kontroli wspólnego nagłówka dla obu języków, motywów i szerokości. Sprawdzono Tab/Shift+Tab, skip-link i następny odnośnik treści, widoczny obrys, pomijanie nieaktywnych pól, Enter/spację przełączników, Escape z powrotem na Menu oraz zmianę szerokości bez pozostawienia fokusu w ukrytym elemencie. Po poprawce wszystkie zakładki wskazane klawiaturą mieszczą się w widocznym pasku; potwierdzono to także przy zoomie 200%.
+- **Natywne powiększenie 200%:** 112 kombinacji tych samych 14 widoków, języków i motywów przy fizycznym oknie 1440/800 px. Powiększenie ustawiono wyłącznie w jednorazowym profilu przeglądarki; nie używano CSS `zoom`, `transform` ani emulacji viewportu do zastąpienia zoomu. Potwierdzono DPR 2, `visualViewport.scale=1` oraz szerokości viewportu około 705/385 CSS px. Nie stwierdzono utraty treści ani poziomego przepełnienia dokumentu i badanych kart, paneli, komunikatów i pól. Dodatkowo sprawdzono menu klawiaturą i rzeczywiste strony 400 w obu językach. Odpowiedź 405 zweryfikowano przez HTTP i jej DOM, a 500 wyłącznie w istniejących testach renderowania i odizolowanych awarii.
+- **Długie treści:** po poprawce przeszło 8 prób na stronie głównej, w katalogu podglądów, O świecie i Spójności przy 320/1440 px. W bieżącym dokumencie EN Dark podstawiono rozbudowane nazwy i opisy oraz długi URL bez spacji. Dokument nie rozszerzał się poza viewport; odświeżenie przywracało dane demonstracyjne, bez trwałego zapisu.
+- **Kontrast:** obliczono 62 pary z rzeczywistych tokenów i reguł CSS. Wszystkie badane aktywne teksty osiągnęły co najmniej 4,5:1; najniższa para to jasny aktywny link nawigacji na podwyższonym tle, 4,5698:1. Tekst przycisku głównego osiąga 5,9202:1 Dark i 5,2812:1 Light, a pomocniczy tekst na podwyższonym tle 7,4854:1 i 5,8146:1. Obramowania `secondary` względem badanych powierzchni mają minimum 5,2145:1 i 3,6639:1. Dekoracyjnych podziałów i przezroczystości wyłączonych kontrolek nie utożsamiano z aktywnym tekstem. Pomiary nie zastępują obejrzenia fokusu i treści.
+- **Uzupełnienie 2.6:** galeria zachowała cztery oznaczone przykłady, brak live/busy i aktywnych operacji oraz nieruchomy wskaźnik ukryty dla technologii asystujących. Sprawdzono oba języki i motywy, szerokości mobilne/desktopowe oraz zoom 200%; obejrzano górę i dół galerii, w tym powodzenie i błąd. Dodatkowo przeszło 8 kombinacji galerii bez JS: oba języki, motywy systemowe i 320/1440 px, z dostępną nawigacją. W testowanych przepływach nie wystąpiły nieprzechwycone wyjątki JS.
+
+Kontrola zamyka zakres 2.7 dla obecnego interfejsu oraz brakującą weryfikację prezentacji 2.6. Szerokości mobilne sprawdzono w Edge na komputerze; nie wykonano próby na fizycznym telefonie, w innych przeglądarkach ani z czytnikiem ekranu. Nie sprawdzono jeszcze nieistniejących procesów kont, edycji danych i grafu. Wersja, poziom i zakres formalnej oceny WCAG wymagają potwierdzenia; ten raport nie jest deklaracją pełnej zgodności całej aplikacji. Kontrole należy powtarzać przy nowych modułach, a końcową ocenę przewiduje 12.4.
+
+Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php).

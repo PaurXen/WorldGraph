@@ -5,6 +5,7 @@ declare(strict_types=1);
 use WorldGraph\Controller\BaseController;
 use WorldGraph\Controller\ErrorController;
 use WorldGraph\Controller\HomeController;
+use WorldGraph\Controller\PreviewController;
 use WorldGraph\Core\Http\Router;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -53,6 +54,22 @@ $capture = static function (callable $operation): string {
     }
 };
 
+$renderThemePages = static function () use ($capture): array {
+    $previousStatus = http_response_code() ?: 200;
+    try {
+        $pages = ['home' => $capture(static fn () => (new HomeController())->index([], []))];
+        foreach (PreviewController::PATHS as $page => $path) {
+            $pages[$path] = $capture(static fn () => (new PreviewController())->show($page));
+        }
+        foreach ([400, 404, 405, 500] as $status) {
+            $pages['error ' . $status] = $capture(static fn () => (new ErrorController())->show($status));
+        }
+        return $pages;
+    } finally {
+        http_response_code($previousStatus);
+    }
+};
+
 $expectHome = static function (string $html) use ($expectSame): void {
     foreach (['html', 'head', 'body', 'header', 'nav', 'main', 'footer'] as $element) {
         $expectSame(1, preg_match_all('~<' . $element . '\\b~i', $html));
@@ -70,8 +87,11 @@ $expectHome = static function (string $html) use ($expectSame): void {
         'id="world-preview"',
         'id="graph-title">Powiązania Elary w świecie Asteria</title>',
         'id="idea"',
-        'href="/#idea"',
-        'href="/#world-preview"',
+        'href="/preview/discover"',
+        'href="/preview/library"',
+        'href="/preview/world"',
+        'href="/preview/account/settings"',
+        'href="/preview"',
         '<a class="brand" href="/"',
         '<a class="back-to-top" href="#top">',
         'Szablon demonstracyjny. Przedstawione postacie i powiązania są przykładowe.',
@@ -433,6 +453,42 @@ PHP);
                 ['view' => '../composer.json'],
                 ['view' => 'php://filter/resource=home', 'layout' => '../composer.json', 'title' => '<script>unexpected</script>'],
             )));
+        },
+        'all shared pages load the theme before styles without deferred execution' => static function () use ($renderThemePages): void {
+            foreach ($renderThemePages() as $page => $html) {
+                preg_match('~<head\b[^>]*>(.*?)</head>~is', $html, $head);
+                preg_match_all('~<script\b(?=[^>]*\bsrc=[\'"]/assets/js/theme\.js[\'"])[^>]*>~i', $html, $scripts);
+                if (count($scripts[0]) !== 1 || !str_contains($head[1] ?? '', $scripts[0][0])) {
+                    throw new RuntimeException('Expected one theme initializer in the head: ' . $page);
+                }
+                if (preg_match('~\s(?:async|defer)(?:\s|=|>)|\stype\s*=\s*[\'"]module[\'"]~i', $scripts[0][0]) === 1) {
+                    throw new RuntimeException('The initial theme must not wait for deferred or module execution: ' . $page);
+                }
+                $firstStyle = preg_match('~<(?:style\b|link\b(?=[^>]*\brel=[\'"]stylesheet[\'"]))~i', $head[1], $styles, PREG_OFFSET_CAPTURE);
+                if ($firstStyle !== 1 || strpos($head[1], $scripts[0][0]) >= $styles[0][1]) {
+                    throw new RuntimeException('The theme initializer must precede all styles: ' . $page);
+                }
+            }
+        },
+        'all shared pages expose one labelled theme button without form submission' => static function () use ($renderThemePages): void {
+            foreach ($renderThemePages() as $page => $html) {
+                preg_match_all('~<button\b[^>]*\bid=[\'"]theme-toggle[\'"][^>]*>(.*?)</button>~is', $html, $buttons);
+                if (count($buttons[0]) !== 1) {
+                    throw new RuntimeException('Expected one native theme button: ' . $page);
+                }
+                $button = $buttons[0][0];
+                foreach (['~\stype=[\'"]button[\'"]~i', '~\saria-pressed=[\'"](?:true|false)[\'"]~i', '~\shidden(?:\s|=|>)~i'] as $requiredAttribute) {
+                    if (preg_match($requiredAttribute, $button) !== 1) {
+                        throw new RuntimeException('The theme control needs button semantics and must stay hidden until initialized: ' . $page);
+                    }
+                }
+                if (trim(html_entity_decode(strip_tags($buttons[1][0]), ENT_QUOTES | ENT_HTML5, 'UTF-8')) !== 'Ciemny motyw') {
+                    throw new RuntimeException('The theme toggle must have its stable accessible label: ' . $page);
+                }
+                if (preg_match('~<form\b~i', $html) === 1) {
+                    throw new RuntimeException('Theme switching must not introduce a submitting form: ' . $page);
+                }
+            }
         },
     ];
 

@@ -39,6 +39,8 @@
 - [Extended MVP — etap 10](#extended-mvp--etap-10)
 - [Dalsze etapy projektu](#dalsze-etapy-projektu)
 - [Funkcje odłożone poza pierwszą wersję](#funkcje-odłożone-poza-pierwszą-wersję)
+- [Materiały koncepcyjne interfejsu — etap 2](#materiały-koncepcyjne-interfejsu--etap-2)
+  - [Stany interfejsu — 2.6](#stany-interfejsu--26)
 - [Realizacja na WdPAI](#realizacja-na-wdpai)
 
 ## Problem
@@ -412,6 +414,68 @@ Pierwszy zakres analizy obejmie 2–3 jawne, testowalne reguły, doprecyzowane p
 - Współpraca w czasie rzeczywistym.
 - AI i automatyczne generowanie fikcji.
 - Tworzenie relacji przeciąganiem i zapis własnych układów grafu.
+
+## Materiały koncepcyjne interfejsu — etap 2
+
+Materiały przejrzane 2026-12-02 stanowią punkt odniesienia do przygotowania wspólnego interfejsu. Stylistyka Sahara została wybrana dla całej aplikacji w miejsce dotychczasowej zielonej stylistyki. Koncepcje biblioteki światów nie są kompletną specyfikacją wszystkich ekranów ani potwierdzeniem wykonania TODO 0.5 lub 2.x.
+
+Źródła: [projekt Stitch](https://stitch.google.com/projects/2785863128548274388) oraz [plik Figma — All Stitch Views](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=0-1).
+
+| Widok | Ekran w projekcie Stitch | Odpowiednik w Figma |
+|---|---|---|
+| Biblioteka — Sahara, jasny | `18e5c6c9a16e4ebe8dafd4b95208e333` | [ramka 18:2](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=18-2) |
+| Biblioteka — Sahara, ciemny | `6aff5edb20fe40e89e19d7d6a4fe831e` | [ramka 23:2](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=23-2) |
+| Biblioteka — starsza koncepcja mobilna | — | [ramka 7:2](https://www.figma.com/design/uJj1UDCTmQoMBmMxnDGXqg/WorldGraph-%E2%80%94-All-Stitch-Views?node-id=7-2) |
+
+Para Sahara przedstawia ten sam układ desktopowy: górną nawigację, sekcję kontynuowania pracy, wyszukiwanie i filtrowanie biblioteki oraz dwukolumnową listę kart światów. Ramki Figma mają 1280 × 1474; nie ustala to breakpointów aplikacji. Starszy widok mobilny ma 390 × 1440 i zieloną stylistykę, więc nie rozstrzyga zachowania mobilnego odpowiednika Sahara.
+
+W eksporcie HTML Sahara występują poniższe kolory. Ciemna paleta stanowi podstawę tokenów wdrożonych w 2.1, a jasna motywu z 2.4. Są to wartości źródłowej koncepcji; jasny akcent wdrożenia przyciemniono do `#a55221`, aby uzyskać czytelny kontrast. Pełny zestaw bieżących tokenów znajduje się w `public/assets/css/tokens.css`, a wyniki kontroli kontrastu w README.
+
+| Rola w eksporcie | Jasny | Ciemny |
+|---|---|---|
+| Tło | `#faf5ee` | `#141210` |
+| Tekst główny | `#3a302a` | `#f5ede3` |
+| Tekst pomocniczy | `#605850` | `#bdae9e` |
+| Akcent | `#c2652a` | `#d47a3e` |
+| Obramowanie pomocnicze | `#d8d0c8` | `#362f27` |
+
+W koncepcji nagłówki korzystają z EB Garamond, tekst interfejsu z Manrope, drobne statystyki z Courier Prime, a ikony z Material Symbols Outlined. Trzy rodziny fontów zastosowano lokalnie w 2.1; obecne ikony SVG pozostają zachowane. HTML prototypu używa Tailwind CDN i klasy `dark`; nie stanowi to wyboru zależności dla aplikacji. Pozostaje własny HTML/CSS/JavaScript oraz motywy przez `data-theme` wdrożone w 2.4. Dla sprawdzonej ramki Figma 18:2 nie zwrócono definicji zmiennych; tokeny opracowano we własnym CSS.
+
+Podglądy Figma zawierają artefakty importu: część ikon jest wyświetlana jako tekst, a część ilustracji widocznych w Stitch znika. Nie należy traktować tych różnic jako zamierzonego wyglądu. Nazwy światów, liczniki i oznaczenia ról są przykładami; obowiązują reguły produktu zapisane w tym dokumencie. Elementy takie jak skrót wyszukiwania czy „Główny projekt” nie stają się zatwierdzonymi funkcjami przez samą obecność w koncepcji.
+
+Ustalenia do realizacji w etapie 2:
+
+- **Stylistyka:** Sahara light/dark jest wspólnym kierunkiem wizualnym wszystkich stron, aby kolejne moduły korzystały ze spójnego interfejsu. Dotychczasowy zielony motyw nie jest docelowym wzorcem.
+- **Nagłówek i nawigacja:** zachowanie na komputerze i telefonie ma być inspirowane GitHubem, w tym zwijanie nawigacji na małych ekranach i obsługa menu konta; wygląd pozostaje Sahara. Zachowane są ustalone adresy, role i [przewijanie zakładek świata](#układ-inspirowany-githubem).
+- **Język:** wybór PL/EN należy do ustawień interfejsu strony i jest dostępny również bez konta. Nie wymaga osobnego kroku konfiguracji konta ani dostępu do chronionego `/account/settings`. W 2.5 zastosowano słowniki PHP i cookie preferencji; język jest wybierany przed renderowaniem i zachowywany między podstronami.
+- **Zasoby i podgląd:** źródła fontów, ikon i ilustracji oraz miejsce prezentacji wspólnych elementów można dobrać podczas implementacji, zgodnie z istniejącym stosem i zakresem zadań.
+
+W 2.1 wartości wyglądu wydzielono do osobnego `public/assets/css/tokens.css`, ładowanego przed regułami strony. Istniejące widoki otrzymały paletę Sahara Dark i lokalne fonty, zachowując obecną strukturę. Jasny wariant i mechanizm wyboru motywu dodano w 2.4. Podział arkuszy, źródła fontów i sposób sprawdzenia opisuje [README — Tokeny CSS i typografia](README.md#tokeny-css-i-typografia).
+
+W 2.2 przygotowano wspólne fragmenty PHP dla przycisku, pola formularza, komunikatu i karty wizualnej oraz osobny `components.css`. Istniejące widoki korzystają ze wspólnych przycisków i kart informacyjnych. Komponenty przyjmują jawne parametry i kodują tekst; nie dodają modelu danych kart świata, zapisu formularzy ani reguł dostępu. Wybrany podział ogranicza powtarzanie struktury HTML i stylów w kolejnych modułach. Kontrakty i sposób weryfikacji opisuje [README — Komponenty interfejsu](README.md#komponenty-interfejsu).
+
+W 2.3 przygotowano 12 podglądów stron w osobnej przestrzeni `/preview`, aby ocenić układy i przejścia przed wdrożeniem kont i danych świata. Szablony podzielono według przyszłych modułów; korzystają ze wspólnego layoutu Sahara Dark, nagłówka i nawigacji zwijanej na małych ekranach. Podgląd świata otwiera O świecie, ma pięć zakładek z osobnymi adresami i przewijanym poziomo paskiem oraz oddzielny odnośnik ustawień. Bez JavaScript główne odnośniki pozostają widoczne. Każdy podgląd oznacza dane przykładowe, a pola i operacje zapisu są wyłączone. Graf i Spójność mają TBI; TBI grafu jest etapem przygotowania interfejsu i nie usuwa grafów z podstawowego MVP.
+
+Podglądy nie zmieniają docelowej [mapy stron](#mapa-stron), reguł prywatności ani uprawnień. Ich nagłówek umożliwia przechodzenie między przykładami, bez rozpoznawania kont i ról; nie udostępnia danych prawdziwego świata. Docelowe adresy modułów nadal zwracają 404. Osobną przestrzeń podglądów wybrano zamiast przedwczesnego publikowania tych adresów. Lista tras, ograniczenia i sposób weryfikacji są w [README — Podglądy stron i nawigacja](README.md#podglądy-stron-i-nawigacja).
+
+W 2.4 zastosowano dwustanowy przełącznik Jasny/Ciemny we wspólnym nagłówku, dostępny bez konta. Przy braku ręcznego wyboru obowiązuje motyw systemowy; wybór użytkownika zapisuje się lokalnie w przeglądarce i ma pierwszeństwo po odświeżeniu oraz między podstronami. Wybrano prosty przełącznik bez osobnej opcji „Systemowy”. Motyw jest ustawiany na `html` przed arkuszami. Bez JS CSS korzysta z preferencji systemowej; odmowa zapisu nie blokuje przełączania w bieżącym dokumencie. Preferencja dotyczy wyglądu strony, nie ustawień świata ani uprawnień. Zachowanie i weryfikację opisuje [README — Motywy Sahara](README.md#motywy-sahara--jasny-i-ciemny).
+
+W 2.5 wdrożono tłumaczenia obecnego interfejsu po stronie PHP: nawigacji, strony głównej, podglądów, etykiet pól, metadanych i komunikatów błędów. Przełącznik PL/EN we wspólnym nagłówku działa również bez JavaScript. Jawny poprawny `?lang=pl` lub `?lang=en` ma pierwszeństwo przed cookie `worldgraph_language`, a domyślny język to polski. Wybór z odnośnika jest zachowywany również w lokalnych adresach, dzięki czemu przejścia działają bez cookies. Słowniki nie tłumaczą nazw ani autorskich treści świata. Przygotowano komunikat wymaganego pola i sposób przekazywania przetłumaczonego błędu do komponentu; walidacja biznesowa powstanie wraz z formularzami modułów. Wybrano renderowanie PHP ze słownikami zamiast podmiany tekstów przez JS, aby język był znany przy tworzeniu całej odpowiedzi, także błędu. Zasady zapamiętywania, polecenia testów i ograniczenia: [README — Tłumaczenia PL/EN](README.md#tłumaczenia-plen).
+
+### Stany interfejsu — 2.6
+
+Wspólne wzorce obejmują pustą listę, ładowanie, powodzenie i błąd. Statyczne, oznaczone przykłady znajdują się na istniejącym `/preview#interface-states`, korzystają z kart i komunikatów oraz mają teksty PL/EN i obie palety Sahara. Wybrano przykłady w obecnym katalogu, aby ocenić treść i wygląd przed wdrożeniem operacji modułów; nie dodano osobnej interaktywnej demonstracji ani symulowanego zapisu.
+
+| Stan | Zasada użycia w rzeczywistym module |
+|---|---|
+| Pusta lista | Brak dodanej zawartości i brak wyników wyszukiwania mają różne wyjaśnienia. Brak uprawnień, błąd i TBI nie są pustą listą. Akcja utworzenia wymaga istniejącej operacji i odpowiedniego uprawnienia. |
+| Ładowanie | Pokazuj tylko podczas rzeczywiście trwającej operacji, z czytelnym tekstem i ewentualnym dekoracyjnym wskaźnikiem. Bez sztucznych opóźnień i wymyślonego procentowego postępu. Duplikowanie zapisu blokuj tylko na czas faktycznie oczekującej operacji. |
+| Powodzenie | Potwierdzaj dopiero zakończoną operację. Dla zapisu świata oznacza to zatwierdzenie danych i wymaganej historii; samo rozpoczęcie żądania nie potwierdza zapisu. |
+| Błąd | Podaj bezpieczne, zrozumiałe wyjaśnienie i rzeczywiście dostępną dalszą czynność. Zachowuj roboczą treść przy błędzie możliwym do poprawienia oraz konflikcie 409 zgodnie z ustaleniami 0.8. Ponowienie jest dostępne tylko dla istniejącej operacji, którą można bezpiecznie powtórzyć. |
+
+Komunikat nie powinien samoczynnie przenosić fokusu. W rzeczywistym przepływie dobierz pilność ogłoszenia do sytuacji, a `aria-busy` ustawiaj tylko na aktualizowanym obszarze i usuwaj po zakończeniu. Statyczna galeria nie ogłasza przykładowych alertów i nie pozostaje w stanie zajętości. Wzorce prezentacji nie zmieniają zasad autoryzacji ani izolacji światów; połączenie ich z pobieraniem, zapisem i walidacją należy do odpowiednich modułów. Kontrakt i sposób sprawdzenia opisuje [README — Stany interfejsu](README.md#stany-interfejsu--26).
+
+Etap 2 przygotowuje wspólne elementy i podglądy, a operacje biznesowe stron powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównywać oba motywy i widok mobilny ze wskazanymi materiałami oraz powtarzać [kontrole dostępności z 2.7](README.md#kontrola-dostępności--27). Kontrola podglądów nie potwierdza dostępności przyszłych procesów biznesowych; końcową ocenę gotowej aplikacji przewiduje 12.4.
 
 ## Realizacja na WdPAI
 

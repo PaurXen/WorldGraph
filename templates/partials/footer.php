@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 ?>
     <footer class="site-footer container">
-        <a class="footer-brand" href="/">WorldGraph<span class="brand-dot">.</span></a>
-        <p>Szablon demonstracyjny. Przedstawione postacie i powiązania są przykładowe.</p>
-        <a class="back-to-top" href="#top">Na początek <span aria-hidden="true">↑</span></a>
+        <a class="footer-brand" href="<?= htmlspecialchars($translator->url('/'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">WorldGraph<span class="brand-dot">.</span></a>
+        <p><?= htmlspecialchars($translator->t('common.footer.note'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+        <a class="back-to-top" href="#top"><?= htmlspecialchars($translator->t('common.footer.top'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> <span aria-hidden="true">↑</span></a>
     </footer>

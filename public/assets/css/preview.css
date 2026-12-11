@@ -1,0 +1,197 @@
+.preview-notice { padding-top: var(--space-6); }
+
+.preview-content {
+    display: grid;
+    gap: var(--space-6);
+    min-width: 0;
+    padding-block: var(--space-10) var(--space-16);
+}
+
+.preview-heading,
+.preview-section-heading {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.preview-heading h1 {
+    font-size: clamp(2.25rem, 4vw, 3.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+
+.preview-heading > p,
+.preview-heading > div > p,
+.preview-section-heading > p,
+.preview-section-heading > div > p {
+    max-width: 68ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-body);
+    line-height: var(--font-line-body);
+}
+
+.preview-heading--split {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-6);
+}
+
+.preview-heading--split > div { min-width: 0; }
+.preview-heading--split > div > p { margin-top: var(--space-3); }
+.preview-heading--split > .button { flex-shrink: 0; }
+
+.preview-eyebrow,
+.preview-heading .preview-eyebrow {
+    color: var(--color-accent);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+    min-width: 0;
+}
+
+.preview-grid > .card { display: flex; flex-direction: column; }
+.preview-grid > .card > .card__actions { margin-top: auto; padding-top: var(--space-6); }
+.preview-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.preview-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+    min-width: 0;
+}
+
+.preview-stack { display: grid; gap: var(--space-6); min-width: 0; }
+
+.preview-panel {
+    min-width: 0;
+    padding: var(--space-6);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    overflow-wrap: anywhere;
+}
+
+.preview-continue {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-raised);
+}
+
+.preview-continue > div { min-width: 0; }
+.preview-continue > .button { flex-shrink: 0; }
+.preview-continue h2 { margin-block: var(--space-3); }
+
+.preview-copy {
+    color: var(--color-text-muted);
+    font-size: var(--text-body);
+    line-height: var(--font-line-relaxed);
+    overflow-wrap: anywhere;
+}
+
+.preview-copy > p + p { margin-top: var(--space-4); }
+.preview-copy > h3 { margin-bottom: var(--space-4); color: var(--color-text); font-size: var(--text-xl); }
+.preview-copy > .preview-eyebrow { margin-bottom: var(--space-3); }
+.preview-copy > .button { margin-top: var(--space-6); }
+
+.preview-muted {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--font-line-body);
+    overflow-wrap: anywhere;
+}
+
+.preview-form { display: grid; gap: var(--space-6); }
+
+.preview-fieldset,
+.preview-filters {
+    display: grid;
+    gap: var(--space-5);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.preview-filters { grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.4fr); align-items: end; }
+.preview-fieldset-title { margin-bottom: var(--space-4); color: var(--color-text); font-size: var(--text-body); font-weight: var(--font-weight-semibold); }
+
+.preview-placeholder {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    min-width: 0;
+    padding: var(--space-14) var(--space-6);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    text-align: center;
+}
+
+.preview-placeholder h3 { margin: 0; font-family: var(--font-heading); font-size: var(--text-xl); }
+.preview-placeholder p { max-width: 64ch; color: var(--color-text-muted); font-size: var(--text-body); line-height: var(--font-line-relaxed); }
+.preview-placeholder-symbol { color: var(--color-accent); font-size: var(--text-section); }
+
+.preview-auth { max-width: 38rem; }
+.preview-text-link,
+.preview-settings-link { color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+.preview-text-link:hover,
+.preview-settings-link:hover { color: var(--color-accent-hover); }
+.preview-settings-link { flex-shrink: 0; padding-block: var(--space-3); font-size: var(--text-body); }
+.preview-settings-link[aria-current="page"] { color: var(--color-text); text-decoration-thickness: 2px; }
+
+.preview-world-header { min-width: 0; padding-top: var(--space-10); }
+.preview-world-header > .preview-heading { margin-bottom: var(--space-6); }
+.preview-world-tabs {
+    display: flex;
+    gap: var(--space-2);
+    max-width: 100%;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-border-strong);
+    scrollbar-width: thin;
+}
+
+.preview-world-tabs a {
+    flex-shrink: 0;
+    min-height: 48px;
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    border-bottom: 3px solid transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-body);
+    white-space: nowrap;
+}
+
+.preview-world-tabs a:hover { color: var(--color-text); }
+.preview-world-tabs a[aria-current="page"] { border-bottom-color: var(--color-accent); color: var(--color-text); font-weight: var(--font-weight-semibold); }
+.preview-world-tabs a:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 1100px) {
+    .preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+    .preview-content { padding-block: var(--space-8) var(--space-12); }
+    .preview-heading--split,
+    .preview-continue { flex-direction: column; align-items: stretch; }
+    .preview-heading--split > .button,
+    .preview-continue > .button { align-self: flex-start; }
+    .preview-grid,
+    .preview-grid--two,
+    .preview-columns,
+    .preview-filters { grid-template-columns: minmax(0, 1fr); }
+    .preview-panel { padding: var(--space-5); }
+    .preview-world-header { padding-top: var(--space-8); }
+    .preview-world-tabs a { padding-inline: var(--space-3); }
+}

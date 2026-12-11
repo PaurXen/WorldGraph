@@ -51,6 +51,20 @@ Przegląd dokumentacyjny: **2026-11-13**.
 
 Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. Datowane wyniki 1.3–1.5 dotyczą stanu sprzed migracji do layoutu; wyniki kolejnych weryfikacji opisuje [README](../README.md#weryfikacja-konfiguracji).
 
+Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów i widoków z 2026-12-02. Statusy kryteriów design i dark/light pozostają odpowiednio „Częściowo” i „TODO”.
+
+Aktualizacja dowodów HTML, designu, współdzielenia i testów po TODO 2.2: **2026-12-05**. Komponenty prezentacji oraz ich testy nie zmieniają statusów kryteriów całej aplikacji; zakres i ograniczenia sprawdzeń opisuje [README](../README.md#weryfikacja-konfiguracji).
+
+Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, routingu i nawigacji mobilnej/desktopowej. JavaScript zmienia status z „TODO” na „Częściowo” na podstawie sprawdzonych interakcji menu i zakładek; pozostałe statusy pozostają bez zmian. [Wyniki i ograniczenia](../README.md#weryfikacja-konfiguracji) dotyczą podglądów, bez backendu modułów.
+
+Aktualizacja po TODO 2.4: **2026-12-09**, gałąź `Interface`, baza `7d1ea87` wraz ze zmianami roboczymi motywów. Kryterium 18 zweryfikowano dla obecnego wspólnego interfejsu w Edge: dwa motywy, wybór przed CSS, zapis, preferencja systemowa i scenariusze odmowy zapisu. [Wyniki i instrukcja powtórzenia](../README.md#motywy-sahara--jasny-i-ciemny) nie stanowią audytu WCAG ani przyznania punktów; kolejne moduły wymagają regresji obu motywów.
+
+Aktualizacja po TODO 2.5: **2026-12-09**, gałąź `Interface`, baza `d1fe900` wraz ze zmianami roboczymi tłumaczeń. Istniejący interfejs i błędy są renderowane w PL/EN ze słowników PHP; wybór jest dostępny bez konta i JS. Kryterium 30 zmienia status z „TODO” na „Częściowo”: przeszły testy mechanizmu i odpowiedzi, ale rzeczywiste formularze oraz ich walidacje powstaną w kolejnych modułach. [Opis i polecenia weryfikacji](../README.md#tłumaczenia-plen) rozróżniają tłumaczenie prezentacji od wdrożenia operacji biznesowych.
+
+Aktualizacja zakresu TODO 2.6: **2026-12-09**, gałąź `Interface`, baza `5e0a89c` wraz ze zmianami roboczymi wzorców stanów. [Statyczne przykłady](../README.md#stany-interfejsu--26) służą ocenie prezentacji pustej listy, ładowania, powodzenia i błędu w obecnym katalogu podglądów. Nie dowodzą działania Fetch, zapisu, kont ani autoryzacji; statusy kryteriów pozostają bez zmian. Wyniki sprawdzeń należy odczytywać z [README](../README.md#weryfikacja-konfiguracji).
+
+Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff5e3` wraz z poprawkami interfejsu. Sprawdzono obecne ekrany i uzupełniono kontrolę wizualną galerii 2.6. Poprawiono zawijanie długich treści, widoczność zakładki świata z fokusem oraz nazwy przełącznika języka. [Instrukcja](../README.md#kontrola-dostępności--27) i [datowane wyniki](../README.md#weryfikacja-konfiguracji) podają zakres, dowody i ograniczenia. Statusy kryteriów całej aplikacji pozostają bez zmian; formalny zakres oceny WCAG nadal wymaga potwierdzenia.
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -60,7 +74,7 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 | Do doprecyzowania | Brakuje dokładnej rubryki lub zakresu potrzebnego do oceny; brak nie oznacza zwolnienia z kryterium. |
 
 - Dowód istniejący jest wskazany odnośnikiem lub opisem rzeczywistego odczytu. „Docelowo” i „Do uzupełnienia” opisują brakujący dowód, nie wykonaną pracę; nie tworzymy linków do nieistniejących testów lub raportów.
-- [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji) zawiera historyczne sprawdzenia infrastruktury z 2 listopada 2026 oraz późniejsze sprawdzenia jednej strony HTML/CSS. Nie zastępują one aktualnych testów całej aplikacji.
+- [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji) zawiera historyczne sprawdzenia infrastruktury z 2 listopada 2026 oraz późniejsze sprawdzenia strony głównej, błędów, komponentów i podglądów. Nie zastępują one aktualnych testów całej aplikacji.
 - Zmieniając status na „Zweryfikowane”, zapisz datę, rewizję, środowisko, scenariusz lub polecenie, oczekiwany i rzeczywisty wynik oraz ograniczenia. Wynik powinien pozwalać powtórzyć sprawdzenie, bez ujawniania haseł, tokenów i danych prywatnych.
 - Folder, plan, sam plik albo deklaracja w dokumentacji nie dowodzą wykonania całego kryterium. Zmiana kodu dotyczącego warunku wymaga ponownego sprawdzenia aktualności dowodu.
 - Podstawowe MVP obejmuje etapy 1–9, a kontrola spójności etap 10. Kryteria CRON, PHP Mailer i deploy nadal należą do planu końcowej wersji, odpowiednio w etapach 11–12; nie są pomijane jako „nie dotyczy”.
@@ -73,23 +87,23 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 | 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko i szablon. |
 | 2 | [Docker](#2-docker) | Do weryfikacji | [Compose](../compose.yaml) i historyczne sprawdzenia w README. |
 | 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | Istnieją [plan architektury](../ARCHITECTURE.md), [router](../src/Core/Http/Router.php), [kontroler strony głównej](../src/Controller/HomeController.php) i [wspólne renderowanie](../src/Controller/BaseController.php); warstwy biznesowe pozostają do implementacji. |
-| 4 | [Routing](#4-routing) | Częściowo | [Przegląd istniejących testów](../README.md#sprawdzenie-routingu) potwierdza routing szkieletu PHP, błędny format ID w izolowanej trasie oraz metody HTTP. Chronione przepływy i rzeczywiste adresy modułów pozostają do wdrożenia i sprawdzenia. |
+| 4 | [Routing](#4-routing) | Częściowo | [Przegląd routingu](../README.md#sprawdzenie-routingu) i testy 12 [stałych podglądów](../README.md#podglądy-stron-i-nawigacja); 99 scenariuszy HTTP, w tym wybór języka. Chronione przepływy i rzeczywiste adresy modułów pozostają do wdrożenia i sprawdzenia. |
 | 5 | [Obiektowy backend](#5-obiektowy-backend) | TODO | Współpracują [Router](../src/Core/Http/Router.php), [HomeController](../src/Controller/HomeController.php) i [BaseController](../src/Controller/BaseController.php); brak warstw Service, Repository i Domain oraz przypadków biznesowych. |
 | 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Częściowo | [Diagram pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności), bez schematu bazy. |
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
 | 8 | [Realizacja tematu](#8-realizacja-tematu) | Częściowo | [Zakres produktu](../PROJECT.md) i demonstracja, bez funkcji aplikacji. |
-| 9 | [HTML](#9-html) | Częściowo | [Layout PHP](../templates/layouts/main.php) i [treść strony](../templates/home.php) z semantyczną strukturą; brak formularzy aplikacji. |
+| 9 | [HTML](#9-html) | Częściowo | [Layout PHP](../templates/layouts/main.php), [podglądy stron](../README.md#podglądy-stron-i-nawigacja) i [komponenty pól](../templates/components/form-field.php) z etykietami; brak formularzy biznesowych aplikacji. |
 | 10 | [PostgreSQL](#10-postgresql) | Częściowo | [Kontener bazy](../compose.yaml); brak tabel aplikacji. |
 | 11 | [Złożoność bazy danych](#11-złożoność-bazy-danych) | Do doprecyzowania | Brak szczegółowego progu prowadzącego i schematu aplikacji. |
 | 12 | [Eksport bazy do pliku .sql](#12-eksport-bazy-do-pliku-sql) | TODO | Brak eksportu bazy aplikacji. |
 | 13 | [PHP](#13-php) | Częściowo | Istnieją [punkt wejścia PHP](../public/index.php), [router](../src/Core/Http/Router.php), [kontroler](../src/Controller/HomeController.php), [renderowanie widoków](../src/Controller/BaseController.php) i testy CLI; operacje biznesowe pozostają do implementacji. |
-| 14 | [JavaScript](#14-javascript) | TODO | Brak skryptów aplikacji; kryterium 14 oznacza JavaScript. |
+| 14 | [JavaScript](#14-javascript) | Częściowo | [Nawigacja JS](../public/assets/js/navigation.js) i [motywy](../public/assets/js/theme.js): menu, fokus, zakładki oraz zapamiętywanie wyglądu; [wyniki kontroli](../README.md#weryfikacja-konfiguracji). Kryterium 14 oznacza JavaScript. |
 | 15 | [Fetch API (AJAX)](#15-fetch-api-ajax) | TODO | Brak działającego Fetch i endpointów aplikacji. |
-| 16 | [Design](#16-design) | Częściowo | [Szablon strony](../templates/home.php) i [CSS](../public/assets/css/style.css); status prototypu w TODO 0.5 to `[?]`. |
-| 17 | [Responsywność](#17-responsywność) | Częściowo | [Media queries](../public/assets/css/style.css) i sprawdzenia strony startowej oraz stron błędów przy 320–1440 px; [wyniki](../README.md#weryfikacja-konfiguracji). |
-| 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | TODO | [CSS](../public/assets/css/style.css) definiuje jeden ciemny wariant. |
+| 16 | [Design](#16-design) | Częściowo | [Podglądy stron](../README.md#podglądy-stron-i-nawigacja), wspólne komponenty i [tokeny obu motywów Sahara](../public/assets/css/tokens.css); status prototypu w TODO 0.5 to `[?]`. |
+| 17 | [Responsywność](#17-responsywność) | Częściowo | [Menu](../public/assets/css/navigation.css), [układy podglądów](../public/assets/css/preview.css) i sprawdzenia przy 320–1440 px, również bez JS; [wyniki](../README.md#weryfikacja-konfiguracji). |
+| 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | Zweryfikowane | [Oba motywy Sahara](../README.md#motywy-sahara--jasny-i-ciemny), dwustanowy przełącznik, zapis i preferencja systemowa. Edge, 2026-12-09, baza `7d1ea87` + zmiany robocze 2.4; [wyniki](../README.md#weryfikacja-konfiguracji). |
 | 19 | [Zgodność z WCAG](#19-zgodność-z-wcag) | Do doprecyzowania | Są elementy dostępności; brak określonej wersji i poziomu oceny. |
-| 20 | [Logowanie](#20-logowanie) | TODO | Brak formularza i backendu logowania. |
+| 20 | [Logowanie](#20-logowanie) | TODO | Jest [nieaktywny podgląd ekranu](../templates/auth/login.php); brak weryfikacji danych, sesji i backendu logowania. |
 | 21 | [Sesja użytkownika](#21-sesja-użytkownika) | TODO | Brak mechanizmu sesji aplikacji. |
 | 22 | [Uprawnienia użytkowników](#22-uprawnienia-użytkowników) | TODO | [Macierz uprawnień](../PROJECT.md#role-prywatność-i-uprawnienia--ustalenia-07) jest planem. |
 | 23 | [Role użytkowników](#23-role-użytkowników) | TODO | Role są zatwierdzone, lecz niezaimplementowane. |
@@ -97,10 +111,10 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 | 25 | [Widoki, wyzwalacze, funkcje lub transakcje](#25-widoki-wyzwalacze-funkcje-lub-transakcje) | TODO | Brak mechanizmu użytego przez aplikację. |
 | 26 | [Akcje na referencjach](#26-akcje-na-referencjach) | TODO | Brak kluczy obcych i migracji aplikacji. |
 | 27 | [Security Bingo](#27-security-bingo) | Do doprecyzowania | Brak dokładnej karty Bingo od prowadzącego. |
-| 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php) i fragmentami; brak pozostałych modułów aplikacji. |
+| 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php); [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli przyciski i karty. Brak pozostałych modułów aplikacji. |
 | 29 | [Czystość i przejrzystość kodu](#29-czystość-i-przejrzystość-kodu) | Częściowo | Istnieją typowane [router](../src/Core/Http/Router.php) i [kontrolery](../src/Controller/BaseController.php), osobna konfiguracja tras, pliki statyczne i [zasady warstw](../AGENTS.md#granice-warstw). |
-| 30 | [Tłumaczenia](#30-tłumaczenia) | TODO | Strona demonstracyjna jest po polsku; brak przełączania PL/EN. |
-| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | TODO | Istnieją skrypty testów [routera](../tests/Unit/RouterTest.php) i [kontrolera/renderowania](../tests/Unit/ControllerTest.php); brak wymaganych testów reguł domenowych. |
+| 30 | [Tłumaczenia](#30-tłumaczenia) | Częściowo | [Słowniki PHP i wybór PL/EN](../README.md#tłumaczenia-plen) obejmują istniejące widoki oraz błędy; przyszłe formularze i walidacja biznesowa wymagają wdrożenia w obu językach. |
+| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | TODO | Istnieją skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php); brak wymaganych testów reguł domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
 | 33 | [PHP Mailer](#33-php-mailer) | TODO | Brak wysyłki e-mail i konfiguracji SMTP aplikacji. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
@@ -135,7 +149,8 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 - **Warunek akceptacji:** Poprawne trasy i metody uruchamiają właściwe operacje; parametry są walidowane, a nieznana trasa i niedozwolona metoda zwracają odpowiednio 404 i 405. Przekierowanie po logowaniu pozostaje wewnątrz aplikacji.
 - **Weryfikacja:** Sprawdzić poprawne adresy, błędne parametry, nieistniejące trasy i metody oraz chronione strony przez bezpośrednie żądania HTTP.
 - **Dowód:** Istnieją [router](../src/Core/Http/Router.php), [definicje tras](../config/routes.php) oraz integracja w [punkcie wejścia](../public/index.php). [Nginx](../docker/nginx/default.conf) przekazuje trasy aplikacji do PHP z metodą i query; `/`, `/index.php` i `/index.html` wskazują `HomeController`. Wyniki 400/404/405 otrzymują treść z [kontrolera błędów](../src/Controller/ErrorController.php) i [wspólnego widoku](../templates/errors/http.php); punkt wejścia obsługuje przechwycone awarie jako 500, zachowuje `Allow` przy 405 i pomija ciało przy `HEAD`. 27 listopada 2026 przegląd 1.9 potwierdził istniejące pokrycie poprawnych tras, błędnego formatu ID w izolowanej trasie regex i niedozwolonych metod. Przeszły 22 scenariusze routera, 40 kontrolerów bez pominięć, 34 HTTP i 12 odizolowanych awarii. [Mapa scenariuszy](../README.md#sprawdzenie-routingu) i [wyniki z rewizją](../README.md#weryfikacja-konfiguracji) rozróżniają testowy format ID od walidacji rekordów bazy. Chronione przepływy z 3.6 oraz rzeczywiste adresy, dane i uprawnienia modułów pozostają do implementacji i sprawdzenia; całe kryterium nie jest jeszcze spełnione.
-- **TODO:** 1.2–1.7, 1.8–1.9, 3.6.
+- **Aktualizacja 2.3 — 2026-12-05:** Dodano 12 stałych adresów [PreviewController](../src/Controller/PreviewController.php), wyłącznie GET/HEAD. Przeszły 73 scenariusze [HTTP](../tests/Integration/RoutingHttpTest.php), obejmujące podglądy, zasoby CSS/JS, ignorowanie query przy wyborze widoku i odrzucanie metod; rzeczywiste adresy modułów nadal zwracają 404. [Wyniki](../README.md#weryfikacja-konfiguracji) nie potwierdzają autoryzacji przyszłych modułów.
+- **TODO:** 1.2–1.7, 1.8–1.9, 2.3, 3.6.
 
 ### 5. Obiektowy backend
 
@@ -169,7 +184,8 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 
 - **Warunek akceptacji:** Strony aplikacji mają poprawną semantyczną strukturę, nawigację i formularze z etykietami; dane dynamiczne są bezpiecznie umieszczane w HTML.
 - **Weryfikacja:** Sprawdzić wygenerowany HTML, powiązania etykiet i pól, strukturę nagłówków oraz scenariusze z danymi użytkownika.
-- **Dowód:** [Layout](../templates/layouts/main.php) zawiera strukturę dokumentu i `main`, a [nagłówek](../templates/partials/header.php), [nawigacja](../templates/partials/navigation.php) i [stopka](../templates/partials/footer.php) są współdzielonymi fragmentami. [Widok home.php](../templates/home.php) zawiera dotychczasowe sekcje i graf SVG. Tytuł oraz opis są kodowane w layoucie przy wstawianiu do HTML. Brak formularzy i danych użytkowników; wyniki weryfikacji migracji opisuje [README](../README.md#weryfikacja-konfiguracji). Docelowo: pozostałe widoki oraz wyniki walidacji wygenerowanych stron.
+- **Dowód:** [Layout](../templates/layouts/main.php) zawiera strukturę dokumentu i `main`, a [nagłówek](../templates/partials/header.php), [nawigacja](../templates/partials/navigation.php) i [stopka](../templates/partials/footer.php) są współdzielonymi fragmentami. [Widok home.php](../templates/home.php) zawiera dotychczasowe sekcje i graf SVG. Tytuł oraz opis są kodowane w layoucie przy wstawianiu do HTML. W 2.2 dodano [komponent pola](../templates/components/form-field.php) z etykietami i opisami ARIA oraz [testy kodowania i semantyki komponentów](../tests/Unit/ComponentTest.php); pola sprawdzono w usuwanym roboczym podglądzie, bez formularzy biznesowych i danych użytkowników. Kontrakty opisuje [README — Komponenty interfejsu](../README.md#komponenty-interfejsu), a wyniki [weryfikacja](../README.md#weryfikacja-konfiguracji). Docelowo: pozostałe widoki oraz wyniki walidacji wygenerowanych stron.
+- **Aktualizacja 2.3 — 2026-12-05:** W 12 podglądach użyto wspólnego layoutu, pól z etykietami i nawigacji z `aria-current`. Kontrola przeglądarki objęła unikalność ID, jedną główną strukturę nagłówka i powiązania etykiet/ARIA; [wyniki](../README.md#weryfikacja-konfiguracji). Wyłączone pola nie tworzą działających formularzy biznesowych.
 - **TODO:** 1.5–1.7, 2.2–2.3, 3.4–3.8, 12.3.
 
 ### 10. PostgreSQL
@@ -204,21 +220,23 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 
 - **Warunek akceptacji:** JavaScript realizuje rzeczywiste interakcje aplikacji, np. motyw, aktualizację danych lub obsługę grafów, z czytelną obsługą błędów i stanów interfejsu.
 - **Weryfikacja:** Sprawdzić interakcje w przeglądarce, błędy konsoli i scenariusze niepowodzenia; nie traktować samej obecności pliku JS jako dowodu.
-- **Dowód:** Obecna [strona demonstracyjna](../templates/home.php) i [layout](../templates/layouts/main.php) nie zawierają skryptów aplikacji. Docelowo: rzeczywiste pliki JS i wyniki scenariuszy. Zachowano uzgodnioną interpretację Python → JavaScript.
-- **TODO:** 0.1, 2.4, 6.7, 7.3–7.8.
+- **Dowód:** [navigation.js](../public/assets/js/navigation.js), dołączany przez [layout](../templates/layouts/main.php), obsługuje zwijane menu, `aria-expanded`, fokus i przewijanie aktywnej zakładki świata. 5 grudnia 2026 w Edge sprawdzono 56 widoków z JS i osiem bez niego, w tym klawiaturę, Escape, zmianę szerokości i bezpośrednie wejścia na zakładki; [wyniki](../README.md#weryfikacja-konfiguracji). Bez JS główne odnośniki są dostępne. W 2.4 dodano [theme.js](../public/assets/js/theme.js) i sprawdzono przełączanie motywów, zapis preferencji oraz zachowanie przy odmowie zapisu; szczegóły w [kryterium 18](#18-tryb-darklight-mode). Interakcje danych i grafów pozostają do implementacji. Zachowano uzgodnioną interpretację Python → JavaScript; istniejąca nawigacja i motywy uzasadniają status częściowy.
+- **TODO:** 0.1, 2.3–2.4, 6.7, 7.3–7.8.
 
 ### 15. Fetch API (AJAX)
 
 - **Warunek akceptacji:** Co najmniej uzgodniony przepływ pobierania i zapisu relacji korzysta z Fetch GET i POST oraz JSON bez przeładowania strony, z obsługą statusów, ładowania, powodzenia i błędu.
 - **Weryfikacja:** Sprawdzić żądania w narzędziach przeglądarki: poprawny zapis, walidację, odmowę dostępu i błąd połączenia; wynik w interfejsie musi odpowiadać stanowi serwera.
-- **Dowód:** Brak implementacji Fetch. Docelowo: skrypt, odpowiadające mu trasy/kontrolery i wyniki scenariuszy; statyczny graf SVG nie jest dowodem AJAX.
+- **Dowód:** Brak implementacji Fetch. Docelowo: skrypt, odpowiadające mu trasy/kontrolery i wyniki scenariuszy. Statyczny graf SVG i [przykłady stanów z 2.6](../README.md#stany-interfejsu--26) nie są dowodem AJAX ani obsługi wyniku rzeczywistej operacji.
 - **TODO:** 6.7, 7.2, 4.10.
 
 ### 16. Design
 
 - **Warunek akceptacji:** Zatwierdzony prototyp obejmuje minimum pięć istotnych ekranów w wariancie mobilnym i desktopowym, a wdrożony interfejs stosuje spójne elementy i stany zgodnie z PROJECT i TODO.
 - **Weryfikacja:** Ocenić prototyp z użytkownikiem i porównać z działającymi widokami, w tym stanami pustymi, błędami oraz uprawnieniami.
-- **Dowód:** Istnieje [szablon demonstracyjny](../templates/home.php), [wspólny layout](../templates/layouts/main.php) i [arkusz CSS](../public/assets/css/style.css). Migracja zachowuje dotychczasowy wygląd. TODO 0.5 ma status `[?]`, więc nie uznajemy kompletnego prototypu za zatwierdzony. Docelowo: odnośnik do zaakceptowanych widoków i porównanie z implementacją; PDF nie jest obecnie wymagany przez 0.5.
+- **Dowód:** Istnieje [szablon demonstracyjny](../templates/home.php), [wspólny layout](../templates/layouts/main.php), [tokeny Sahara Dark](../public/assets/css/tokens.css) i [arkusz CSS](../public/assets/css/style.css). W 2.1 zastosowano paletę, typografię, odstępy i zaokrąglenia do istniejących widoków; [opis](../README.md#tokeny-css-i-typografia). W 2.2 dodano [wspólne reguły komponentów](../public/assets/css/components.css) i szablony PHP; istniejące widoki używają tych samych przycisków i kart. Kontrakty i ograniczenia opisuje [README — Komponenty interfejsu](../README.md#komponenty-interfejsu), a kontrolę mobilną i desktopową [wyniki](../README.md#weryfikacja-konfiguracji). TODO 0.5 ma status `[?]`, więc nie uznajemy kompletnego prototypu za zatwierdzony. Docelowo: odnośnik do zaakceptowanych widoków i porównanie z implementacją; PDF nie jest obecnie wymagany przez 0.5.
+- **Aktualizacja 2.3 — 2026-12-05:** [Podglądy stron](../README.md#podglądy-stron-i-nawigacja) współdzielą Sahara Dark i nawigację. Obejrzano Odkrywaj, bibliotekę, O świecie, ustawienia świata i logowanie przy 390 oraz 1440 px; [wyniki](../README.md#weryfikacja-konfiguracji). Nie zamyka to oceny i zatwierdzenia prototypu w 0.5.
+- **Zakres 2.6:** Istnieją [zasady stanów](../PROJECT.md#stany-interfejsu--26) oraz oznaczone przykłady w [katalogu podglądów](../templates/preview/index.php), korzystające ze wspólnych kart i komunikatów. Statyczna galeria nie ogłasza przykładowych alarmów i nie udaje pobierania lub zapisu danych. Nie zastępuje zatwierdzenia prototypu z 0.5 ani sprawdzenia stanów rzeczywistych przepływów aplikacji.
 - **TODO:** 0.5, 2.1–2.3, 2.6, 12.3, 12.8.
 
 ### 17. Responsywność
@@ -226,13 +244,14 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 - **Warunek akceptacji:** Istotne widoki aplikacji działają na telefonie, tablecie i desktopie bez utraty treści i funkcji; grafy mają użyteczną alternatywę listową.
 - **Weryfikacja:** Sprawdzić minimum pięć istotnych widoków na małych i dużych ekranach, długie treści, formularze, nawigację oraz graf/listę.
 - **Dowód:** Istnieją [reguły responsywne CSS](../public/assets/css/style.css). 17 listopada 2026 po migracji do layoutu sprawdzono stronę startową w Edge przy 320, 390, 768, 1024 i 1440 px. 27 listopada 2026 dodatkowo sprawdzono strony błędów 400, 404 i 405 przy 320, 390, 768 i 1440 px bez poziomego przewijania oraz obejrzano zrzuty 390 i 1440 px; [wyniki](../README.md#weryfikacja-konfiguracji). Nie dowodzi to responsywności przyszłej aplikacji. Docelowo: wyniki i zrzuty istotnych widoków jej procesów.
+- **Aktualizacja 2.3 — 2026-12-05:** Sprawdzono stronę główną, 12 podglądów i 404 przy 320, 390, 768 i 1440 px (56 widoków), menu na granicy 1100/1101 px oraz osiem widoków bez JS. Potwierdzono brak poziomego przewijania dokumentu, klawiaturę, fokus i widoczność aktywnej zakładki świata; [wyniki](../README.md#weryfikacja-konfiguracji). Nie sprawdzono jeszcze przyszłych działających procesów ani interaktywnego grafu.
 - **TODO:** 2.3, 2.7, 7.7, 12.3, 12.8.
 
 ### 18. Tryb dark/light mode
 
 - **Warunek akceptacji:** Działają oba motywy, przełączanie przez data-theme, zapamiętanie wyboru i uwzględnienie preferencji systemowej; wybrany motyw jest ustawiany przed renderowaniem.
 - **Weryfikacja:** Sprawdzić oba motywy, odświeżenie, przejścia między stronami, pierwszy odczyt preferencji systemowej i czytelność stanów interfejsu.
-- **Dowód:** Istnieje tylko ciemna paleta w [CSS](../public/assets/css/style.css). Brak przełącznika i mechanizmu zapamiętywania. Docelowo: kod motywów/JS i wyniki scenariuszy.
+- **Dowód:** [Tokeny CSS](../public/assets/css/tokens.css) definiują oba motywy Sahara i `color-scheme`. [theme.js](../public/assets/js/theme.js), dołączony przez [layout](../templates/layouts/main.php) przed CSS, ustawia `data-theme` z poprawnej wartości `worldgraph.theme` lub preferencji systemowej. [Nagłówek](../templates/partials/header.php) zawiera natywny przełącznik z `aria-pressed`. 9 grudnia 2026 na gałęzi `Interface`, baza `7d1ea87` + zmiany robocze 2.4, w headless Edge przez CDP przeszły 112 kombinacji widok/motyw/szerokość i 16 bez JS. Potwierdzono wybór przed arkuszami, odświeżenie, przejścia między stronami, system jasny/ciemny, pierwszeństwo wyboru użytkownika, błędny zapis, odmowę odczytu i zapisu oraz natywne Tab, Enter, spację, fokus i dostępną nazwę kontrolki. Testy integracji zaliczyły 42 scenariusze kontrolerów i 74 HTTP. [Instrukcja](../README.md#motywy-sahara--jasny-i-ciemny) i [datowane wyniki](../README.md#weryfikacja-konfiguracji) pozwalają powtórzyć sprawdzenie. Zakres obejmuje istniejący interfejs w Edge z emulacją preferencji systemowej; nie obejmuje innych przeglądarek, przyszłych modułów ani pełnego audytu WCAG.
 - **TODO:** 2.4, 2.7, 12.4.
 
 ### 19. Zgodność z WCAG
@@ -240,13 +259,14 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 - **Warunek akceptacji:** Po potwierdzeniu wymaganej wersji, poziomu i zakresu WCAG istotne przepływy spełniają uzgodnione kryteria. Robocze kontrole projektu obejmują klawiaturę, fokus, etykiety, kontrast, powiększenie i alternatywę dla grafu; nie są same w sobie deklaracją pełnej zgodności.
 - **Weryfikacja:** Wykonać audyt według potwierdzonego zakresu, łącząc sprawdzenia ręczne z odpowiednimi narzędziami; zapisać wyniki, ograniczenia i poprawki.
 - **Dowód:** [Layout](../templates/layouts/main.php) zawiera skip-link, [widok](../templates/home.php) opisy SVG, a [CSS](../public/assets/css/style.css) fokus i reduced-motion. Po migracji sprawdzono w Edge widoczny fokus oraz przejście klawiaturą do treści. 27 listopada 2026 sprawdzono też fokus, skip-link i aktywację odnośnika powrotu na stronach błędów przy szerokościach 390 i 1440 px; [wyniki](../README.md#weryfikacja-konfiguracji). Nie przeprowadzono pełnego audytu WCAG. Do uzupełnienia: wymagany poziom/wersja oraz raport z datą, zakresem i wynikami.
+- **Kontrola obecnego interfejsu — 2026-12-11:** W ramach 2.7 sprawdzono PL/EN, oba motywy, klawiaturę i fokus, powiązania etykiet, 62 pary kontrastu, natywny zoom 200% oraz długie treści. Naprawiono przepełnienie tekstów i częściowo ukrytą zakładkę wskazaną klawiaturą; dostępne nazwy PL/EN zawierają widoczne skróty. Przeszło 266 scenariuszy PHP/HTTP, 224 kombinacje zwykłych widoków i 112 przy zoomie 200%. [Raport](../README.md#weryfikacja-konfiguracji) dotyczy obecnych ekranów w Edge z emulacją szerokości, bez próby na fizycznym telefonie i bez testu czytnika ekranu. Nie zastępuje formalnej oceny całej aplikacji z 12.4 ani sprawdzenia przyszłego grafu i procesów formularzy.
 - **TODO:** 2.7, 7.7, 12.4.
 
 ### 20. Logowanie
 
 - **Warunek akceptacji:** Poprawne dane logują użytkownika, błędne są odrzucane z bezpiecznym komunikatem, a hasła są weryfikowane na podstawie bezpiecznych skrótów. Powrót po logowaniu prowadzi tylko do dozwolonego adresu wewnętrznego.
 - **Weryfikacja:** Sprawdzić poprawne i błędne dane, nieistniejące konto, powrót do chronionej strony oraz bezpieczne komunikaty bez ujawniania haseł i szczegółów serwera.
-- **Dowód:** Brak kodu i testów logowania. Docelowo: formularz, klasy obsługi i wyniki scenariuszy bez sekretów.
+- **Dowód:** Istnieje [podgląd ekranu logowania](../templates/auth/login.php) z wyłączonymi polami i przyciskiem, bez wysyłanego formularza. Trasa `/preview/login` nie realizuje logowania; `/login` nadal zwraca 404. Brak weryfikacji danych, sesji i backendu logowania. Docelowo: aktywny formularz, klasy obsługi i wyniki scenariuszy bez sekretów.
 - **TODO:** 3.4–3.6, 3.10.
 
 ### 21. Sesja użytkownika
@@ -302,7 +322,7 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 
 - **Warunek akceptacji:** Powtarzalna nawigacja, renderowanie, walidacja i operacje mają wspólne miejsca odpowiednie dla warstw; nie ma niezależnych kopii tej samej reguły ani osobnych kopii kart dla każdego grafu.
 - **Weryfikacja:** Przejrzeć zmienione moduły i prześledzić wspólny fragment używany w kilku widokach lub operacjach, bez budowania abstrakcji na zapas.
-- **Dowód:** [BaseController::render()](../src/Controller/BaseController.php) jest wspólnym miejscem wyboru, walidacji i buforowanego wykonania widoku oraz opcjonalnego layoutu; korzystają z niego [HomeController](../src/Controller/HomeController.php) i [ErrorController](../src/Controller/ErrorController.php). [Treść home.php](../templates/home.php) jest składana ze [wspólnym layoutem](../templates/layouts/main.php) oraz fragmentami [nagłówka](../templates/partials/header.php), [nawigacji](../templates/partials/navigation.php) i [stopki](../templates/partials/footer.php). Dawny plik HTML został zastąpiony szablonami, a jego adres wskazuje ten sam kontroler. Zakres opisuje [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki). Layout obsługuje widok strony głównej oraz wspólny widok błędów; brak pozostałych modułów i dowodu współdzielenia ich reguł oraz operacji. Infrastruktura nie potwierdza całego kryterium.
+- **Dowód:** [BaseController::render()](../src/Controller/BaseController.php) jest wspólnym miejscem wyboru, walidacji i buforowanego wykonania widoku oraz opcjonalnego layoutu; korzystają z niego [HomeController](../src/Controller/HomeController.php) i [ErrorController](../src/Controller/ErrorController.php). [Treść home.php](../templates/home.php) jest składana ze [wspólnym layoutem](../templates/layouts/main.php) oraz fragmentami [nagłówka](../templates/partials/header.php), [nawigacji](../templates/partials/navigation.php) i [stopki](../templates/partials/footer.php). Dawny plik HTML został zastąpiony szablonami, a jego adres wskazuje ten sam kontroler. W 2.2 [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli [przycisk](../templates/components/button.php) między stroną główną i błędami oraz [kartę](../templates/components/card.php) między trzema blokami strony głównej; [opis](../README.md#komponenty-interfejsu). Brak pozostałych modułów i dowodu współdzielenia ich reguł oraz operacji. Infrastruktura nie potwierdza całego kryterium.
 - **TODO:** 1.5–1.8, 2.2–2.3, 12.13; przegląd kolejnych modułów.
 
 ### 29. Czystość i przejrzystość kodu
@@ -316,14 +336,15 @@ Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. 
 
 - **Warunek akceptacji:** Interfejs PL/EN obejmuje nawigację, formularze, walidację i komunikaty błędów; wybór języka zachowuje się spójnie między stronami. Nie wymaga automatycznego tłumaczenia autorskiej treści świata.
 - **Weryfikacja:** Przejść istotne przepływy w obu językach, także błędne dane i puste stany; sprawdzić brak brakujących kluczy i problemów z dłuższymi etykietami.
-- **Dowód:** Istnieje [layout z lang=pl](../templates/layouts/main.php), bez mechanizmu tłumaczeń. Docelowo: zasoby językowe, kod wyboru języka i wyniki scenariuszy.
+- **Dowód:** Istnieją słowniki [PL](../resources/lang/pl.php) i [EN](../resources/lang/en.php), po 243 zgodne klucze, [Translator](../src/Core/I18n/Translator.php), [wybór języka](../src/Core/I18n/LanguagePreference.php) oraz [layout](../templates/layouts/main.php) z dynamicznym `lang`. Nagłówek udostępnia PL/EN bez konta i JS. Poprawne query `lang` ma pierwszeństwo przed cookie, a domyślny język to PL; jawny język jest zachowany w lokalnych linkach. Tłumaczone są metadane, teksty interfejsu, etykiety, opisy dostępności i błędy 400/404/405/500; awaryjny tekst 500 pozostaje samodzielny i dwujęzyczny. Nazwy i treści świata nie są tłumaczone. Klucz `validation.required` i test przekazania zakodowanego błędu do pola przygotowują prezentację walidacji, bez reguł biznesowych. 9 grudnia 2026 na bazie `d1fe900` + zmiany robocze 2.5 przeszło 18 scenariuszy [TranslationTest](../tests/Unit/TranslationTest.php), 42 kontrolerów bez pominięć, 27 podglądów, 33 komponentów, 22 routera, 99 HTTP i 19 odizolowanych awarii — łącznie 260. [Opis i polecenia](../README.md#tłumaczenia-plen) obejmują kompletność słowników, interpolację i kodowanie, niedozwolony język, preferencję query/cookie, odpowiedzi obu języków oraz awarię katalogu/autoloadera. Pełne kryterium pozostaje częściowe do wdrożenia rzeczywistych formularzy, walidacji i procesów kolejnych modułów w obu językach.
 - **TODO:** 2.5, 12.5.
 
 ### 31. Testy jednostkowe
 
 - **Warunek akceptacji:** Istnieją izolowane testy rzeczywistych reguł domenowych, obejmujące przypadki poprawne, błędne i graniczne. Są powtarzalne i nie opierają wyniku na danych użytkownika.
 - **Weryfikacja:** Uruchomić udokumentowane polecenie testów i zachować wynik; sprawdzić, jakie zachowanie badają i czy odróżniają błąd od poprawnej realizacji.
-- **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php) i [kontrolera/renderowania](../tests/Unit/ControllerTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing) i [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. Zakres obejmuje składanie z layoutem i kodowanie metadanych, izolację danych, ochronę ścieżek, buforowanie po błędzie oraz stałe komunikaty kontrolera błędów. Testy infrastruktury HTTP i renderowania nie zastępują wymaganych testów rzeczywistych reguł domenowych, które powstaną wraz z modułami.
+- **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing), [Kontrolery i widoki](../README.md#kontrolery-i-widoki) oraz [Komponenty interfejsu](../README.md#komponenty-interfejsu), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. W 2.2, 5 grudnia 2026, przeszły 33 scenariusze komponentów obejmujące kontrakty, kodowanie, semantykę pól, zagnieżdżanie i zachowanie buforów; regresja nadal zaliczyła 40 scenariuszy kontrolera. Testy infrastruktury HTTP i renderowania nie zastępują wymaganych testów rzeczywistych reguł domenowych, które powstaną wraz z modułami.
+- **Aktualizacja 2.3 — 2026-12-05:** Przeszło także 27 scenariuszy [podglądów](../tests/Unit/PreviewTest.php), z regresją kontrolerów, komponentów i routera. [Polecenia i wyniki](../README.md#podglądy-stron-i-nawigacja) dotyczą prezentacji i infrastruktury, więc nie zamykają kryterium testów domenowych.
 - **TODO:** 10.4, 12.12; testy reguł wraz z implementacją modułów.
 
 ### 32. CRON
