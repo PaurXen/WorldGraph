@@ -26,6 +26,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Tłumaczenia PL/EN](#tłumaczenia-plen)
 - [Komponenty interfejsu](#komponenty-interfejsu)
 - [Stany interfejsu — 2.6](#stany-interfejsu--26)
+- [Kontrola dostępności — 2.7](#kontrola-dostępności--27)
 - [Podglądy stron i nawigacja](#podglądy-stron-i-nawigacja)
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
@@ -229,7 +230,7 @@ Test tłumaczeń uruchom poleceniem:
 docker compose exec -T php php tests/Unit/TranslationTest.php
 ```
 
-Oczekiwane: `Translation tests: 18 scenarios passed.` Regresję zapewniają także istniejące testy kontrolerów, podglądów, komponentów, routera, HTTP i awarii; polecenia są w [sekcji podglądów](#podglądy-stron-i-nawigacja). Fixture testu awarii zawiera również klasy I18n i słowniki.
+Oczekiwane: `Translation tests: 19 scenarios passed.` Test sprawdza również, czy dostępne nazwy odnośników języka zawierają widoczne skróty PL/EN i pełne nazwy języków. Regresję zapewniają także istniejące testy kontrolerów, podglądów, komponentów, routera, HTTP i awarii; polecenia są w [sekcji podglądów](#podglądy-stron-i-nawigacja). Fixture testu awarii zawiera również klasy I18n i słowniki.
 
 Sprawdzenie ręczne:
 
@@ -322,7 +323,25 @@ docker compose exec -T php php tests/Unit/PreviewTest.php
 
 Oczekiwane wyniki: `Component tests: 36 scenarios passed.` i `Preview tests: 29 scenarios passed.` Testy sprawdzają domyślne role, jawne włączenie/wyłączenie ogłaszania, typ flagi i kodowanie, cztery oznaczone przykłady PL/EN oraz brak live/busy i interaktywnych operacji w galerii. Pozostałe polecenia regresji opisują [podglądy](#podglądy-stron-i-nawigacja) i [tłumaczenia](#tłumaczenia-plen).
 
-Sprawdzenie ręczne: otwórz `/preview#interface-states` i `/preview?lang=en#interface-states`, obejrzyj oba motywy przy 320, 390 i 1440 px, a następnie przejdź przez nagłówek klawiaturą. Wszystkie cztery przykłady powinny być czytelne i podpisane, bez aktywnych operacji. Po wyłączeniu JS wybór PL/EN i przykłady pozostają dostępne; motyw wynika wtedy z systemu. Pełny audyt dostępności nadal należy do 2.7.
+Sprawdzenie ręczne: otwórz `/preview#interface-states` i `/preview?lang=en#interface-states`, obejrzyj oba motywy przy 320, 390 i 1440 px, a następnie przejdź przez nagłówek klawiaturą. Wszystkie cztery przykłady powinny być czytelne i podpisane, bez aktywnych operacji. Po wyłączeniu JS wybór PL/EN i przykłady pozostają dostępne; motyw wynika wtedy z systemu. Kontrola 2.7 obejmuje obecny interfejs, w tym galerię stanów; pełna ocena gotowej aplikacji należy do 12.4.
+
+## Kontrola dostępności — 2.7
+
+Zakres obejmuje stronę główną `/`, [12 podglądów](#podglądy-stron-i-nawigacja), galerię `/preview#interface-states` oraz wspólne strony błędów. Sprawdzenia dotyczą obu języków i motywów Sahara. Nie uruchamiają operacji demonstracyjnych formularzy ani nie potwierdzają dostępności przyszłych modułów.
+
+W [style.css](public/assets/css/style.css) dodano dziedziczone `overflow-wrap: anywhere`, kolumny `minmax(0, 1fr)` sekcji hero oraz `min-width: 0` jej tekstu, aby długie ciągi mogły się zawijać bez rozszerzania układu. [Nagłówek](templates/partials/header.php) nadaje odnośnikom nazwy „PL — Polski” i „EN — English”: nazwa dostępna zachowuje widoczną etykietę oraz wyjaśnia język. [navigation.js](public/assets/js/navigation.js) przewija pasek zakładek świata do odnośnika z fokusem po przejściu klawiaturą; dopiero przy braku fokusu w pasku wybiera bieżącą zakładkę. Poprawia to widoczność wybieranego odnośnika bez przenoszenia fokusu i bez przewijania całego dokumentu przez skrypt. Zastosowano poprawki wspólnych elementów; paleta kolorów pozostaje bez zmian.
+
+Powtórzenie kontroli po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego):
+
+1. Otwórz `http://localhost:8080/` oraz wszystkie adresy podglądów z tabeli poniżej. Sprawdź PL/EN i oba motywy przy szerokościach 320, 390, 768 i 1440 px. Obejrzyj również cztery oznaczone przykłady stanów i ich treści.
+2. Przejdź interfejs przez Tab i Shift+Tab. Pierwszy skip-link powinien pozwolić ominąć nagłówek i przejść do treści; fokus ma pozostać widoczny, nieobcięty i zgodny z kolejnością elementów. Enter aktywuje odnośniki, Enter i spacja przyciski; Escape zamyka rozwinięte menu i przywraca fokus jego przyciskowi. Sprawdź też zakładki świata oraz zmianę szerokości z otwartym menu, w tym granicę 1100/1101 px. Fokus nie może pozostać w ukrytym elemencie.
+3. Sprawdź nazwy kontrolek w drzewie dostępności przeglądarki: menu, motyw, PL/EN i pola. Etykieta pola powinna wskazywać jego `id`, a opis i błąd mieć prawidłowe powiązanie. Pola demonstracyjne pozostają wyłączone i są pomijane przez Tab.
+4. Zmierz kontrast rzeczywiście użytych par tekst/tło w obu motywach, także komunikatów i stanów kontrolek. Robocze progi to co najmniej 4,5:1 dla zwykłego tekstu i 3:1 dla dużego tekstu zgodnie z [wyjaśnieniem W3C](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Osobno sprawdź widoczność fokusu; dekoracyjnych obramowań i nieaktywnych kontrolek nie oceniaj automatycznie jako zwykłego tekstu.
+5. Ustaw rzeczywiste powiększenie przeglądarki do 200%, kontrolując również wartości pośrednie. Sprawdź czytelność, dostępność kontrolek i brak nakładania albo utraty treści. Zmniejszenie samego viewportu lub `transform: scale()` nie zastępuje tej próby.
+6. Tymczasowo podmień w narzędziach deweloperskich tekst nazwy świata, karty, opisu i komunikatu na długą nazwę, kilka akapitów oraz URL lub ciąg bez spacji. Sprawdź zawijanie i dostęp do pełnej treści. Zmiany mają dotyczyć wyłącznie bieżącego dokumentu testowego; odświeżenie powinno przywrócić przykłady, bez zapisu danych.
+7. Powtórz podstawowe przejścia bez JavaScript: odnośniki główne, PL/EN i treść galerii pozostają dostępne, a motyw wynika z preferencji systemowej. Po sprawdzeniu włącz JavaScript ponownie. Błędy 400 i 404 można obejrzeć pod `/?lang=en&q=%GG` oraz `/nieistniejaca-strona?lang=en`; 405 wywołuje `curl.exe -i -X POST http://localhost:8080/preview/login?lang=en`. Odpowiedź 500 i jej wariant awaryjny sprawdza istniejący [test odizolowanych awarii](#błędy-i-logi), bez dodawania publicznej trasy awarii.
+
+Zapisuj datę, wersję przeglądarki, strony, języki, motywy, szerokości, poziomy zoomu, wyniki i niewykonane kontrole w [weryfikacji konfiguracji](#weryfikacja-konfiguracji). Testy PHP sprawdzają semantykę i regresję renderowania; nie zastępują kontroli wizualnej, klawiatury ani rzeczywistego zoomu. Podstawą roboczych kontroli są również [widoczny fokus — W3C](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) i [powiększenie tekstu — W3C](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html). Wersja, poziom i zakres formalnej oceny WCAG nadal wymagają potwierdzenia zgodnie z [kryterium 19](docs/REQUIREMENTS.md#19-zgodność-z-wcag); raport całej gotowej aplikacji przewiduje TODO 12.4.
 
 ## Podglądy stron i nawigacja
 
@@ -349,7 +368,7 @@ Każdy podgląd ma komunikat o danych przykładowych. Pola i przyciski operacji 
 
 Widoki znajdują się w `templates/preview/`, `discover/`, `library/`, `worlds/`, `account/` i `auth/`. Wspólne `templates/partials/world-header.php` zawiera nagłówek przykładowego świata, pięć zakładek i osobny odnośnik ustawień. Każda zakładka ma własny adres. Layout dołącza `preview.css` i komunikat tylko do podglądów; wszystkie strony korzystają z tych samych tokenów i komponentów obu motywów Sahara.
 
-[Wspólna nawigacja](templates/partials/navigation.php) ma jedną listę sześciu odnośników: Start, Odkrywaj, Biblioteka, Świat, Ustawienia konta i Podglądy. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Skrypt pokazuje aktywną zakładkę świata również po wejściu bezpośrednim adresem, bez przewijania całej strony.
+[Wspólna nawigacja](templates/partials/navigation.php) ma jedną listę sześciu odnośników: Start, Odkrywaj, Biblioteka, Świat, Ustawienia konta i Podglądy. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Po wejściu bezpośrednim adresem skrypt pokazuje aktywną zakładkę świata, a podczas przechodzenia klawiaturą daje pierwszeństwo odnośnikowi z fokusem. Obsługuje `focusin`, zmianę szerokości i zakończenie ładowania fontów; przewija wyłącznie pasek, bez samoczynnego przenoszenia fokusu.
 
 Testy podglądów i regresji:
 
@@ -362,7 +381,7 @@ docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 docker compose exec -T php php tests/Integration/ErrorHandlingTest.php
 ```
 
-[PreviewTest](tests/Unit/PreviewTest.php) sprawdza 27 scenariuszy: wybór stron, stałe trasy, ignorowanie query przy wyborze widoku, metody HTTP, aktywne zakładki, nieaktywne pola, TBI i zachowanie strony głównej. Test HTTP sprawdza również zasoby CSS/JS oraz brak docelowych tras modułów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+[PreviewTest](tests/Unit/PreviewTest.php) sprawdza 29 scenariuszy: wybór stron, stałe trasy, ignorowanie query przy wyborze widoku, metody HTTP, aktywne zakładki, nieaktywne pola, TBI, galerię stanów PL/EN i zachowanie strony głównej. Test HTTP sprawdza również zasoby CSS/JS oraz brak docelowych tras modułów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
 
 Sprawdzenie ręczne:
 
@@ -372,7 +391,7 @@ Sprawdzenie ręczne:
 4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
 5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` i `/worlds/42` powinny zwrócić 404.
 
-Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4, podstawowe PL/EN w 2.5, a wzorce stanów przygotowano w 2.6. Pełna kontrola dostępności pozostaje w 2.7.
+Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4, podstawowe PL/EN w 2.5, a wzorce stanów przygotowano w 2.6. Kontrola 2.7 dotyczy obecnego interfejsu; pełna ocena gotowej aplikacji należy do 12.4.
 
 ## Błędy i logi
 
@@ -584,6 +603,19 @@ Weryfikacja dotyczy obecnego interfejsu w Edge. Nie wdraża walidacji biznesowej
 - Kontrola składni wszystkich siedmiu zmienionych plików PHP przeszła: renderer, szablon alertu, katalog podglądów, oba słowniki i oba testy. Słowniki mają po 243 zgodne klucze, w tym 16 nowych tekstów `states.*`.
 - Siedem poleceń zaliczyło 265 scenariuszy: `Component tests: 36 scenarios passed.`, `Preview tests: 29 scenarios passed.`, `Translation tests: 18 scenarios passed.`, `Controller tests: 42 scenarios passed; 0 skipped.`, `Router tests: 22 scenarios passed.`, `Routing HTTP tests: 99 scenarios passed.` i `Error handling HTTP tests: 19 scenarios passed.` Nowe sprawdzenia obejmują ścisły typ flagi `announce`, zachowanie domyślnych ról, statyczny tryb z kodowaniem tekstu oraz cztery oznaczone przykłady PL/EN bez ogłaszania, zajętości i interaktywnych operacji.
 - Przegląd kodu potwierdził hierarchię h2–h3–h4, dekoracyjny wskaźnik `aria-hidden`, brak animacji, regionów live i `aria-busy` wewnątrz galerii oraz brak zmian tras, JS i backendu. Nie jest to pełny audyt dostępności.
-- Kontrola wizualna nowych przykładów na telefonie i komputerze, w PL/EN i obu motywach, pozostaje do wykonania. Połączenie z kartami przeglądarki było niedostępne, a żądanie dostępu do Chrome wygasło. Kontrolę można powtórzyć według instrukcji w [sekcji stanów](#stany-interfejsu--26); nie zastępują jej zaliczone testy PHP/HTTP.
+- 9 grudnia kontrola wizualna nowych przykładów na telefonie i komputerze, w PL/EN i obu motywach, pozostała do uzupełnienia: połączenie z kartami przeglądarki było niedostępne, a żądanie dostępu do Chrome wygasło. Galeria została objęta zakresem [kontroli 2.7](#kontrola-dostępności--27); datowane wyniki uzupełnienia należy odczytywać oddzielnie od powyższych testów PHP/HTTP.
+
+11 grudnia 2026 wykonano kontrolę 2.7 i uzupełniono kontrolę wizualną 2.6 na gałęzi `Interface`, na bazie `03ff5e3` wraz ze zmianami roboczymi. Użyto Edge 158.0.4370.61 w odizolowanych profilach, w trybie headless przez lokalne CDP; nie korzystano z kart ani profilu użytkownika.
+
+- **Poprawki:** próby długich nazw i URL ujawniły rozszerzanie strony. Dziedziczone `overflow-wrap: anywhere`, `minmax(0, 1fr)` i `min-width: 0` sekcji hero usuwają przepełnienie. Przy 390 px zakładka „Spójność” otrzymywała fokus, ale tylko fragment pozostawał widoczny. `navigation.js` przewija teraz pasek po `focusin` i daje pierwszeństwo zakładce z fokusem przed aktywnym adresem. Nazwy dostępne „PL — Polski” i „EN — English” zawierają widoczne skróty. Wybrano poprawki wspólnego CSS i istniejącego skryptu; nie dodano zależności, widoków, tras ani operacji danych. Paleta pozostała bez zmian.
+- **Regresja kodu:** składnia nagłówka i testu tłumaczeń oraz `node --check public/assets/js/navigation.js` przeszły. Siedem istniejących poleceń zaliczyło 266 scenariuszy: komponenty 36, podglądy 29, tłumaczenia 19, kontrolery 42 bez pominięć, router 22, HTTP 99 i odizolowane awarie 19. Nowy scenariusz tłumaczeń sprawdza widoczną etykietę i pełną nazwę języka w nazwach dostępnych. Po ostatnich zmianach CSS/JS ponowiono test 99 scenariuszy HTTP; zasoby odpowiadały aktualnym plikom.
+- **Zwykły układ:** 224 kombinacje: strona główna, 12 podglądów i 404 × PL/EN × Light/Dark × 320/390/768/1440 px. Nie wykryto poziomego przepełnienia dokumentu, duplikatów ID, nieistniejących referencji ARIA, nieopisanych pól ani dodatnich `tabindex`. Obejrzano reprezentatywne zrzuty galerii na małym i dużym ekranie.
+- **Klawiatura i fokus:** 56 przejść przez wszystkie 14 widoków przy 390/1440 px w PL Light i EN Dark oraz 8 kontroli wspólnego nagłówka dla obu języków, motywów i szerokości. Sprawdzono Tab/Shift+Tab, skip-link i następny odnośnik treści, widoczny obrys, pomijanie nieaktywnych pól, Enter/spację przełączników, Escape z powrotem na Menu oraz zmianę szerokości bez pozostawienia fokusu w ukrytym elemencie. Po poprawce wszystkie zakładki wskazane klawiaturą mieszczą się w widocznym pasku; potwierdzono to także przy zoomie 200%.
+- **Natywne powiększenie 200%:** 112 kombinacji tych samych 14 widoków, języków i motywów przy fizycznym oknie 1440/800 px. Powiększenie ustawiono wyłącznie w jednorazowym profilu przeglądarki; nie używano CSS `zoom`, `transform` ani emulacji viewportu do zastąpienia zoomu. Potwierdzono DPR 2, `visualViewport.scale=1` oraz szerokości viewportu około 705/385 CSS px. Nie stwierdzono utraty treści ani poziomego przepełnienia dokumentu i badanych kart, paneli, komunikatów i pól. Dodatkowo sprawdzono menu klawiaturą i rzeczywiste strony 400 w obu językach. Odpowiedź 405 zweryfikowano przez HTTP i jej DOM, a 500 wyłącznie w istniejących testach renderowania i odizolowanych awarii.
+- **Długie treści:** po poprawce przeszło 8 prób na stronie głównej, w katalogu podglądów, O świecie i Spójności przy 320/1440 px. W bieżącym dokumencie EN Dark podstawiono rozbudowane nazwy i opisy oraz długi URL bez spacji. Dokument nie rozszerzał się poza viewport; odświeżenie przywracało dane demonstracyjne, bez trwałego zapisu.
+- **Kontrast:** obliczono 62 pary z rzeczywistych tokenów i reguł CSS. Wszystkie badane aktywne teksty osiągnęły co najmniej 4,5:1; najniższa para to jasny aktywny link nawigacji na podwyższonym tle, 4,5698:1. Tekst przycisku głównego osiąga 5,9202:1 Dark i 5,2812:1 Light, a pomocniczy tekst na podwyższonym tle 7,4854:1 i 5,8146:1. Obramowania `secondary` względem badanych powierzchni mają minimum 5,2145:1 i 3,6639:1. Dekoracyjnych podziałów i przezroczystości wyłączonych kontrolek nie utożsamiano z aktywnym tekstem. Pomiary nie zastępują obejrzenia fokusu i treści.
+- **Uzupełnienie 2.6:** galeria zachowała cztery oznaczone przykłady, brak live/busy i aktywnych operacji oraz nieruchomy wskaźnik ukryty dla technologii asystujących. Sprawdzono oba języki i motywy, szerokości mobilne/desktopowe oraz zoom 200%; obejrzano górę i dół galerii, w tym powodzenie i błąd. Dodatkowo przeszło 8 kombinacji galerii bez JS: oba języki, motywy systemowe i 320/1440 px, z dostępną nawigacją. W testowanych przepływach nie wystąpiły nieprzechwycone wyjątki JS.
+
+Kontrola zamyka zakres 2.7 dla obecnego interfejsu oraz brakującą weryfikację prezentacji 2.6. Szerokości mobilne sprawdzono w Edge na komputerze; nie wykonano próby na fizycznym telefonie, w innych przeglądarkach ani z czytnikiem ekranu. Nie sprawdzono jeszcze nieistniejących procesów kont, edycji danych i grafu. Wersja, poziom i zakres formalnej oceny WCAG wymagają potwierdzenia; ten raport nie jest deklaracją pełnej zgodności całej aplikacji. Kontrole należy powtarzać przy nowych modułach, a końcową ocenę przewiduje 12.4.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php).

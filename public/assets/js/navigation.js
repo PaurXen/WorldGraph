@@ -3,7 +3,7 @@
 
     const revealActiveWorldTab = () => {
         document.querySelectorAll('.preview-world-tabs').forEach((tabs) => {
-            const active = tabs.querySelector('a[aria-current="page"]');
+            const active = tabs.querySelector('a:focus') || tabs.querySelector('a[aria-current="page"]');
             if (!active) {
                 return;
             }
@@ -19,6 +19,11 @@
 
     const queueWorldTabVisibility = () => window.requestAnimationFrame(revealActiveWorldTab);
     queueWorldTabVisibility();
+    document.addEventListener('focusin', (event) => {
+        if (event.target instanceof Element && event.target.closest('.preview-world-tabs a')) {
+            revealActiveWorldTab();
+        }
+    });
     window.addEventListener('resize', queueWorldTabVisibility, { passive: true });
     if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(queueWorldTabVisibility);

@@ -475,7 +475,7 @@ Wspólne wzorce obejmują pustą listę, ładowanie, powodzenie i błąd. Statyc
 
 Komunikat nie powinien samoczynnie przenosić fokusu. W rzeczywistym przepływie dobierz pilność ogłoszenia do sytuacji, a `aria-busy` ustawiaj tylko na aktualizowanym obszarze i usuwaj po zakończeniu. Statyczna galeria nie ogłasza przykładowych alertów i nie pozostaje w stanie zajętości. Wzorce prezentacji nie zmieniają zasad autoryzacji ani izolacji światów; połączenie ich z pobieraniem, zapisem i walidacją należy do odpowiednich modułów. Kontrakt i sposób sprawdzenia opisuje [README — Stany interfejsu](README.md#stany-interfejsu--26).
 
-Etap 2 przygotowuje wspólne elementy i podglądy, a operacje biznesowe stron powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
+Etap 2 przygotowuje wspólne elementy i podglądy, a operacje biznesowe stron powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównywać oba motywy i widok mobilny ze wskazanymi materiałami oraz powtarzać [kontrole dostępności z 2.7](README.md#kontrola-dostępności--27). Kontrola podglądów nie potwierdza dostępności przyszłych procesów biznesowych; końcową ocenę gotowej aplikacji przewiduje 12.4.
 
 ## Realizacja na WdPAI
 

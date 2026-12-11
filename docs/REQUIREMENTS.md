@@ -63,6 +63,8 @@ Aktualizacja po TODO 2.5: **2026-12-09**, gałąź `Interface`, baza `d1fe900` w
 
 Aktualizacja zakresu TODO 2.6: **2026-12-09**, gałąź `Interface`, baza `5e0a89c` wraz ze zmianami roboczymi wzorców stanów. [Statyczne przykłady](../README.md#stany-interfejsu--26) służą ocenie prezentacji pustej listy, ładowania, powodzenia i błędu w obecnym katalogu podglądów. Nie dowodzą działania Fetch, zapisu, kont ani autoryzacji; statusy kryteriów pozostają bez zmian. Wyniki sprawdzeń należy odczytywać z [README](../README.md#weryfikacja-konfiguracji).
 
+Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff5e3` wraz z poprawkami interfejsu. Sprawdzono obecne ekrany i uzupełniono kontrolę wizualną galerii 2.6. Poprawiono zawijanie długich treści, widoczność zakładki świata z fokusem oraz nazwy przełącznika języka. [Instrukcja](../README.md#kontrola-dostępności--27) i [datowane wyniki](../README.md#weryfikacja-konfiguracji) podają zakres, dowody i ograniczenia. Statusy kryteriów całej aplikacji pozostają bez zmian; formalny zakres oceny WCAG nadal wymaga potwierdzenia.
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -257,6 +259,7 @@ Aktualizacja zakresu TODO 2.6: **2026-12-09**, gałąź `Interface`, baza `5e0a8
 - **Warunek akceptacji:** Po potwierdzeniu wymaganej wersji, poziomu i zakresu WCAG istotne przepływy spełniają uzgodnione kryteria. Robocze kontrole projektu obejmują klawiaturę, fokus, etykiety, kontrast, powiększenie i alternatywę dla grafu; nie są same w sobie deklaracją pełnej zgodności.
 - **Weryfikacja:** Wykonać audyt według potwierdzonego zakresu, łącząc sprawdzenia ręczne z odpowiednimi narzędziami; zapisać wyniki, ograniczenia i poprawki.
 - **Dowód:** [Layout](../templates/layouts/main.php) zawiera skip-link, [widok](../templates/home.php) opisy SVG, a [CSS](../public/assets/css/style.css) fokus i reduced-motion. Po migracji sprawdzono w Edge widoczny fokus oraz przejście klawiaturą do treści. 27 listopada 2026 sprawdzono też fokus, skip-link i aktywację odnośnika powrotu na stronach błędów przy szerokościach 390 i 1440 px; [wyniki](../README.md#weryfikacja-konfiguracji). Nie przeprowadzono pełnego audytu WCAG. Do uzupełnienia: wymagany poziom/wersja oraz raport z datą, zakresem i wynikami.
+- **Kontrola obecnego interfejsu — 2026-12-11:** W ramach 2.7 sprawdzono PL/EN, oba motywy, klawiaturę i fokus, powiązania etykiet, 62 pary kontrastu, natywny zoom 200% oraz długie treści. Naprawiono przepełnienie tekstów i częściowo ukrytą zakładkę wskazaną klawiaturą; dostępne nazwy PL/EN zawierają widoczne skróty. Przeszło 266 scenariuszy PHP/HTTP, 224 kombinacje zwykłych widoków i 112 przy zoomie 200%. [Raport](../README.md#weryfikacja-konfiguracji) dotyczy obecnych ekranów w Edge z emulacją szerokości, bez próby na fizycznym telefonie i bez testu czytnika ekranu. Nie zastępuje formalnej oceny całej aplikacji z 12.4 ani sprawdzenia przyszłego grafu i procesów formularzy.
 - **TODO:** 2.7, 7.7, 12.4.
 
 ### 20. Logowanie

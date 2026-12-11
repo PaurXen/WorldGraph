@@ -33,7 +33,7 @@ $languagePath = $data['languagePath'] ?? $data['currentPath'] ?? '/';
         </button>
         <div class="language-switcher" id="language-switcher" role="group" aria-label="<?= $escapeHeader($translator->t('common.language.label')) ?>">
 <?php foreach (['pl' => 'PL', 'en' => 'EN'] as $language => $label): ?>
-            <a href="<?= $escapeHeader($translator->switchUrl($languagePath, $language)) ?>" lang="<?= $language ?>" hreflang="<?= $language ?>" aria-label="<?= $escapeHeader($translator->t('common.language.' . $language)) ?>"<?php if ($translator->locale() === $language): ?> aria-current="true"<?php endif; ?>><?= $label ?></a>
+            <a href="<?= $escapeHeader($translator->switchUrl($languagePath, $language)) ?>" lang="<?= $language ?>" hreflang="<?= $language ?>" aria-label="<?= $escapeHeader($label . ' — ' . $translator->t('common.language.' . $language)) ?>"<?php if ($translator->locale() === $language): ?> aria-current="true"<?php endif; ?>><?= $label ?></a>
 <?php endforeach; ?>
         </div>
 <?php require __DIR__ . '/navigation.php'; ?>

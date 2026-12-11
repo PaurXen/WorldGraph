@@ -162,6 +162,26 @@ $tests = [
             http_response_code($previousStatus);
         }
     },
+    'language link names contain their visible labels and full language names' => static function () use ($capture, $expect): void {
+        foreach (['pl', 'en'] as $locale) {
+            $translator = new Translator($locale);
+            $html = $capture(static fn () => (new HomeController($translator))->index([], []));
+            $expect(preg_match('~<div\b[^>]*\bid="language-switcher"[^>]*>(.*?)</div>~s', $html, $switcher) === 1, 'The language selector is missing.');
+            $expect(preg_match_all('~<a\b([^>]*)>(.*?)</a>~s', $switcher[1], $links, PREG_SET_ORDER) === 2, 'The selector must offer both languages.');
+            foreach ($links as $link) {
+                $visibleLabel = trim(html_entity_decode(strip_tags($link[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $language = match ($visibleLabel) {
+                    'PL' => 'pl',
+                    'EN' => 'en',
+                    default => throw new RuntimeException('Unexpected visible language label.'),
+                };
+                $expect(preg_match('~\baria-label="([^"]*)"~', $link[1], $name) === 1, 'The language link needs an accessible name.');
+                $accessibleName = html_entity_decode($name[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $expect(str_contains($accessibleName, $visibleLabel), 'The accessible name must contain the visible language label.');
+                $expect(str_contains($accessibleName, $translator->t('common.language.' . $language)), 'The accessible name must include the full language name.');
+            }
+        }
+    },
     'translation does not rewrite authored names or world descriptions' => static function () use ($capture, $expect): void {
         $en = new Translator('en');
         $home = $capture(static fn () => (new HomeController($en))->index([], []));
