@@ -40,6 +40,7 @@
 - [Dalsze etapy projektu](#dalsze-etapy-projektu)
 - [Funkcje odłożone poza pierwszą wersję](#funkcje-odłożone-poza-pierwszą-wersję)
 - [Materiały koncepcyjne interfejsu — etap 2](#materiały-koncepcyjne-interfejsu--etap-2)
+  - [Stany interfejsu — 2.6](#stany-interfejsu--26)
 - [Realizacja na WdPAI](#realizacja-na-wdpai)
 
 ## Problem
@@ -460,6 +461,19 @@ Podglądy nie zmieniają docelowej [mapy stron](#mapa-stron), reguł prywatnośc
 W 2.4 zastosowano dwustanowy przełącznik Jasny/Ciemny we wspólnym nagłówku, dostępny bez konta. Przy braku ręcznego wyboru obowiązuje motyw systemowy; wybór użytkownika zapisuje się lokalnie w przeglądarce i ma pierwszeństwo po odświeżeniu oraz między podstronami. Wybrano prosty przełącznik bez osobnej opcji „Systemowy”. Motyw jest ustawiany na `html` przed arkuszami. Bez JS CSS korzysta z preferencji systemowej; odmowa zapisu nie blokuje przełączania w bieżącym dokumencie. Preferencja dotyczy wyglądu strony, nie ustawień świata ani uprawnień. Zachowanie i weryfikację opisuje [README — Motywy Sahara](README.md#motywy-sahara--jasny-i-ciemny).
 
 W 2.5 wdrożono tłumaczenia obecnego interfejsu po stronie PHP: nawigacji, strony głównej, podglądów, etykiet pól, metadanych i komunikatów błędów. Przełącznik PL/EN we wspólnym nagłówku działa również bez JavaScript. Jawny poprawny `?lang=pl` lub `?lang=en` ma pierwszeństwo przed cookie `worldgraph_language`, a domyślny język to polski. Wybór z odnośnika jest zachowywany również w lokalnych adresach, dzięki czemu przejścia działają bez cookies. Słowniki nie tłumaczą nazw ani autorskich treści świata. Przygotowano komunikat wymaganego pola i sposób przekazywania przetłumaczonego błędu do komponentu; walidacja biznesowa powstanie wraz z formularzami modułów. Wybrano renderowanie PHP ze słownikami zamiast podmiany tekstów przez JS, aby język był znany przy tworzeniu całej odpowiedzi, także błędu. Zasady zapamiętywania, polecenia testów i ograniczenia: [README — Tłumaczenia PL/EN](README.md#tłumaczenia-plen).
+
+### Stany interfejsu — 2.6
+
+Wspólne wzorce obejmują pustą listę, ładowanie, powodzenie i błąd. Statyczne, oznaczone przykłady znajdują się na istniejącym `/preview#interface-states`, korzystają z kart i komunikatów oraz mają teksty PL/EN i obie palety Sahara. Wybrano przykłady w obecnym katalogu, aby ocenić treść i wygląd przed wdrożeniem operacji modułów; nie dodano osobnej interaktywnej demonstracji ani symulowanego zapisu.
+
+| Stan | Zasada użycia w rzeczywistym module |
+|---|---|
+| Pusta lista | Brak dodanej zawartości i brak wyników wyszukiwania mają różne wyjaśnienia. Brak uprawnień, błąd i TBI nie są pustą listą. Akcja utworzenia wymaga istniejącej operacji i odpowiedniego uprawnienia. |
+| Ładowanie | Pokazuj tylko podczas rzeczywiście trwającej operacji, z czytelnym tekstem i ewentualnym dekoracyjnym wskaźnikiem. Bez sztucznych opóźnień i wymyślonego procentowego postępu. Duplikowanie zapisu blokuj tylko na czas faktycznie oczekującej operacji. |
+| Powodzenie | Potwierdzaj dopiero zakończoną operację. Dla zapisu świata oznacza to zatwierdzenie danych i wymaganej historii; samo rozpoczęcie żądania nie potwierdza zapisu. |
+| Błąd | Podaj bezpieczne, zrozumiałe wyjaśnienie i rzeczywiście dostępną dalszą czynność. Zachowuj roboczą treść przy błędzie możliwym do poprawienia oraz konflikcie 409 zgodnie z ustaleniami 0.8. Ponowienie jest dostępne tylko dla istniejącej operacji, którą można bezpiecznie powtórzyć. |
+
+Komunikat nie powinien samoczynnie przenosić fokusu. W rzeczywistym przepływie dobierz pilność ogłoszenia do sytuacji, a `aria-busy` ustawiaj tylko na aktualizowanym obszarze i usuwaj po zakończeniu. Statyczna galeria nie ogłasza przykładowych alertów i nie pozostaje w stanie zajętości. Wzorce prezentacji nie zmieniają zasad autoryzacji ani izolacji światów; połączenie ich z pobieraniem, zapisem i walidacją należy do odpowiednich modułów. Kontrakt i sposób sprawdzenia opisuje [README — Stany interfejsu](README.md#stany-interfejsu--26).
 
 Etap 2 przygotowuje wspólne elementy i podglądy, a operacje biznesowe stron powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównać oba motywy i widok mobilny ze wskazanymi materiałami oraz wykonać kontrole dostępności z TODO 2.7.
 

@@ -240,6 +240,26 @@ $tests = [
             $expect(preg_match('~<[^>]+\srole="' . $role . '"[^>]*>~', $html) === 1, 'Notification role is missing for ' . $variant . '.');
         }
     },
+    'explicitly announced alerts retain their existing notification roles' => static function () use ($components, $openingTag, $attribute, $expect): void {
+        foreach (['info' => 'status', 'success' => 'status', 'warning' => 'alert', 'error' => 'alert'] as $variant => $role) {
+            $html = $components->render('alert', ['variant' => $variant, 'message' => 'Informacja', 'announce' => true]);
+            $expect($attribute($openingTag($html, 'div'), 'role') === $role, 'Explicit announcement changed the role for ' . $variant . '.');
+        }
+    },
+    'static alert examples keep their styling and escaped text without live announcements' => static function () use ($components, $openingTag, $attribute, $hasAttribute, $payload, $escapedPayload, $expect): void {
+        foreach (['info', 'success', 'warning', 'error'] as $variant) {
+            $html = $components->render('alert', ['variant' => $variant, 'title' => $payload, 'message' => $payload, 'announce' => false]);
+            $tag = $openingTag($html, 'div');
+            $expect(str_contains($attribute($tag, 'class'), 'alert--' . $variant), 'The static example lost its visual variant.');
+            $expect(!$hasAttribute($tag, 'role') && !$hasAttribute($tag, 'aria-live'), 'A static alert still announces itself.');
+            $expect(substr_count($html, $escapedPayload) === 2 && !str_contains($html, '<script>'), 'Static mode bypassed title or message escaping.');
+        }
+    },
+    'alert announcement accepts only a boolean flag' => static function () use ($components, $invalid): void {
+        foreach ([null, 0, 1, 'false', 'true', [], ['false']] as $announce) {
+            $invalid(static fn () => $components->render('alert', ['message' => 'Informacja', 'announce' => $announce]));
+        }
+    },
     'notification titles and messages are plain escaped text' => static function () use ($components, $payload, $escapedPayload, $contains, $expect): void {
         $html = $components->render('alert', ['title' => $payload, 'message' => $payload]);
         $contains($html, $escapedPayload);

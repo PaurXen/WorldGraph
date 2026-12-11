@@ -5,6 +5,7 @@ declare(strict_types=1);
 use WorldGraph\Controller\HomeController;
 use WorldGraph\Controller\PreviewController;
 use WorldGraph\Core\Http\Router;
+use WorldGraph\Core\I18n\Translator;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
@@ -197,6 +198,38 @@ $tests['the home page still renders its original demonstration content'] = stati
         $expect(str_contains($html, $fragment), 'The existing demonstration content changed: ' . $fragment);
     }
 };
+
+foreach (['pl', 'en'] as $locale) {
+    $tests['state examples are translated static presentations rather than live operations: ' . $locale] = static function () use ($locale, $capture, $expect, $attribute): void {
+        $html = $capture(static fn () => (new PreviewController(new Translator($locale)))->show('index'));
+        $matched = preg_match('~<section\b(?=[^>]*\bid=[\'"]interface-states[\'"])[^>]*>(.*?)</section>~is', $html, $section);
+        $expect($matched === 1, 'The existing preview page has no state example section.');
+        $gallery = $section[1];
+        preg_match_all('~<[a-z][a-z0-9]*\b[^>]*\bdata-state-example=([\'"])([^\'"]+)\1[^>]*>~i', $gallery, $examples, PREG_OFFSET_CAPTURE);
+        $states = array_column($examples[2], 0);
+        sort($states, SORT_STRING);
+        $expect($states === ['empty', 'error', 'loading', 'success'], 'Expected exactly one example of each of the four states.');
+
+        foreach ($examples[0] as $index => [$tag, $offset]) {
+            $start = $offset + strlen($tag);
+            $end = $examples[0][$index + 1][1] ?? strlen($gallery);
+            $sample = substr($gallery, $start, $end - $start);
+            $text = html_entity_decode(strip_tags($sample), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $examplePattern = $locale === 'pl' ? '~przykład|przykładow~iu' : '~example|sample~i';
+            $expect(preg_match($examplePattern, $text) === 1, 'Each state must visibly identify itself as an example.');
+            $expect(preg_match('~\b(?:states?|preview\.states)\.[a-z][a-z0-9_.-]*~i', $text) !== 1, 'An untranslated state key is visible.');
+        }
+
+        $expect(preg_match('~\srole\s*=\s*([\'"])(?:alert|status)\1~i', $gallery) !== 1, 'Static examples must not be live notifications.');
+        $expect(preg_match('~\saria-(?:live|busy)\b~i', $gallery) !== 1, 'A demonstration must not announce changes or remain busy.');
+        $expect(preg_match('~<(?:a|button|form|input|select|textarea|script)\b~i', $gallery) !== 1, 'The state gallery must not introduce actions, fields or scripts.');
+        preg_match('~<span\b(?=[^>]*\bclass=[\'"][^\'"]*\bstate-loading-indicator\b[^\'"]*[\'"])[^>]*>~i', $gallery, $indicator);
+        $expect(isset($indicator[0]) && $attribute($indicator[0], 'aria-hidden') === 'true', 'The loading decoration must be hidden from assistive technology.');
+        $galleryText = html_entity_decode(strip_tags($gallery), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $otherLanguageMarker = $locale === 'pl' ? '~\b(?:Loading|Success|Error)\b~' : '~\b(?:Ładowanie|Powodzenie|Błąd)\b~u';
+        $expect(preg_match($otherLanguageMarker, $galleryText) !== 1, 'A state label is still displayed in the other language.');
+    };
+}
 
 $failures = [];
 foreach ($tests as $name => $test) {

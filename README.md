@@ -25,6 +25,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Motywy Sahara — jasny i ciemny](#motywy-sahara--jasny-i-ciemny)
 - [Tłumaczenia PL/EN](#tłumaczenia-plen)
 - [Komponenty interfejsu](#komponenty-interfejsu)
+- [Stany interfejsu — 2.6](#stany-interfejsu--26)
 - [Podglądy stron i nawigacja](#podglądy-stron-i-nawigacja)
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
@@ -212,7 +213,7 @@ Wybrano tłumaczenie po stronie PHP ze słownikami i cookie, aby pełny HTML i b
 
 | Plik | Odpowiedzialność |
 |---|---|
-| [pl.php](resources/lang/pl.php), [en.php](resources/lang/en.php) | Po 227 zgodnych kluczy zwykłego tekstu, np. `common.nav.library`, `errors.404.title`, `validation.required`. |
+| [pl.php](resources/lang/pl.php), [en.php](resources/lang/en.php) | Po 243 zgodne klucze zwykłego tekstu, w tym 16 tekstów stanów dodanych w 2.6; np. `common.nav.library`, `errors.404.title`, `validation.required`. |
 | [Translator.php](src/Core/I18n/Translator.php) | `t($key, $parameters)`, interpolacja `{name}`, fallback do PL, odczyt z ustalonych plików, bezpieczne lokalne linki językowe. |
 | [LanguagePreference.php](src/Core/I18n/LanguagePreference.php) | Wybór języka z danych żądania i cookie, bez zapisu nagłówków i danych użytkownika. |
 | `public/index.php`, `config/routes.php` | Utworzenie tłumacza dla żądania, nagłówki i cookie, przekazanie do kontrolerów i błędów. |
@@ -245,7 +246,7 @@ Sprawdzenie ręczne:
 |---|---|
 | [button](templates/components/button.php) | Wymagany `label`. Opcjonalne `href` (domyślnie `null`, czyli przycisk), `variant`: `primary`/`secondary`/`danger`, `type`: `button`/`submit`/`reset` (domyślnie `button`), `disabled` i tekstowy `icon`. |
 | [form-field](templates/components/form-field.php) | Wymagane `id`, `name`, `label`. `type`: `text`/`email`/`password`/`search`/`textarea`/`select`/`checkbox`, domyślnie `text`. Opcjonalne `value`, `help`, `error`, `required`, `disabled`, `placeholder`, `autocomplete` oraz parametry właściwe dla rodzaju pola opisane niżej. |
-| [alert](templates/components/alert.php) | Wymagany `message`; opcjonalne `title` i `variant`: `info`/`success`/`warning`/`error`, domyślnie `info`. Komunikaty `warning` i `error` mają `role="alert"`, pozostałe `role="status"`. |
+| [alert](templates/components/alert.php) | Wymagany `message`; opcjonalne `title`, `variant`: `info`/`success`/`warning`/`error` i `announce` typu bool. Domyślne `variant=info`, `announce=true`. Ogłaszane `warning` i `error` mają `role="alert"`, pozostałe `role="status"`. `announce=false` pomija rolę i ogłaszanie, zachowując tekst i wygląd. |
 | [card](templates/components/card.php) | Wymagany `title`. Opcjonalne `text`, `meta`, `number`, `symbol`, `variant`: `default`/`feature`, `headingLevel`: liczba 2–6 (domyślnie 3) oraz `actions`: lista parametrów komponentu `button`. |
 
 Przykład użycia w widoku PHP; są to fragmenty prezentacji bez obsługi zapisu formularza:
@@ -285,6 +286,43 @@ docker compose exec -T php php tests/Unit/ComponentTest.php
 ```
 
 Regresję renderowania i obsługi awarii zapewniają istniejące testy opisane w [Kontrolerach i widokach](#kontrolery-i-widoki), [Routingu](#routing) i [Błędach i logach](#błędy-i-logi). Wyniki kontroli mobilnej, desktopowej i klawiatury opisuje [weryfikacja konfiguracji](#weryfikacja-konfiguracji). Roboczy podgląd komponentów z 2.2 usunięto po kontroli; w 2.3 dodano opisane poniżej stałe podglądy stron, bez formularzy biznesowych.
+
+## Stany interfejsu — 2.6
+
+[Wzorce stanów](http://localhost:8080/preview#interface-states) są sekcją istniejącego katalogu podglądów. Każdy z czterech przykładów ma widoczne oznaczenie, a wstęp wyjaśnia, że nic nie jest pobierane ani zapisywane. Wybrano statyczne przykłady z obecnych komponentów, aby ocenić treść i wygląd przed wdrożeniem operacji modułów. Nie dodano osobnej trasy, przełączania przez JS ani symulowanych żądań.
+
+| Stan | Wzorzec i zasada przyszłego użycia |
+|---|---|
+| Pusta lista | Karta z wyjaśnieniem braku dodanej zawartości. Brak wyników wyszukiwania ma osobny tekst o zmianie lub wyczyszczeniu filtrów. Brak dostępu i TBI nie są pustą listą. Akcja utworzenia wymaga istniejącej operacji i uprawnienia. |
+| Ładowanie | Czytelny tekst oraz dekoracyjny, nieruchomy wskaźnik. W module pokazuj stan tylko podczas rzeczywistej operacji, bez sztucznych opóźnień i wymyślonego procentowego postępu. |
+| Powodzenie | Komunikat `success` dopiero po potwierdzonym zakończeniu. Zapis świata wymaga zatwierdzenia danych i historii; samo rozpoczęcie żądania nie potwierdza zapisu. |
+| Błąd | Komunikat `error` z bezpiecznym wyjaśnieniem i dostępną dalszą czynnością. Zachowuj roboczą treść przy poprawialnym błędzie i konflikcie 409; ponawiaj tylko istniejącą operację, którą można bezpiecznie powtórzyć. |
+
+Pusta lista i ładowanie korzystają z `card`, powodzenie i błąd z `alert` z `announce=false`. Flaga jest ściśle typu bool; domyślne `true` zachowuje dotychczasowe role i działanie istniejących komunikatów. Oba tryby kodują tytuł i wiadomość. Przykład statycznej prezentacji:
+
+```php
+<?= $components->render('alert', [
+    'title' => $translator->t('states.success.title'),
+    'message' => $translator->t('states.success.message'),
+    'variant' => 'success',
+    'announce' => false,
+]) ?>
+```
+
+Galeria nie ma regionów live, `aria-busy`, aktywnych przycisków zapisu ani ponawiania. Dekoracja ładowania ma `aria-hidden=true` i nie animuje się. W działającym przepływie dobierz pilność ogłoszenia do sytuacji: spokojną aktualizację można ogłaszać jako `status`, pilną jako `alert`; nie przenoś samoczynnie fokusu. `aria-busy` dotyczy tylko aktualizowanego obszaru i kończy się wraz z rzeczywistą operacją. `announce=false` służy statycznym opisom, nie zastępuje dostępnego powiadomienia o wyniku działania użytkownika.
+
+Teksty `states.*` są w słownikach PL/EN, a układ i kolory w `components.css`, z użyciem tokenów Sahara. Powiązanie tych wzorców z pobieraniem, zapisem, walidacją i autoryzacją należy do modułów 3–9; 2.6 nie dodaje tych operacji.
+
+Weryfikacja komponentu i galerii:
+
+```sh
+docker compose exec -T php php tests/Unit/ComponentTest.php
+docker compose exec -T php php tests/Unit/PreviewTest.php
+```
+
+Oczekiwane wyniki: `Component tests: 36 scenarios passed.` i `Preview tests: 29 scenarios passed.` Testy sprawdzają domyślne role, jawne włączenie/wyłączenie ogłaszania, typ flagi i kodowanie, cztery oznaczone przykłady PL/EN oraz brak live/busy i interaktywnych operacji w galerii. Pozostałe polecenia regresji opisują [podglądy](#podglądy-stron-i-nawigacja) i [tłumaczenia](#tłumaczenia-plen).
+
+Sprawdzenie ręczne: otwórz `/preview#interface-states` i `/preview?lang=en#interface-states`, obejrzyj oba motywy przy 320, 390 i 1440 px, a następnie przejdź przez nagłówek klawiaturą. Wszystkie cztery przykłady powinny być czytelne i podpisane, bez aktywnych operacji. Po wyłączeniu JS wybór PL/EN i przykłady pozostają dostępne; motyw wynika wtedy z systemu. Pełny audyt dostępności nadal należy do 2.7.
 
 ## Podglądy stron i nawigacja
 
@@ -334,7 +372,7 @@ Sprawdzenie ręczne:
 4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
 5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` i `/worlds/42` powinny zwrócić 404.
 
-Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4, a podstawowe PL/EN w 2.5; stany interfejsu i pełna kontrola dostępności pozostają w 2.6–2.7.
+Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4, podstawowe PL/EN w 2.5, a wzorce stanów przygotowano w 2.6. Pełna kontrola dostępności pozostaje w 2.7.
 
 ## Błędy i logi
 
@@ -540,5 +578,12 @@ Weryfikacja obejmuje obecne widoki w Edge i emulację preferencji systemowej. In
 - Bez JavaScript sprawdzono 32 kombinacje strony głównej, biblioteki, Spójności i logowania: oba języki, oba motywy systemowe i szerokości 320/1440 px. Przełącznik języka oraz nawigacja pozostały dostępne, a dodatkowy natywny wybór EN na ekranie logowania z wyłączonym JS zadziałał. Nie wystąpiły nieprzechwycone błędy JavaScript. Obejrzano angielską stronę główną, bibliotekę, O świecie, ustawienia świata i logowanie przy 390 oraz 1440 px, a także polską stronę główną przy 390 px.
 
 Weryfikacja dotyczy obecnego interfejsu w Edge. Nie wdraża walidacji biznesowej kont i danych ani pełnego audytu WCAG; tłumaczenia kolejnych modułów trzeba rozwijać wraz z ich funkcjami. Kryterium tłumaczeń całej aplikacji pozostaje częściowe, a 2.6–2.7 i 12.5 pozostają otwarte.
+
+9 grudnia 2026 sprawdzono implementację statycznych wzorców z 2.6 na gałęzi `Interface`, na bazie `5e0a89c` wraz ze zmianami roboczymi:
+
+- Kontrola składni wszystkich siedmiu zmienionych plików PHP przeszła: renderer, szablon alertu, katalog podglądów, oba słowniki i oba testy. Słowniki mają po 243 zgodne klucze, w tym 16 nowych tekstów `states.*`.
+- Siedem poleceń zaliczyło 265 scenariuszy: `Component tests: 36 scenarios passed.`, `Preview tests: 29 scenarios passed.`, `Translation tests: 18 scenarios passed.`, `Controller tests: 42 scenarios passed; 0 skipped.`, `Router tests: 22 scenarios passed.`, `Routing HTTP tests: 99 scenarios passed.` i `Error handling HTTP tests: 19 scenarios passed.` Nowe sprawdzenia obejmują ścisły typ flagi `announce`, zachowanie domyślnych ról, statyczny tryb z kodowaniem tekstu oraz cztery oznaczone przykłady PL/EN bez ogłaszania, zajętości i interaktywnych operacji.
+- Przegląd kodu potwierdził hierarchię h2–h3–h4, dekoracyjny wskaźnik `aria-hidden`, brak animacji, regionów live i `aria-busy` wewnątrz galerii oraz brak zmian tras, JS i backendu. Nie jest to pełny audyt dostępności.
+- Kontrola wizualna nowych przykładów na telefonie i komputerze, w PL/EN i obu motywach, pozostaje do wykonania. Połączenie z kartami przeglądarki było niedostępne, a żądanie dostępu do Chrome wygasło. Kontrolę można powtórzyć według instrukcji w [sekcji stanów](#stany-interfejsu--26); nie zastępują jej zaliczone testy PHP/HTTP.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php).

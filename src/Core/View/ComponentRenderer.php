@@ -145,11 +145,12 @@ final class ComponentRenderer
 
     private function alert(array $props): array
     {
-        $this->keys($props, ['title', 'message', 'variant']);
+        $this->keys($props, ['title', 'message', 'variant', 'announce']);
         return [
             'title' => $this->text($props, 'title'),
             'message' => $this->text($props, 'message', required: true),
             'variant' => $this->choice($props, 'variant', 'info', ['info', 'success', 'warning', 'error']),
+            'announce' => $this->flag($props, 'announce', true),
         ];
     }
 
@@ -222,9 +223,9 @@ final class ComponentRenderer
         return $value;
     }
 
-    private function flag(array $props, string $key): bool
+    private function flag(array $props, string $key, bool $default = false): bool
     {
-        $value = array_key_exists($key, $props) ? $props[$key] : false;
+        $value = array_key_exists($key, $props) ? $props[$key] : $default;
         if (!is_bool($value)) {
             throw new InvalidArgumentException('Component parameter requires a boolean.');
         }

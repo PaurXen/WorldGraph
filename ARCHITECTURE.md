@@ -11,6 +11,7 @@
 - [Podglądy i nawigacja — 2.3](#podglądy-i-nawigacja--23)
 - [Motywy interfejsu — 2.4](#motywy-interfejsu--24)
 - [Tłumaczenia interfejsu — 2.5](#tłumaczenia-interfejsu--25)
+- [Stany interfejsu — 2.6](#stany-interfejsu--26)
 - [Planowany model pojęciowy](#planowany-model-pojęciowy)
   - [Pojęcia](#pojęcia)
   - [Własność i członkostwo](#własność-i-członkostwo)
@@ -93,13 +94,21 @@ Preferencja jest lokalnym stanem prezentacji, bez sesji, SQL, endpointu i zmian 
 
 ## Tłumaczenia interfejsu — 2.5
 
-[Translator](src/Core/I18n/Translator.php) odczytuje stałe słowniki [PL](resources/lang/pl.php) i [EN](resources/lang/en.php), po 227 zgodnych kluczy. `t()` wybiera tekst dla języka żądania, następnie polski odpowiednik, a przy braku obu zwraca klucz. Parametry zastępuje jako zwykły tekst, bez wykonywania HTML; kodowanie odbywa się w miejscu wstawienia do widoku lub w istniejącym komponencie. [BaseController](src/Controller/BaseController.php) przyjmuje tłumacza w konstruktorze i przekazuje go widokom jako osobną zmienną `$translator`, niezależną od `$data`. Kontrolery tłumaczą metadane oraz komunikaty, a szablony pozostałe teksty prezentacji. Komponenty i skrypty JS zachowują dotychczasowe kontrakty.
+[Translator](src/Core/I18n/Translator.php) odczytuje stałe słowniki [PL](resources/lang/pl.php) i [EN](resources/lang/en.php), po 243 zgodne klucze. `t()` wybiera tekst dla języka żądania, następnie polski odpowiednik, a przy braku obu zwraca klucz. Parametry zastępuje jako zwykły tekst, bez wykonywania HTML; kodowanie odbywa się w miejscu wstawienia do widoku lub w istniejącym komponencie. [BaseController](src/Controller/BaseController.php) przyjmuje tłumacza w konstruktorze i przekazuje go widokom jako osobną zmienną `$translator`, niezależną od `$data`. Kontrolery tłumaczą metadane oraz komunikaty, a szablony pozostałe teksty prezentacji. Komponenty i skrypty JS zachowują dotychczasowe kontrakty.
 
 [LanguagePreference](src/Core/I18n/LanguagePreference.php) rozstrzyga wyłącznie dozwolone `pl` i `en`: poprawne query `lang` ma pierwszeństwo przed cookie `worldgraph_language`, a przy braku obu obowiązuje PL. Nie buduje ścieżki pliku na podstawie niezaufanej wartości. [Punkt wejścia](public/index.php) tworzy tłumacza przed kontrolerami, ustawia `Content-Language` i przekazuje go do konfiguracji tras oraz obsługi błędów. Tylko jawny poprawny wybór w GET zapisuje cookie na rok, z `Path=/`, `HttpOnly`, `SameSite=Lax` i `Secure` przy HTTPS. Nie powstaje sesja, rekord konta ani nowy endpoint.
 
 Nagłówek zawiera zwykłe odnośniki PL/EN w grupie `language-switcher`; layout ustawia odpowiednie `html lang`. Wybór działa bez JS. Przy jawnym języku `Translator::url()` zachowuje go w lokalnych odnośnikach, również bez cookies; odrzuca zewnętrzne adresy i niedozwolone znaki. Przełącznik języka korzysta z bieżącej ścieżki bez innych query; działające filtry i paginacja jeszcze nie istnieją i przy ich wdrażaniu trzeba uwzględnić zachowanie parametrów. Autorskie dane świata pozostają źródłowe.
 
 Odpowiedzi aplikacji 400/404/405/500 korzystają ze słowników. Końcowy awaryjny tekst 500 jest samodzielny i dwujęzyczny, więc nie wymaga sprawnego katalogu ani autoloadera; dotychczasowa obsługa statusów, `Allow`, `HEAD` i odrzucania częściowej odpowiedzi pozostaje zachowana. Klucz `validation.required` oraz test kodowania komunikatu przy polu przygotowują prezentację błędów bez wdrażania reguł biznesowych. Test awarii zawiera kopię nowych zależności w prywatnym fixture. Zasoby, ograniczenia i weryfikacja: [README — Tłumaczenia PL/EN](README.md#tłumaczenia-plen).
+
+## Stany interfejsu — 2.6
+
+Istniejący [katalog podglądów](templates/preview/index.php) zawiera oznaczone, statyczne przykłady pustej listy, ładowania, powodzenia i błędu pod `/preview#interface-states`. Pusta lista i ładowanie wykorzystują `card`, powodzenie i błąd — `alert`. Wskaźnik ładowania jest dekoracją, bez animacji i bez operacji w tle. Teksty pochodzą ze wspólnych słowników, a wygląd z komponentów i tokenów obu motywów.
+
+`alert` przyjmuje dodatkową flagę `announce`: domyślne `true` zachowuje dotychczasowe `role="status"` dla informacji/powodzenia oraz `role="alert"` dla ostrzeżenia/błędu. `false` pomija rolę i ogłaszanie komunikatu, zachowując jego treść, kodowanie i wariant wizualny. Galeria używa `announce=false`, nie dodaje regionów live ani `aria-busy`; nie przedstawia przykładowego powodzenia jako potwierdzenia zapisu.
+
+Nie powstaje nowa trasa, klasa zarządzająca stanem, skrypt JS ani backend. Przy wdrażaniu modułu kontroler i jego przypadek użycia dostarczają rzeczywisty wynik; warstwa prezentacji pokazuje stan odpowiadający temu wynikowi. Pobieranie i zapisy asynchroniczne dopiero wtedy otrzymują obsługę oczekiwania, zakończenia i błędu. Zasady danych, historii i konfliktu rewizji pozostają w PROJECT.md, a szablony nie rozstrzygają autoryzacji. Reguły produktu: [PROJECT — Stany interfejsu](PROJECT.md#stany-interfejsu--26); użycie i weryfikacja: [README — Stany interfejsu](README.md#stany-interfejsu--26).
 
 ## Planowany model pojęciowy
 
