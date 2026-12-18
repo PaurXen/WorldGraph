@@ -98,7 +98,7 @@ Materiały koncepcyjne Sahara light/dark, ich ograniczenia i ustalenia do realiz
 
 Zależność: etap 2.
 
-- [ ] 3.1 Dodaj połączenie PDO konfigurowane przez zmienne środowiskowe.
+- [x] 3.1 Dodaj połączenie PDO konfigurowane przez zmienne środowiskowe. `DatabaseConfig` waliduje pięć zmiennych `DB_*`, a `ConnectionProvider` tworzy nietrwałe PDO przy pierwszym użyciu i współdzieli je w swojej instancji. Sprawdzono 13 scenariuszy konfiguracji, 11 rzeczywistego połączenia i 118 regresji HTTP; Composer potwierdza wymagane rozszerzenia. Home i podglądy pozostają niezależne od bazy; migracje i tabele powstaną w kolejnych punktach. [Opis](README.md#połączenie-postgresql--31) i [wyniki z 2026-12-18](README.md#weryfikacja-konfiguracji).
 - [ ] 3.2 Ustal i udokumentuj uruchamianie migracji oraz danych demonstracyjnych.
 - [ ] 3.3 Dodaj tabelę użytkowników, model i repozytorium; unikalność e-maila wymuś także w bazie.
 - [ ] 3.4 Dodaj rejestrację: walidacja serwerowa, hashowanie hasła, bezpieczne komunikaty.

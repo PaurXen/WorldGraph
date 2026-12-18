@@ -65,6 +65,8 @@ Aktualizacja zakresu TODO 2.6: **2026-12-09**, gałąź `Interface`, baza `5e0a8
 
 Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff5e3` wraz z poprawkami interfejsu. Sprawdzono obecne ekrany i uzupełniono kontrolę wizualną galerii 2.6. Poprawiono zawijanie długich treści, widoczność zakładki świata z fokusem oraz nazwy przełącznika języka. [Instrukcja](../README.md#kontrola-dostępności--27) i [datowane wyniki](../README.md#weryfikacja-konfiguracji) podają zakres, dowody i ograniczenia. Statusy kryteriów całej aplikacji pozostają bez zmian; formalny zakres oceny WCAG nadal wymaga potwierdzenia.
 
+Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-base`, baza `a2777a3` wraz ze zmianami roboczymi. Powstały [konfiguracja](../src/Core/Database/DatabaseConfig.php), [dostawca PDO](../src/Core/Database/ConnectionProvider.php) oraz testy walidacji i rzeczywistego połączenia. [Polecenia i wyniki](../README.md#połączenie-postgresql--31) obejmują opóźnione otwarcie, zapytania z parametrami i bezpieczne błędy. Statusy kryteriów całej aplikacji pozostają bez zmian; 3.1 nie wdraża tabel, migracji, kont ani operacji na danych świata.
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -93,7 +95,7 @@ Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
 | 8 | [Realizacja tematu](#8-realizacja-tematu) | Częściowo | [Zakres produktu](../PROJECT.md) i demonstracja, bez funkcji aplikacji. |
 | 9 | [HTML](#9-html) | Częściowo | [Layout PHP](../templates/layouts/main.php), [podglądy stron](../README.md#podglądy-stron-i-nawigacja) i [komponenty pól](../templates/components/form-field.php) z etykietami; brak formularzy biznesowych aplikacji. |
-| 10 | [PostgreSQL](#10-postgresql) | Częściowo | [Kontener bazy](../compose.yaml); brak tabel aplikacji. |
+| 10 | [PostgreSQL](#10-postgresql) | Częściowo | [Kontener bazy](../compose.yaml), [połączenie PDO](../src/Core/Database/ConnectionProvider.php) i jego testy; brak tabel i operacji danych aplikacji. |
 | 11 | [Złożoność bazy danych](#11-złożoność-bazy-danych) | Do doprecyzowania | Brak szczegółowego progu prowadzącego i schematu aplikacji. |
 | 12 | [Eksport bazy do pliku .sql](#12-eksport-bazy-do-pliku-sql) | TODO | Brak eksportu bazy aplikacji. |
 | 13 | [PHP](#13-php) | Częściowo | Istnieją [punkt wejścia PHP](../public/index.php), [router](../src/Core/Http/Router.php), [kontroler](../src/Controller/HomeController.php), [renderowanie widoków](../src/Controller/BaseController.php) i testy CLI; operacje biznesowe pozostają do implementacji. |
@@ -118,7 +120,7 @@ Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
 | 33 | [PHP Mailer](#33-php-mailer) | TODO | Brak wysyłki e-mail i konfiguracji SMTP aplikacji. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
-| 35 | [Zmienne w .env lub Key Vault](#35-zmienne-w-env-lub-key-vault) | Częściowo | [Szablon środowiska](../.env.example), Compose i ignorowanie .env. |
+| 35 | [Zmienne w .env lub Key Vault](#35-zmienne-w-env-lub-key-vault) | Częściowo | [Szablon środowiska](../.env.example), Compose i ignorowanie .env; [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) odczytuje i waliduje konfigurację bazy. Pozostałe moduły wymagają weryfikacji. |
 | 36 | [Deploy](#36-deploy) | TODO | Brak wskazanego wdrożenia aplikacji. |
 
 ## Szczegóły kryteriów
@@ -192,7 +194,7 @@ Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff
 
 - **Warunek akceptacji:** Aplikacja zapisuje i odczytuje rzeczywiste dane PostgreSQL, uruchamia migracje, korzysta z parametrów zapytań i zachowuje dane po odtworzeniu kontenera.
 - **Weryfikacja:** Sprawdzić połączenie przez aplikację, migracje i scenariusze zapisu/odczytu oraz trwałość bez usuwania wolumenu.
-- **Dowód:** Istnieje [konfiguracja PostgreSQL](../compose.yaml) i [historyczny test SELECT 1](../README.md#weryfikacja-konfiguracji). Nie ma tabel i repozytoriów aplikacji. Docelowo: migracje, kod dostępu i wyniki testów na rzeczywistych danych.
+- **Dowód:** Istnieją [konfiguracja PostgreSQL](../compose.yaml), [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) i [ConnectionProvider](../src/Core/Database/ConnectionProvider.php). 18 grudnia 2026 przeszło 13 scenariuszy konfiguracji i 11 [rzeczywistego połączenia](../tests/Integration/DatabaseConnectionTest.php), obejmujących `SELECT 1`, wiązanie parametrów, UTF-8, natywne przygotowanie zapytań, współdzielenie PDO oraz bezpieczne błędy. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują także 118 scenariuszy regresji HTTP. Home i podglądy nie korzystają z PDO; brak tabel, migracji, repozytoriów i operacji danych aplikacji nadal oznacza częściową realizację kryterium.
 - **TODO:** 3.1–3.3, 4.1–4.2, 5.1, 6.2, 12.12.
 
 ### 11. Złożoność bazy danych
@@ -372,7 +374,7 @@ Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff
 
 - **Warunek akceptacji:** Konfiguracja i sekrety są dostarczane przez środowisko lub uzgodniony magazyn, bez wartości zaszytych w kodzie lub historii zmian świata. .env nie jest śledzony, a przykład konfiguracji nie zawiera prawdziwych sekretów.
 - **Weryfikacja:** Sprawdzić nazwy wymaganych zmiennych i ich odczyt przez aplikację, działanie bez wymaganej konfiguracji oraz ignorowanie .env. Nie wyświetlać wartości sekretów ani nie nadpisywać istniejącego pliku.
-- **Dowód:** Istnieją [.env.example](../.env.example) i [odwołania do zmiennych w Compose](../compose.yaml). Odczyt Git potwierdził, że .env jest ignorowany i nie jest śledzony; jego zawartości nie odczytywano. Brak kompletnego odczytu konfiguracji backendu i SMTP. Docelowo: kod konfiguracji oraz wyniki sprawdzeń bez wartości sekretów.
+- **Dowód:** Istnieją [.env.example](../.env.example), [odwołania do zmiennych w Compose](../compose.yaml) oraz [DatabaseConfig](../src/Core/Database/DatabaseConfig.php), odczytujący pięć `DB_*` ze środowiska procesu. W 3.1 sprawdzono wymagane wartości, typy, port, separację danych logowania od DSN, redakcję hasła w `var_dump` i błędy bez wartości konfiguracji; [wyniki](../README.md#weryfikacja-konfiguracji). `.env` pozostaje ignorowany, nie jest parsowany przez PHP ani zmieniany przez testy. Konfiguracja przyszłych modułów, w tym SMTP, pozostaje do wdrożenia i weryfikacji.
 - **TODO:** 3.1, 11.3, 12.10.
 
 ### 36. Deploy

@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer i testy w Docker Compose.** Podglądy pokazują dane przykładowe; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer, kod połączenia PDO z PostgreSQL i testy w Docker Compose.** Podglądy pokazują dane przykładowe i nie otwierają połączenia z bazą; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -30,6 +30,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Podglądy stron i nawigacja](#podglądy-stron-i-nawigacja)
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
+- [Połączenie PostgreSQL — 3.1](#połączenie-postgresql--31)
 - [Kontenery i dane](#kontenery-i-dane)
 - [Przydatne polecenia](#przydatne-polecenia)
 - [Weryfikacja konfiguracji](#weryfikacja-konfiguracji)
@@ -66,7 +67,7 @@ Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane 
 
 Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Wspólna nawigacja prowadzi do Startu i podglądów stron, a logo do `/`. Sekcje strony głównej nadal mają adresy `/#idea` i `/#world-preview`.
 
-Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. Warstwy biznesowe i połączenie aplikacji z bazą pozostają do implementacji.
+Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. [Kod połączenia PDO](#połączenie-postgresql--31) jest przygotowany dla operacji kolejnych modułów; obecne strony go nie wywołują. Warstwy biznesowe pozostają do implementacji.
 
 ## Routing
 
@@ -424,7 +425,7 @@ Skrypt uruchamia kopię rzeczywistego punktu wejścia na osobnym serwerze PHP do
 
 ## Composer i ładowanie klas PHP
 
-Composer jest dostępny w istniejącym kontenerze `php`; nie wymaga instalacji PHP ani Composera na hoście. Konfiguracja w `composer.json` wymaga PHP `^8.5` i nie dodaje zewnętrznych bibliotek.
+Composer jest dostępny w istniejącym kontenerze `php`; nie wymaga instalacji PHP ani Composera na hoście. Konfiguracja w `composer.json` wymaga PHP `^8.5` oraz rozszerzeń `pdo` i `pdo_pgsql`, instalowanych w istniejącym obrazie PHP. Nie dodaje zewnętrznych bibliotek.
 
 Autoloading PSR-4 mapuje przestrzeń nazw `WorldGraph\` na katalog `src/`. Klasa routera znajduje się w `src/Core/Http/Router.php`, a `WorldGraph\Controller\HomeController` w `src/Controller/HomeController.php`. Wielkość liter nazw katalogów, plików i klas musi się zgadzać. Kolejne klasy będą dodawane wraz z odpowiednimi modułami.
 
@@ -438,6 +439,45 @@ docker compose exec php composer dump-autoload
 ```
 
 `dump-autoload` odświeża mapowanie po zmianie sekcji `autoload`. Dodawanie klas w już zmapowanym `src/` nie wymaga ponownego generowania przy obecnej konfiguracji. Po pobraniu zmian zależności wykonuj `install`; `update` służy do świadomej zmiany ich wersji.
+
+## Połączenie PostgreSQL — 3.1
+
+Kod połączenia rozdzielono na [DatabaseConfig](src/Core/Database/DatabaseConfig.php) i [ConnectionProvider](src/Core/Database/ConnectionProvider.php). Konfigurację można sprawdzać bez uruchamiania bazy, a dostawca połączenia tworzy PDO dopiero przy pierwszym `getConnection()`. Kolejne wywołania tego samego obiektu zwracają to samo PDO; osobne obiekty nie korzystają z globalnego Singletona. Wybrano ten podział zamiast jednej klasy łączącej odczyt środowiska i zarządzanie połączeniem, aby oddzielnie testować oba zachowania.
+
+`DatabaseConfig::fromEnvironment()` odczytuje poniższe zmienne procesu PHP. Compose dostarcza je do kontenera; kod PHP nie parsuje `.env` i nie wymaga dodatkowego pakietu do jego odczytu.
+
+| Zmienna PHP | Źródło w obecnym Compose |
+|---|---|
+| `DB_HOST` | Nazwa usługi `db`. |
+| `DB_PORT` | Wewnętrzny port PostgreSQL `5432`. |
+| `DB_NAME` | `POSTGRES_DB` z konfiguracji środowiska. |
+| `DB_USER` | `POSTGRES_USER` z konfiguracji środowiska. |
+| `DB_PASSWORD` | `POSTGRES_PASSWORD` z konfiguracji środowiska. |
+
+Wszystkie pięć wartości musi być tekstem i być obecne. Port ma zakres 1–65535; pozostałe wymagane dane nie mogą być puste. Hasło jest zachowywane dokładnie, bez przycinania spacji. Niedozwolone są NUL, a w hoście i nazwie bazy również znaki sterujące, średnik i znak równości, ze względu na ograniczenia parametrów DSN. DSN cytuje host i nazwę bazy oraz ustawia UTF-8. Nazwa użytkownika i hasło trafiają do PDO jako osobne argumenty, poza DSN. Diagnostyczny podgląd konfiguracji ukrywa hasło.
+
+Opcjonalna tablica w `fromEnvironment($values)` jest kompletną konfiguracją dla danego wywołania: brakujące klucze nie są uzupełniane ze środowiska procesu. Pozwala to odizolować testy konfiguracji od lokalnych ustawień. Brak lub błąd danych powoduje `InvalidArgumentException` bez ich wartości. Niepowodzenie otwarcia PDO powoduje `RuntimeException` z ogólnym komunikatem `Database connection failed.`, bez dołączenia pierwotnego wyjątku sterownika i jego szczegółów.
+
+Przykład użycia w przyszłej operacji korzystającej z bazy, po podłączeniu autoloadera:
+
+```php
+use WorldGraph\Core\Database\DatabaseConfig;
+use WorldGraph\Core\Database\ConnectionProvider;
+
+$database = new ConnectionProvider(DatabaseConfig::fromEnvironment());
+$pdo = $database->getConnection();
+```
+
+Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Nie rozpoczyna ani nie zatwierdza transakcji. Przyszłe repozytoria powinny otrzymać PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Punkt wejścia, rejestracja tras, `HomeController` i `PreviewController` nie otwierają PDO. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata; migracje należą do 3.2, a model użytkowników do 3.3.
+
+Sprawdzenie w istniejącym środowisku Docker Compose:
+
+```sh
+docker compose exec -T php php tests/Unit/DatabaseConfigTest.php
+docker compose exec -T php php tests/Integration/DatabaseConnectionTest.php
+```
+
+Oczekiwane wyniki: `Database configuration tests: 13 scenarios passed.` i `Database connection tests: 11 scenarios passed.` Pierwszy skrypt sprawdza poprawne i błędne dane konfiguracji. Drugi korzysta z rzeczywistego PostgreSQL: sprawdza `SELECT 1`, zapytanie z parametrem, współdzielenie PDO w obrębie providera i kontrolowane niepowodzenie połączenia. Test nie tworzy ani nie usuwa tabel i danych. Uruchom go w kontenerze `php`, który otrzymuje pięć zmiennych `DB_*`; brak konfiguracji lub bazy kończy test kodem 1, nie pominięciem. Skrypty nie wyświetlają sekretów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
 
 ## Kontenery i dane
 
@@ -618,4 +658,14 @@ Weryfikacja dotyczy obecnego interfejsu w Edge. Nie wdraża walidacji biznesowej
 
 Kontrola zamyka zakres 2.7 dla obecnego interfejsu oraz brakującą weryfikację prezentacji 2.6. Szerokości mobilne sprawdzono w Edge na komputerze; nie wykonano próby na fizycznym telefonie, w innych przeglądarkach ani z czytnikiem ekranu. Nie sprawdzono jeszcze nieistniejących procesów kont, edycji danych i grafu. Wersja, poziom i zakres formalnej oceny WCAG wymagają potwierdzenia; ten raport nie jest deklaracją pełnej zgodności całej aplikacji. Kontrole należy powtarzać przy nowych modułach, a końcową ocenę przewiduje 12.4.
 
-Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php).
+18 grudnia 2026 zweryfikowano połączenie PostgreSQL z 3.1 na gałęzi `data-base`, na bazie `a2777a3` wraz ze zmianami roboczymi:
+
+- Składnia obu nowych klas i obu skryptów testów PHP przeszła. `composer validate --strict`, `composer check-platform-reqs` i instalacja z locka zakończyły się poprawnie. Composer wymaga teraz także istniejących w obrazie `ext-pdo` i `ext-pdo_pgsql`; nie dodano pakietów zewnętrznych. Odtworzono lokalny autoloader w ignorowanym `vendor/`.
+- `Database configuration tests: 13 scenarios passed.`: wymagane wartości i typy, granice portu, niedozwolone składniki DSN, cytowanie, zachowanie danych logowania, redakcja hasła oraz rozdzielenie konfiguracji jawnej od środowiska procesu. Test odtwarza zmienione zmienne procesu w `finally`, bez zmiany `.env`.
+- `Database connection tests: 11 scenarios passed.`: rzeczywisty odczyt `SELECT 1`, tekst z parametru zachowany wraz ze znakami polskimi, `FETCH_ASSOC`, to samo PDO w providerze, oddzielne sesje PostgreSQL dla niezależnych providerów, UTF-8, natywne przygotowanie zapytań, połączenia nietrwałe, wyjątek SQL, opóźnione otwarcie, bezpieczne błędy i ponowienie po nieudanej próbie. Sprawdzono również transakcję kontrolowaną przez wywołującego i zamykaną przez `ROLLBACK`; nie wykonywano DDL ani zapisu danych.
+- Pierwsze uruchomienie ujawniło rozbieżność hasła istniejącej roli PostgreSQL i aktualnego `POSTGRES_PASSWORD`. Potwierdził ją także klient PostgreSQL niezależnie od PDO. W lokalnym środowisku zsynchronizowano hasło tej roli z konfiguracją bez zmiany `.env`, tabel, danych i wolumenu. Jest to korekta konfiguracji istniejącej bazy, a nie automatyczna czynność providera ani migracja. Dopiero po niej wszystkie dodatnie scenariusze połączenia przeszły.
+- Regresja zaliczyła `Routing HTTP tests: 99 scenarios passed.` i `Error handling HTTP tests: 19 scenarios passed.` — także podczas niesprawnego uwierzytelniania bazy. Bieżące strony renderują się bez otwierania PDO. Łącznie cztery skrypty zaliczyły 142 scenariusze, bez pominięć. Nie zmieniano tras, kontrolerów, szablonów, CSS ani JavaScript.
+
+Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabele, migracje, konta i operacje danych świata pozostają do kolejnych punktów; samo połączenie nie zamyka pełnego kryterium PostgreSQL ani obiektowych przypadków biznesowych. Testy połączenia można powtórzyć poleceniami z [sekcji 3.1](#połączenie-postgresql--31).
+
+Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).

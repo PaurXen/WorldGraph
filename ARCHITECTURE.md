@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — WorldGraph
 
-> Dokument planowanej architektury aplikacji. Dostępny jest punkt wejścia PHP, własny router, przekazywanie tras przez Nginx, kontrolery strony głównej, błędów i podglądów, wspólne renderowanie, layout z fragmentami nagłówka, nawigacji i stopki, komponenty interfejsu, responsywna nawigacja z JavaScript oraz testy w lokalnym środowisku Docker Compose. Interfejs jest renderowany w PL/EN ze słowników PHP; strona startowa i podglądy korzystają ze statycznych danych. Warstwy biznesowe pozostają do implementacji.
+> Dokument planowanej architektury aplikacji. Dostępny jest punkt wejścia PHP, własny router, przekazywanie tras przez Nginx, kontrolery strony głównej, błędów i podglądów, wspólne renderowanie, layout z fragmentami nagłówka, nawigacji i stopki, komponenty interfejsu, responsywna nawigacja z JavaScript, konfiguracja i dostawca połączenia PDO oraz testy w lokalnym środowisku Docker Compose. Interfejs jest renderowany w PL/EN ze słowników PHP; strona startowa i podglądy korzystają ze statycznych danych i nie otwierają PDO. Warstwy biznesowe pozostają do implementacji.
 
 ## Spis treści
 
@@ -12,6 +12,7 @@
 - [Motywy interfejsu — 2.4](#motywy-interfejsu--24)
 - [Tłumaczenia interfejsu — 2.5](#tłumaczenia-interfejsu--25)
 - [Stany interfejsu — 2.6](#stany-interfejsu--26)
+- [Połączenie PostgreSQL — 3.1](#połączenie-postgresql--31)
 - [Planowany model pojęciowy](#planowany-model-pojęciowy)
   - [Pojęcia](#pojęcia)
   - [Własność i członkostwo](#własność-i-członkostwo)
@@ -109,6 +110,16 @@ Istniejący [katalog podglądów](templates/preview/index.php) zawiera oznaczone
 `alert` przyjmuje dodatkową flagę `announce`: domyślne `true` zachowuje dotychczasowe `role="status"` dla informacji/powodzenia oraz `role="alert"` dla ostrzeżenia/błędu. `false` pomija rolę i ogłaszanie komunikatu, zachowując jego treść, kodowanie i wariant wizualny. Galeria używa `announce=false`, nie dodaje regionów live ani `aria-busy`; nie przedstawia przykładowego powodzenia jako potwierdzenia zapisu.
 
 Nie powstaje nowa trasa, klasa zarządzająca stanem, skrypt JS ani backend. Przy wdrażaniu modułu kontroler i jego przypadek użycia dostarczają rzeczywisty wynik; warstwa prezentacji pokazuje stan odpowiadający temu wynikowi. Pobieranie i zapisy asynchroniczne dopiero wtedy otrzymują obsługę oczekiwania, zakończenia i błędu. Zasady danych, historii i konfliktu rewizji pozostają w PROJECT.md, a szablony nie rozstrzygają autoryzacji. Reguły produktu: [PROJECT — Stany interfejsu](PROJECT.md#stany-interfejsu--26); użycie i weryfikacja: [README — Stany interfejsu](README.md#stany-interfejsu--26).
+
+## Połączenie PostgreSQL — 3.1
+
+[DatabaseConfig](src/Core/Database/DatabaseConfig.php) odczytuje i sprawdza `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` i `DB_PASSWORD`, dostarczane procesowi PHP przez istniejący Compose. `fromEnvironment()` korzysta z `getenv()`, a jawnie podana tablica stanowi pełne, odizolowane źródło konfiguracji. Klasa waliduje obecność i typ danych oraz zakres portu, odrzuca NUL, a w hoście i nazwie bazy również znaki sterujące, średnik i znak równości. Zachowuje hasło bez modyfikacji i ukrywa je w podglądzie diagnostycznym. DSN zawiera cytowany host i nazwę bazy oraz UTF-8; użytkownik i hasło są przekazywani poza DSN.
+
+[ConnectionProvider](src/Core/Database/ConnectionProvider.php) przyjmuje konfigurację w konstruktorze i tworzy nietrwałe PDO przy pierwszym `getConnection()`. Ustawia błędy jako wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Zachowuje PDO w obrębie swojej instancji, bez globalnego Singletona. Nie otwiera transakcji ani nie rozstrzyga reguł biznesowych. Ten podział pozwala testować konfigurację niezależnie od sterownika i bazy, a przyszłym repozytoriom przekazać wspólne PDO przez konstruktor.
+
+Błędy konfiguracji mają postać `InvalidArgumentException` bez wartości ustawień. Błąd otwarcia połączenia jest zamieniany na ogólny `RuntimeException` bez łańcucha pierwotnego wyjątku PDO, aby nie eksponować diagnostyki zawierającej dane konfiguracji. Kod wywołujący zachowuje odpowiedzialność za format odpowiedzi lub wyniku CLI.
+
+Połączenie powinno być pobierane dopiero podczas obsługi operacji wymagającej danych. W 3.1 nie jest włączone do `public/index.php`, konfiguracji tras ani kontrolerów demonstracyjnych. Sama rejestracja tras nie może otwierać połączeń przez przedwczesne tworzenie repozytoriów. Home i Preview nadal renderują dane statyczne, także bez użycia bazy. Warstwa połączenia nie dodaje endpointu, tabel, repozytoriów ani migracji; nie zmienia modelu pojęciowego i nie oznacza wdrożenia operacji biznesowych. [README](README.md#połączenie-postgresql--31) opisuje API oraz polecenia testów konfiguracji i rzeczywistego połączenia; wyniki mają własną datę w sekcji weryfikacji.
 
 ## Planowany model pojęciowy
 
@@ -257,4 +268,4 @@ Ukończenie 0.8 oznacza zapisanie i sprawdzenie zatwierdzonych formatów i regu�
 - Na mobile graf powinien mieć alternatywną listę relacji.
 
 ## Status
-Konfiguracja kontenerów znajduje się w `compose.yaml` i `docker/`; instrukcja uruchomienia jest w `README.md`. Nginx kieruje trasy aplikacji do `public/index.php`, który podłącza autoloader Composera i router. Definicje w `config/routes.php` kierują GET/HEAD dla `/`, `/index.php` i `/index.html` do `HomeController`, a 12 stałych adresów `/preview` i `/preview/...` do `PreviewController`. Wspólny renderer `BaseController` składa widoki z layoutem `templates/layouts/main.php` oraz fragmentami nagłówka, nawigacji i stopki; małe elementy współdzieli przez `ComponentRenderer`. Dawny `public/index.html` został zastąpiony szablonem `templates/home.php`; jego adres jest aliasem obsługiwanym przez PHP. Nginx udostępnia bezpośrednio CSS i `navigation.js` z `public/assets/`; treść strony głównej i dane podglądów pozostają statyczne. Kontroler błędów i zewnętrzne buforowanie punktu wejścia zapewniają kontrolowane odpowiedzi aplikacji oraz obsługę przechwyconych wyjątków z tekstową odpowiedzią awaryjną. Dostępne są testy routera, kontrolerów, komponentów, podglądów, integracji HTTP i odizolowane testy awarii; datowane wyniki i ograniczenia weryfikacji opisuje README. Nie ma jeszcze warstw biznesowych, logowania, API, SQL ani schematu bazy aplikacji.
+Konfiguracja kontenerów znajduje się w `compose.yaml` i `docker/`; instrukcja uruchomienia jest w `README.md`. Nginx kieruje trasy aplikacji do `public/index.php`, który podłącza autoloader Composera i router. Definicje w `config/routes.php` kierują GET/HEAD dla `/`, `/index.php` i `/index.html` do `HomeController`, a 12 stałych adresów `/preview` i `/preview/...` do `PreviewController`. Wspólny renderer `BaseController` składa widoki z layoutem `templates/layouts/main.php` oraz fragmentami nagłówka, nawigacji i stopki; małe elementy współdzieli przez `ComponentRenderer`. Dawny `public/index.html` został zastąpiony szablonem `templates/home.php`; jego adres jest aliasem obsługiwanym przez PHP. Nginx udostępnia bezpośrednio CSS i `navigation.js` z `public/assets/`; treść strony głównej i dane podglądów pozostają statyczne. Kontroler błędów i zewnętrzne buforowanie punktu wejścia zapewniają kontrolowane odpowiedzi aplikacji oraz obsługę przechwyconych wyjątków z tekstową odpowiedzią awaryjną. `DatabaseConfig` i `ConnectionProvider` przygotowują jawnie przekazywane, otwierane przy pierwszym użyciu połączenie PDO dla kolejnych modułów. Dostępne są testy konfiguracji bazy i połączenia oraz routera, kontrolerów, komponentów, podglądów, integracji HTTP i odizolowane testy awarii; datowane wyniki i ograniczenia weryfikacji opisuje README. Nie ma jeszcze warstw biznesowych, logowania, API, zapisu danych ani schematu bazy aplikacji.
