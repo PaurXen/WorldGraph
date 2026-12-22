@@ -67,6 +67,10 @@ Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff
 
 Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-base`, baza `a2777a3` wraz ze zmianami roboczymi. Powstały [konfiguracja](../src/Core/Database/DatabaseConfig.php), [dostawca PDO](../src/Core/Database/ConnectionProvider.php) oraz testy walidacji i rzeczywistego połączenia. [Polecenia i wyniki](../README.md#połączenie-postgresql--31) obejmują opóźnione otwarcie, zapytania z parametrami i bezpieczne błędy. Statusy kryteriów całej aplikacji pozostają bez zmian; 3.1 nie wdraża tabel, migracji, kont ani operacji na danych świata.
 
+Aktualizacja procedury z TODO 3.2: **2026-12-18**. [Migracje i dane demonstracyjne](../README.md#migracje-i-dane-demonstracyjne--32) mają ustalone zasady numeracji, rejestru wykonania, transakcji, obsługi błędów i bezpiecznego ponawiania. Na tym etapie powstała wyłącznie dokumentacja. Wdrożenie i testy zaplanowano na 3.3. Statusy kryteriów pozostają bez zmian, a dokumentacja nie jest dowodem działania migracji, zapisu danych ani eksportu bazy.
+
+Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` ze zmianami roboczymi 3.2 i 3.3. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują migrację, dane demonstracyjne w odizolowanym schemacie, model, repozytorium i ERD. Zweryfikowano diagram obecnych tabel. Kryteria 5, 26 i 31 mają częściowe pokrycie. Nadal brakuje procesów kont w HTTP, relacji światów i sprawdzenia trwałości danych kont po odtworzeniu kontenera.
+
 | Status | Znaczenie |
 |---|---|
 | TODO | Brak implementacji potrzebnej do sprawdzenia warunku. |
@@ -86,17 +90,17 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 
 | # | Kryterium | Status | Istniejący dowód lub brak |
 |---:|---|---|---|
-| 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko i szablon. |
+| 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko, widoki, migracje, ERD i opcjonalne dane demo. |
 | 2 | [Docker](#2-docker) | Do weryfikacji | [Compose](../compose.yaml) i historyczne sprawdzenia w README. |
-| 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | Istnieją [plan architektury](../ARCHITECTURE.md), [router](../src/Core/Http/Router.php), [kontroler strony głównej](../src/Controller/HomeController.php) i [wspólne renderowanie](../src/Controller/BaseController.php); warstwy biznesowe pozostają do implementacji. |
+| 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | Istnieją [plan architektury](../ARCHITECTURE.md), [router](../src/Core/Http/Router.php), [kontroler strony głównej](../src/Controller/HomeController.php) i [wspólne renderowanie](../src/Controller/BaseController.php). [Model konta i repozytorium](../ARCHITECTURE.md#model-i-repozytorium-konta--33) nie są jeszcze podłączone do HTTP. |
 | 4 | [Routing](#4-routing) | Częściowo | [Przegląd routingu](../README.md#sprawdzenie-routingu) i testy 12 [stałych podglądów](../README.md#podglądy-stron-i-nawigacja); 99 scenariuszy HTTP, w tym wybór języka. Chronione przepływy i rzeczywiste adresy modułów pozostają do wdrożenia i sprawdzenia. |
-| 5 | [Obiektowy backend](#5-obiektowy-backend) | TODO | Współpracują [Router](../src/Core/Http/Router.php), [HomeController](../src/Controller/HomeController.php) i [BaseController](../src/Controller/BaseController.php); brak warstw Service, Repository i Domain oraz przypadków biznesowych. |
-| 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Częściowo | [Diagram pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności), bez schematu bazy. |
+| 5 | [Obiektowy backend](#5-obiektowy-backend) | Częściowo | [Repozytorium](../src/Repository/UserRepository.php) tworzy obiekty [User](../src/Domain/User/User.php). Brakuje przepływu biznesowego przez Service. |
+| 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Zweryfikowane | [ERD trzech wdrożonych tabel](../README.md#erd-wdrożonego-schematu) porównany z PostgreSQL i wyrenderowany 2026-12-22. |
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
 | 8 | [Realizacja tematu](#8-realizacja-tematu) | Częściowo | [Zakres produktu](../PROJECT.md) i demonstracja, bez funkcji aplikacji. |
 | 9 | [HTML](#9-html) | Częściowo | [Layout PHP](../templates/layouts/main.php), [podglądy stron](../README.md#podglądy-stron-i-nawigacja) i [komponenty pól](../templates/components/form-field.php) z etykietami; brak formularzy biznesowych aplikacji. |
-| 10 | [PostgreSQL](#10-postgresql) | Częściowo | [Kontener bazy](../compose.yaml), [połączenie PDO](../src/Core/Database/ConnectionProvider.php) i jego testy; brak tabel i operacji danych aplikacji. |
-| 11 | [Złożoność bazy danych](#11-złożoność-bazy-danych) | Do doprecyzowania | Brak szczegółowego progu prowadzącego i schematu aplikacji. |
+| 10 | [PostgreSQL](#10-postgresql) | Częściowo | [Migracje i seedy](../README.md#migracje-i-dane-demonstracyjne--32), zapis i odczyt kont. Do sprawdzenia trwałość danych po odtworzeniu kontenera. |
+| 11 | [Złożoność bazy danych](#11-złożoność-bazy-danych) | Do doprecyzowania | Jest schemat kont. Brak szczegółowego progu prowadzącego i tabel światów. |
 | 12 | [Eksport bazy do pliku .sql](#12-eksport-bazy-do-pliku-sql) | TODO | Brak eksportu bazy aplikacji. |
 | 13 | [PHP](#13-php) | Częściowo | Istnieją [punkt wejścia PHP](../public/index.php), [router](../src/Core/Http/Router.php), [kontroler](../src/Controller/HomeController.php), [renderowanie widoków](../src/Controller/BaseController.php) i testy CLI; operacje biznesowe pozostają do implementacji. |
 | 14 | [JavaScript](#14-javascript) | Częściowo | [Nawigacja JS](../public/assets/js/navigation.js) i [motywy](../public/assets/js/theme.js): menu, fokus, zakładki oraz zapamiętywanie wyglądu; [wyniki kontroli](../README.md#weryfikacja-konfiguracji). Kryterium 14 oznacza JavaScript. |
@@ -111,12 +115,12 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 | 23 | [Role użytkowników](#23-role-użytkowników) | TODO | Role są zatwierdzone, lecz niezaimplementowane. |
 | 24 | [Wylogowywanie](#24-wylogowywanie) | TODO | Brak operacji wylogowania. |
 | 25 | [Widoki, wyzwalacze, funkcje lub transakcje](#25-widoki-wyzwalacze-funkcje-lub-transakcje) | TODO | Brak mechanizmu użytego przez aplikację. |
-| 26 | [Akcje na referencjach](#26-akcje-na-referencjach) | TODO | Brak kluczy obcych i migracji aplikacji. |
+| 26 | [Akcje na referencjach](#26-akcje-na-referencjach) | Częściowo | [Test](../tests/Integration/SeedTest.php) potwierdza ochronę referencji do konta demo. Relacje świata pozostają do wdrożenia. |
 | 27 | [Security Bingo](#27-security-bingo) | Do doprecyzowania | Brak dokładnej karty Bingo od prowadzącego. |
 | 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php); [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli przyciski i karty. Brak pozostałych modułów aplikacji. |
 | 29 | [Czystość i przejrzystość kodu](#29-czystość-i-przejrzystość-kodu) | Częściowo | Istnieją typowane [router](../src/Core/Http/Router.php) i [kontrolery](../src/Controller/BaseController.php), osobna konfiguracja tras, pliki statyczne i [zasady warstw](../AGENTS.md#granice-warstw). |
 | 30 | [Tłumaczenia](#30-tłumaczenia) | Częściowo | [Słowniki PHP i wybór PL/EN](../README.md#tłumaczenia-plen) obejmują istniejące widoki oraz błędy; przyszłe formularze i walidacja biznesowa wymagają wdrożenia w obu językach. |
-| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | TODO | Istnieją skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php); brak wymaganych testów reguł domenowych. |
+| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | Częściowo | [UserTest](../tests/Unit/UserTest.php) sprawdza reguły konta. Kolejne moduły będą wymagać własnych testów domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
 | 33 | [PHP Mailer](#33-php-mailer) | TODO | Brak wysyłki e-mail i konfiguracji SMTP aplikacji. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
@@ -129,7 +133,7 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 
 - **Warunek akceptacji:** README pozwala uruchomić aktualny projekt z czystego klonu i opisuje funkcje, ograniczenia, konfigurację, architekturę, routing, weryfikację i bezpieczne dane demonstracyjne; docelowo zawiera ERD oraz wymagane zrzuty widoków.
 - **Weryfikacja:** Przejść instrukcję z czystego klonu i porównać opis z rzeczywistym zachowaniem oraz zawartością repozytorium.
-- **Dowód:** Istnieje [README](../README.md) z uruchomieniem oraz opisem routingu, kontrolerów, layoutu i szablonów strony demonstracyjnej. Brak kompletnej dokumentacji działającej aplikacji. Docelowo: uzupełniony README oraz zapis wyniku odtworzenia środowiska z datą i rewizją.
+- **Dowód:** Istnieje [README](../README.md) z uruchomieniem oraz opisem routingu, kontrolerów, layoutu i szablonów strony demonstracyjnej. W 3.3 doszły instrukcje uruchamiania migracji, opcjonalnych danych demo i testów oraz ERD. Brak kompletnej dokumentacji działającej aplikacji. Docelowo: uzupełniony README oraz zapis wyniku odtworzenia środowiska z datą i rewizją.
 - **TODO:** 12.6, 12.8, 12.9, 12.12; aktualizacje na bieżąco.
 
 ### 2. Docker
@@ -143,7 +147,7 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 
 - **Warunek akceptacji:** Kod realizuje podział Controller, Service, Repository i Domain zgodnie z AGENTS oraz ARCHITECTURE; HTTP, reguły domenowe, autoryzacja i SQL mają przypisane odpowiedzialności.
 - **Weryfikacja:** Prześledzić rzeczywiste żądanie od routera do bazy i odpowiedzi oraz sprawdzić granice warstw w zmienionych modułach.
-- **Dowód:** Istnieją [plan architektury](../ARCHITECTURE.md#planowany-przepływ), [instrukcje warstw](../AGENTS.md#granice-warstw), [router](../src/Core/Http/Router.php) i [punkt wejścia PHP](../public/index.php). [Konfiguracja tras](../config/routes.php) wskazuje metodę `HomeController::index()`, która korzysta z `BaseController::render()` i składa [widok strony](../templates/home.php) ze [wspólnym layoutem](../templates/layouts/main.php). Nagłówek, nawigacja i stopka są osobnymi fragmentami. Przepływ opisuje [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki). Brak współpracujących warstw Service, Repository i Domain oraz operacji na danych aplikacji. Docelowo: implementacja warstw i opis prześledzonej operacji biznesowej.
+- **Dowód:** Istnieją [plan architektury](../ARCHITECTURE.md#planowany-przepływ), [instrukcje warstw](../AGENTS.md#granice-warstw), [router](../src/Core/Http/Router.php) i [punkt wejścia PHP](../public/index.php). [Konfiguracja tras](../config/routes.php) wskazuje metodę `HomeController::index()`, która korzysta z `BaseController::render()` i składa [widok strony](../templates/home.php) ze [wspólnym layoutem](../templates/layouts/main.php). Nagłówek, nawigacja i stopka są osobnymi fragmentami. Przepływ opisuje [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki). Zapis konta łączy [repozytorium](../src/Repository/UserRepository.php) z [modelem](../src/Domain/User/User.php). Warstwa Service i obsługa kont przez HTTP pozostają do wdrożenia. Weryfikacja całego przepływu wymaga prześledzenia operacji biznesowej.
 - **TODO:** 1.1–1.7, 0.9, 12.13; implementacja modułów 3–11.
 
 ### 4. Routing
@@ -158,14 +162,14 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 
 - **Warunek akceptacji:** Działające operacje aplikacji są realizowane przez współpracujące obiekty odpowiednich warstw; kod domenowy i przypadki użycia nie są zbiorem skryptów proceduralnych w szablonach.
 - **Weryfikacja:** Przejść rzeczywisty przypadek użycia, wskazać odpowiedzialności obiektów oraz testy jego reguł.
-- **Dowód:** [Router](../src/Core/Http/Router.php) dopasowuje trasę, a [punkt wejścia](../public/index.php) wywołuje metodę obiektu [HomeController](../src/Controller/HomeController.php), który dziedziczy wspólne renderowanie z [BaseController](../src/Controller/BaseController.php). To rzeczywisty przepływ strony głównej, opisany w [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki). Nie ma jeszcze współpracujących obiektów warstw Service, Repository i Domain realizujących przypadek biznesowy zgodny z [ARCHITECTURE](../ARCHITECTURE.md). Samo renderowanie strony nie spełnia całego kryterium; pozostaje ono warunkiem krytycznym.
+- **Dowód:** [Router](../src/Core/Http/Router.php) dopasowuje trasę, a [punkt wejścia](../public/index.php) wywołuje metodę obiektu [HomeController](../src/Controller/HomeController.php), który dziedziczy wspólne renderowanie z [BaseController](../src/Controller/BaseController.php). To rzeczywisty przepływ strony głównej, opisany w [README — Kontrolery i widoki](../README.md#kontrolery-i-widoki). W 3.3 [seed](../database/seeds/0001_demo_users.php) korzysta z repozytorium i modelu konta. Nie ma jeszcze współpracujących obiektów warstw Service, Repository i Domain realizujących przypadek biznesowy zgodny z [ARCHITECTURE](../ARCHITECTURE.md). Samo renderowanie strony nie spełnia całego kryterium; pozostaje ono warunkiem krytycznym.
 - **TODO:** 1.1–1.7, moduły 3–11, 12.13.
 
 ### 6. Diagram ERD w Mermaid
 
 - **Warunek akceptacji:** ERD w Mermaid odzwierciedla rzeczywiście zaimplementowane tabele, klucze i liczności powiązań; aktualna wersja znajduje się bezpośrednio w README.
 - **Weryfikacja:** Porównać diagram z migracjami i schematem działającej bazy oraz sprawdzić jego renderowanie.
-- **Dowód:** Istnieje [diagram pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności). Nie dowodzi zgodności z nieistniejącym jeszcze schematem bazy. Docelowo: ERD w README zgodny z migracjami i wynik porównania.
+- **Dowód:** 22 grudnia 2026 na bazie `bed2b63` ze zmianami roboczymi porównano [ERD w README](../README.md#erd-wdrożonego-schematu) z [migracją](../database/migrations/0001_create_users.sql), [rejestrem migracji](../src/Core/Database/MigrationRunner.php) i metadanymi PostgreSQL 18. [Weryfikacja](../README.md#weryfikacja-konfiguracji) potwierdziła zgodność trzech tabel, kluczy, indeksu e-maila i opcjonalnego powiązania konta z oznaczeniem demo oraz renderowanie w Mermaid. Po każdej zmianie schematu powtórzyć porównanie. [Model pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności) obejmuje też przyszłe moduły.
 - **TODO:** 4.1, 12.6; aktualizacja przy zmianach modelu.
 
 ### 7. Git
@@ -194,14 +198,14 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 
 - **Warunek akceptacji:** Aplikacja zapisuje i odczytuje rzeczywiste dane PostgreSQL, uruchamia migracje, korzysta z parametrów zapytań i zachowuje dane po odtworzeniu kontenera.
 - **Weryfikacja:** Sprawdzić połączenie przez aplikację, migracje i scenariusze zapisu/odczytu oraz trwałość bez usuwania wolumenu.
-- **Dowód:** Istnieją [konfiguracja PostgreSQL](../compose.yaml), [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) i [ConnectionProvider](../src/Core/Database/ConnectionProvider.php). 18 grudnia 2026 przeszło 13 scenariuszy konfiguracji i 11 [rzeczywistego połączenia](../tests/Integration/DatabaseConnectionTest.php), obejmujących `SELECT 1`, wiązanie parametrów, UTF-8, natywne przygotowanie zapytań, współdzielenie PDO oraz bezpieczne błędy. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują także 118 scenariuszy regresji HTTP. Home i podglądy nie korzystają z PDO; brak tabel, migracji, repozytoriów i operacji danych aplikacji nadal oznacza częściową realizację kryterium.
+- **Dowód:** Istnieją [konfiguracja PostgreSQL](../compose.yaml), [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) i [ConnectionProvider](../src/Core/Database/ConnectionProvider.php). 18 grudnia 2026 przeszło 13 scenariuszy konfiguracji i 11 [rzeczywistego połączenia](../tests/Integration/DatabaseConnectionTest.php), obejmujących `SELECT 1`, wiązanie parametrów, UTF-8, natywne przygotowanie zapytań, współdzielenie PDO oraz bezpieczne błędy. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują także 118 scenariuszy regresji HTTP. W 3.3 [testy](../README.md#sprawdzenie-kont-i-migracji) potwierdziły migracje, zapis i odczyt kont oraz bezpieczne ponawianie seedów. Home i podglądy nie korzystają z PDO. Do sprawdzenia pozostają procesy HTTP oraz trwałość zapisanych kont po odtworzeniu kontenera.
 - **TODO:** 3.1–3.3, 4.1–4.2, 5.1, 6.2, 12.12.
 
 ### 11. Złożoność bazy danych
 
 - **Warunek akceptacji:** Roboczo dla WorldGraph: model obejmuje powiązane dane świata, członkostwo, karty, relacje, wpływy, wydarzenia i historię, z właściwymi kluczami i ograniczeniami. Oficjalne minimum złożoności trzeba potwierdzić; nie ustalamy własnej wymaganej liczby tabel.
 - **Weryfikacja:** Po uzyskaniu dokładnej rubryki porównać ją z ERD, migracjami i zapytaniami; sprawdzić ograniczenia izolacji i przypadki niepoprawnych powiązań.
-- **Dowód:** Istnieje [model pojęciowy](../ARCHITECTURE.md#planowany-model-pojęciowy), bez fizycznego schematu. Do uzupełnienia: dokładny warunek prowadzącego, schemat oraz wyniki sprawdzeń.
+- **Dowód:** Istnieje [model pojęciowy](../ARCHITECTURE.md#planowany-model-pojęciowy) i [pierwsze tabele](../README.md#erd-wdrożonego-schematu). Do uzupełnienia: dokładny warunek prowadzącego, schemat światów oraz wyniki sprawdzeń.
 - **TODO:** 0.6–0.8, 4.1, 6.6, 9.3, 12.6.
 
 ### 12. Eksport bazy do pliku .sql
@@ -310,7 +314,7 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 
 - **Warunek akceptacji:** Referencje i reguły ich aktualizacji lub usuwania odpowiadają zatwierdzonemu modelowi; nie powstają niedozwolone powiązania światów ani fizyczne kaskady niszczące zachowaną historię. Wycofanie karty usuwa bieżące powiązania z obu końców bez usuwania innych kart i wydarzeń.
 - **Weryfikacja:** Sprawdzić nieistniejące referencje, próbę połączenia światów oraz wycofanie karty, relacji i wydarzenia; porównać stan bieżący i zachowane wersje. Oddzielić działanie ograniczeń SQL od logicznego wycofania przez aplikację.
-- **Dowód:** Jest [zatwierdzona polityka usuwania](../PROJECT.md#usuwanie-bieżącej-treści-i-zachowanie-historii), ale brak migracji i dowodu działania referencji. Docelowo: ograniczenia bazy, kod operacji i wyniki scenariuszy.
+- **Dowód:** Jest [zatwierdzona polityka usuwania](../PROJECT.md#usuwanie-bieżącej-treści-i-zachowanie-historii). [Pierwsza migracja](../database/migrations/0001_create_users.sql) chroni referencję do konta demo przez `ON DELETE RESTRICT`. [Test](../tests/Integration/SeedTest.php) potwierdził odrzucenie próby usunięcia. Brakuje jeszcze referencji w danych światów. Do ich oceny potrzebne będą ograniczenia bazy, kod operacji i wyniki scenariuszy.
 - **TODO:** 0.8, 4.7, 5.6, 5.10, 6.5–6.6, 6.8, 9.2–9.3.
 
 ### 27. Security Bingo
@@ -345,7 +349,7 @@ Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-bas
 
 - **Warunek akceptacji:** Istnieją izolowane testy rzeczywistych reguł domenowych, obejmujące przypadki poprawne, błędne i graniczne. Są powtarzalne i nie opierają wyniku na danych użytkownika.
 - **Weryfikacja:** Uruchomić udokumentowane polecenie testów i zachować wynik; sprawdzić, jakie zachowanie badają i czy odróżniają błąd od poprawnej realizacji.
-- **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing), [Kontrolery i widoki](../README.md#kontrolery-i-widoki) oraz [Komponenty interfejsu](../README.md#komponenty-interfejsu), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. W 2.2, 5 grudnia 2026, przeszły 33 scenariusze komponentów obejmujące kontrakty, kodowanie, semantykę pól, zagnieżdżanie i zachowanie buforów; regresja nadal zaliczyła 40 scenariuszy kontrolera. Testy infrastruktury HTTP i renderowania nie zastępują wymaganych testów rzeczywistych reguł domenowych, które powstaną wraz z modułami.
+- **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing), [Kontrolery i widoki](../README.md#kontrolery-i-widoki) oraz [Komponenty interfejsu](../README.md#komponenty-interfejsu), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. W 2.2, 5 grudnia 2026, przeszły 33 scenariusze komponentów obejmujące kontrakty, kodowanie, semantykę pól, zagnieżdżanie i zachowanie buforów; regresja nadal zaliczyła 40 scenariuszy kontrolera. W 3.3 [UserTest](../tests/Unit/UserTest.php) zaliczył 11 izolowanych scenariuszy poprawnych, błędnych i granicznych dla ID, adresu i nazwy. [Polecenia](../README.md#sprawdzenie-kont-i-migracji) rozdzielają test modelu od integracji z PostgreSQL. Reguły światów pozostają do przetestowania wraz z ich wdrożeniem.
 - **Aktualizacja 2.3 — 2026-12-05:** Przeszło także 27 scenariuszy [podglądów](../tests/Unit/PreviewTest.php), z regresją kontrolerów, komponentów i routera. [Polecenia i wyniki](../README.md#podglądy-stron-i-nawigacja) dotyczą prezentacji i infrastruktury, więc nie zamykają kryterium testów domenowych.
 - **TODO:** 10.4, 12.12; testy reguł wraz z implementacją modułów.
 

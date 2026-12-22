@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — WorldGraph
 
-> Dokument planowanej architektury aplikacji. Dostępny jest punkt wejścia PHP, własny router, przekazywanie tras przez Nginx, kontrolery strony głównej, błędów i podglądów, wspólne renderowanie, layout z fragmentami nagłówka, nawigacji i stopki, komponenty interfejsu, responsywna nawigacja z JavaScript, konfiguracja i dostawca połączenia PDO oraz testy w lokalnym środowisku Docker Compose. Interfejs jest renderowany w PL/EN ze słowników PHP; strona startowa i podglądy korzystają ze statycznych danych i nie otwierają PDO. Warstwy biznesowe pozostają do implementacji.
+> Dokument planowanej architektury aplikacji. Dostępny jest punkt wejścia PHP, własny router, przekazywanie tras przez Nginx, kontrolery strony głównej, błędów i podglądów, wspólne renderowanie, layout z fragmentami nagłówka, nawigacji i stopki, komponenty interfejsu, responsywna nawigacja z JavaScript, konfiguracja i dostawca połączenia PDO oraz narzędzia migracji, repozytorium użytkowników i testy w lokalnym środowisku Docker Compose. Interfejs jest renderowany w PL/EN ze słowników PHP; strona startowa i podglądy korzystają ze statycznych danych i nie otwierają PDO. Rejestracja i logowanie pozostają do implementacji.
 
 ## Spis treści
 
@@ -13,6 +13,8 @@
 - [Tłumaczenia interfejsu — 2.5](#tłumaczenia-interfejsu--25)
 - [Stany interfejsu — 2.6](#stany-interfejsu--26)
 - [Połączenie PostgreSQL — 3.1](#połączenie-postgresql--31)
+- [Migracje i dane demonstracyjne — 3.2](#migracje-i-dane-demonstracyjne--32)
+- [Model i repozytorium konta — 3.3](#model-i-repozytorium-konta--33)
 - [Planowany model pojęciowy](#planowany-model-pojęciowy)
   - [Pojęcia](#pojęcia)
   - [Własność i członkostwo](#własność-i-członkostwo)
@@ -120,6 +122,26 @@ Nie powstaje nowa trasa, klasa zarządzająca stanem, skrypt JS ani backend. Prz
 Błędy konfiguracji mają postać `InvalidArgumentException` bez wartości ustawień. Błąd otwarcia połączenia jest zamieniany na ogólny `RuntimeException` bez łańcucha pierwotnego wyjątku PDO, aby nie eksponować diagnostyki zawierającej dane konfiguracji. Kod wywołujący zachowuje odpowiedzialność za format odpowiedzi lub wyniku CLI.
 
 Połączenie powinno być pobierane dopiero podczas obsługi operacji wymagającej danych. W 3.1 nie jest włączone do `public/index.php`, konfiguracji tras ani kontrolerów demonstracyjnych. Sama rejestracja tras nie może otwierać połączeń przez przedwczesne tworzenie repozytoriów. Home i Preview nadal renderują dane statyczne, także bez użycia bazy. Warstwa połączenia nie dodaje endpointu, tabel, repozytoriów ani migracji; nie zmienia modelu pojęciowego i nie oznacza wdrożenia operacji biznesowych. [README](README.md#połączenie-postgresql--31) opisuje API oraz polecenia testów konfiguracji i rzeczywistego połączenia; wyniki mają własną datę w sekcji weryfikacji.
+
+## Migracje i dane demonstracyjne — 3.2
+
+Punkt 3.2 ustalił ręczne wykonywanie skryptów w CLI. Od 3.3 [migrate](bin/migrate.php) i [seed](bin/seed.php) korzystają z autoloadera i połączenia z 3.1. Uruchomienie przez CLI pozwala aktualizować istniejącą bazę niezależnie od startu kontenera i obsługi HTTP. Przy tym zakresie wystarczają własne polecenia bez zewnętrznej biblioteki.
+
+[DatabaseScripts](src/Core/Database/DatabaseScripts.php) sprawdza nazwy i kolejność plików. Oba polecenia zapisujące zakładają tę samą blokadę doradczą sesji PostgreSQL przed sprawdzeniem stanu. Blokada obejmuje wszystkie transakcje polecenia i jest zwalniana w `finally`. Drugie równoczesne polecenie kończy się błędem. Każdy plik ma własną transakcję. Błąd zatrzymuje serię i wycofuje bieżący plik, zachowując wcześniejsze zatwierdzone kroki. Do CLI trafiają kontrolowane komunikaty, a szczegóły sterownika i sekrety pozostają poza nimi.
+
+[MigrationRunner](src/Core/Database/MigrationRunner.php) wczytuje pliki `database/migrations/NNNN_snake_case.sql` od `0001` bez luk. Przed zapisem sprawdza, czy historia stanowi zgodny początek tej listy według numeru, nazwy i sumy SHA-256. Numer i nazwa są unikalne. Status korzysta z tego samego sprawdzenia bez zapisu. Brak pliku zarejestrowanej migracji jest błędem również przy pustym katalogu. Zmiany wprowadza się w kolejnym pliku.
+
+Transakcja pierwszej migracji tworzy również `schema_migrations`. PostgreSQL wykonuje zawartość pliku przez `EXECUTE` w bloku `DO` wewnątrz transakcji, dzięki czemu plik nie może sam zatwierdzić jej części. Skrypt nie dzieli SQL po średnikach. Każda migracja i wpis z czasem wykonania są zatwierdzane razem. Rejestr opisuje schemat bazy. Przyszłe `ChangeSet` będą przechowywać historię danych i plików świata.
+
+[SeedRunner](src/Core/Database/SeedRunner.php) sprawdza stan migracji i uruchamia zaufane funkcje PHP z `database/seeds/` w kolejności numerów. Pusty katalog seedów nie dodaje danych. W [zestawie kont](database/seeds/0001_demo_users.php) stały klucz rekordu i nazwa zestawu wskazują wygenerowane ID przez `demo_seed_records`. Osobne przypisanie utrzymuje tożsamość po zmianie e-maila bez technicznego pola w profilu użytkownika. Istniejące przypisanie powoduje pominięcie konta, a kolizja adresu z cudzym kontem wycofuje cały zestaw. Hash Argon2id powstaje tylko dla nowego konta, a sekret pochodzi ze środowiska procesu. W kolejnych modułach seedy muszą respektować izolację światów, uprawnienia wykonawcy i wspólny zapis historii z etapu 4, bez odtwarzania wycofanych treści.
+
+## Model i repozytorium konta — 3.3
+
+[User](src/Domain/User/User.php) jest niemutowalnym modelem globalnego konta z liczbowym ID, adresem, nazwą wyświetlaną i czasem utworzenia. Sprawdza format adresu i długości pól niezależnie od PDO i HTTP. [UserRepository](src/Repository/UserRepository.php) dostaje PDO w konstruktorze i używa zapytań z parametrami. Wybrano konkretną klasę, ponieważ projekt ma jedną implementację PostgreSQL. Osobny interfejs repozytorium nie był potrzebny do przetestowania odczytu i zapisu na rzeczywistej bazie.
+
+[Indeks unikalny](database/migrations/0001_create_users.sql) i wyszukiwanie korzystają z tego samego `lower(email)` z porządkiem `C` dla adresów ASCII. Przy tworzeniu konta `ON CONFLICT` obsługuje konflikt tego indeksu w samym zapisie, także gdy dwie operacje próbują założyć konto równocześnie. Brak zwróconego wiersza oznacza `EmailAlreadyUsed`. Repozytorium uczestniczy w transakcji wywołującego. Model i zwracane kolumny pomijają hash hasła. Rejestracja i logowanie pozostają w 3.4 i 3.5. Role przynależą do przyszłych członkostw w światach.
+
+[Instrukcja uruchomienia](README.md#migracje-i-dane-demonstracyjne--32), [ERD wdrożonego schematu](README.md#erd-wdrożonego-schematu) i [testy](README.md#sprawdzenie-kont-i-migracji) są w README. Model pojęciowy poniżej obejmuje także planowane moduły.
 
 ## Planowany model pojęciowy
 
@@ -268,4 +290,4 @@ Ukończenie 0.8 oznacza zapisanie i sprawdzenie zatwierdzonych formatów i regu�
 - Na mobile graf powinien mieć alternatywną listę relacji.
 
 ## Status
-Konfiguracja kontenerów znajduje się w `compose.yaml` i `docker/`; instrukcja uruchomienia jest w `README.md`. Nginx kieruje trasy aplikacji do `public/index.php`, który podłącza autoloader Composera i router. Definicje w `config/routes.php` kierują GET/HEAD dla `/`, `/index.php` i `/index.html` do `HomeController`, a 12 stałych adresów `/preview` i `/preview/...` do `PreviewController`. Wspólny renderer `BaseController` składa widoki z layoutem `templates/layouts/main.php` oraz fragmentami nagłówka, nawigacji i stopki; małe elementy współdzieli przez `ComponentRenderer`. Dawny `public/index.html` został zastąpiony szablonem `templates/home.php`; jego adres jest aliasem obsługiwanym przez PHP. Nginx udostępnia bezpośrednio CSS i `navigation.js` z `public/assets/`; treść strony głównej i dane podglądów pozostają statyczne. Kontroler błędów i zewnętrzne buforowanie punktu wejścia zapewniają kontrolowane odpowiedzi aplikacji oraz obsługę przechwyconych wyjątków z tekstową odpowiedzią awaryjną. `DatabaseConfig` i `ConnectionProvider` przygotowują jawnie przekazywane, otwierane przy pierwszym użyciu połączenie PDO dla kolejnych modułów. Dostępne są testy konfiguracji bazy i połączenia oraz routera, kontrolerów, komponentów, podglądów, integracji HTTP i odizolowane testy awarii; datowane wyniki i ograniczenia weryfikacji opisuje README. Nie ma jeszcze warstw biznesowych, logowania, API, zapisu danych ani schematu bazy aplikacji.
+Konfiguracja kontenerów znajduje się w `compose.yaml` i `docker/`; instrukcja uruchomienia jest w `README.md`. Nginx kieruje trasy aplikacji do `public/index.php`, który podłącza autoloader Composera i router. Definicje w `config/routes.php` kierują GET/HEAD dla `/`, `/index.php` i `/index.html` do `HomeController`, a 12 stałych adresów `/preview` i `/preview/...` do `PreviewController`. Wspólny renderer `BaseController` składa widoki z layoutem `templates/layouts/main.php` oraz fragmentami nagłówka, nawigacji i stopki; małe elementy współdzieli przez `ComponentRenderer`. Dawny `public/index.html` został zastąpiony szablonem `templates/home.php`; jego adres jest aliasem obsługiwanym przez PHP. Nginx udostępnia bezpośrednio CSS i `navigation.js` z `public/assets/`; treść strony głównej i dane podglądów pozostają statyczne. Kontroler błędów i zewnętrzne buforowanie punktu wejścia zapewniają kontrolowane odpowiedzi aplikacji oraz obsługę przechwyconych wyjątków z tekstową odpowiedzią awaryjną. `DatabaseConfig` i `ConnectionProvider` przygotowują jawnie przekazywane, otwierane przy pierwszym użyciu połączenie PDO dla kolejnych modułów. Dostępne są testy konfiguracji bazy i połączenia oraz routera, kontrolerów, komponentów, podglądów, integracji HTTP i odizolowane testy awarii; datowane wyniki i ograniczenia weryfikacji opisuje README. Od 3.3 działają migracje, opcjonalne dane demo oraz zapis i odczyt kont przez repozytorium. Logowanie, API i zapis danych świata pozostają do wdrożenia.

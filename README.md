@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer, kod połączenia PDO z PostgreSQL i testy w Docker Compose.** Podglądy pokazują dane przykładowe i nie otwierają połączenia z bazą; warstwy biznesowe, logowanie i schemat bazy aplikacji pozostają do implementacji.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer, migracje PostgreSQL, model i repozytorium kont, opcjonalne dane demo i testy w Docker Compose.** Podglądy pokazują dane przykładowe i nie otwierają połączenia z bazą; rejestracja i logowanie pozostają do implementacji.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -31,6 +31,10 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Błędy i logi](#błędy-i-logi)
 - [Composer i ładowanie klas PHP](#composer-i-ładowanie-klas-php)
 - [Połączenie PostgreSQL — 3.1](#połączenie-postgresql--31)
+- [Migracje i dane demonstracyjne — 3.2](#migracje-i-dane-demonstracyjne--32)
+- [Konta i schemat bazy — 3.3](#konta-i-schemat-bazy--33)
+  - [ERD wdrożonego schematu](#erd-wdrożonego-schematu)
+  - [Sprawdzenie kont i migracji](#sprawdzenie-kont-i-migracji)
 - [Kontenery i dane](#kontenery-i-dane)
 - [Przydatne polecenia](#przydatne-polecenia)
 - [Weryfikacja konfiguracji](#weryfikacja-konfiguracji)
@@ -63,11 +67,17 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose exec php composer install --no-interaction
    ```
 
+5. Zastosuj [migracje](#migracje-i-dane-demonstracyjne--32), żeby przygotować bazę kont. Dane demonstracyjne są opcjonalne.
+
+   ```sh
+   docker compose exec -T php php bin/migrate.php
+   ```
+
 Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8; layout ładuje kolejno `tokens.css`, `components.css`, `navigation.css` i `style.css` z `public/assets/css/`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
 
 Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Wspólna nawigacja prowadzi do Startu i podglądów stron, a logo do `/`. Sekcje strony głównej nadal mają adresy `/#idea` i `/#world-preview`.
 
-Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. [Kod połączenia PDO](#połączenie-postgresql--31) jest przygotowany dla operacji kolejnych modułów; obecne strony go nie wywołują. Warstwy biznesowe pozostają do implementacji.
+Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. [Kod połączenia PDO](#połączenie-postgresql--31) jest przygotowany dla operacji kolejnych modułów; obecne strony go nie wywołują. [Repozytorium kont](#konta-i-schemat-bazy--33) jest obecnie używane przez seed i testy.
 
 ## Routing
 
@@ -468,7 +478,7 @@ $database = new ConnectionProvider(DatabaseConfig::fromEnvironment());
 $pdo = $database->getConnection();
 ```
 
-Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Nie rozpoczyna ani nie zatwierdza transakcji. Przyszłe repozytoria powinny otrzymać PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Punkt wejścia, rejestracja tras, `HomeController` i `PreviewController` nie otwierają PDO. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata; migracje należą do 3.2, a model użytkowników do 3.3.
+Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Nie rozpoczyna ani nie zatwierdza transakcji. Repozytoria otrzymują PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Punkt wejścia, rejestracja tras, `HomeController` i `PreviewController` nie otwierają PDO. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata. [Punkt 3.2](#migracje-i-dane-demonstracyjne--32) ustala procedurę migracji i danych demonstracyjnych. Narzędzia i model konta dodano w [3.3](#konta-i-schemat-bazy--33).
 
 Sprawdzenie w istniejącym środowisku Docker Compose:
 
@@ -478,6 +488,102 @@ docker compose exec -T php php tests/Integration/DatabaseConnectionTest.php
 ```
 
 Oczekiwane wyniki: `Database configuration tests: 13 scenarios passed.` i `Database connection tests: 11 scenarios passed.` Pierwszy skrypt sprawdza poprawne i błędne dane konfiguracji. Drugi korzysta z rzeczywistego PostgreSQL: sprawdza `SELECT 1`, zapytanie z parametrem, współdzielenie PDO w obrębie providera i kontrolowane niepowodzenie połączenia. Test nie tworzy ani nie usuwa tabel i danych. Uruchom go w kontenerze `php`, który otrzymuje pięć zmiennych `DB_*`; brak konfiguracji lub bazy kończy test kodem 1, nie pominięciem. Skrypty nie wyświetlają sekretów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+
+## Migracje i dane demonstracyjne — 3.2
+
+W 3.2 ustalono procedurę, a w 3.3 wdrożono dwa ręczne polecenia PHP. [Migracja](database/migrations/0001_create_users.sql) tworzy tabele aplikacji. Opcjonalny [seed](database/seeds/0001_demo_users.php) dodaje przykładowe konta. Uruchomienie kontenera i otwarcie strony nie wykonują żadnej z tych operacji. Dane Home i Preview nadal są statyczne.
+
+### Konwencja migracji
+
+Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) i pobraniu zmian projektu wykonaj kolejno w katalogu repozytorium polecenia sprawdzenia stanu, aktualizacji i ponownej kontroli.
+
+```sh
+docker compose exec -T php php bin/migrate.php --status
+docker compose exec -T php php bin/migrate.php
+docker compose exec -T php php bin/migrate.php --status
+```
+
+Na nowej bazie pierwszy odczyt pokaże `pending 0001_create_users.sql`. Opcja `--status` nie tworzy tabel. Po migracji oczekiwany stan to `applied 0001_create_users.sql`, a ponowne wykonanie polecenia bez opcji zwróci `0 migration(s) applied.`.
+
+- Umieszczaj pliki SQL w `database/migrations/` w formacie `NNNN_snake_case.sql`, w UTF-8 z zakończeniami LF. [Reguła Git](.gitattributes) utrzymuje te same bajty także na Windows. Numery zaczynają się od `0001` i rosną bez luk. Oba katalogi skryptów pomijają `.gitkeep`.
+- Przed wykonaniem [MigrationRunner](src/Core/Database/MigrationRunner.php) sprawdza cały katalog i porównuje zastosowane pliki z `schema_migrations`. Rejestr zawiera numer, nazwę, SHA-256 zawartości i czas wykonania. Brak lub zmiana wykonanego pliku, duplikat numeru albo luka zatrzymują operację. Przywróć zgodną wersję pliku z repozytorium, a poprawkę zapisz w kolejnej migracji. Nie kasuj wpisów rejestru.
+- Każdy oczekujący plik i jego wpis w rejestrze trafiają do jednej transakcji. Pierwsza tworzy też sam rejestr. W plikach używaj tylko poleceń dozwolonych w transakcji, bez własnych `BEGIN`, `COMMIT` i `ROLLBACK`. Błąd wycofuje bieżący plik i zatrzymuje dalsze wykonanie. Wcześniejsze zatwierdzone zmiany pozostają.
+- Po błędzie sprawdź `--status`, usuń przyczynę i ponów polecenie. Gdy trwa inna migracja lub seed, zaczekaj na zakończenie operacji. Aktualizacja nie wymaga resetowania bazy ani usuwania danych czy wolumenu. Pusty katalog migracji jest poprawny tylko wtedy, gdy nie zarejestrowano wykonanych migracji.
+
+### Zasady danych demonstracyjnych
+
+Po migracjach można dodać dwa fikcyjne konta lokalne, `ada@example.invalid` i `jan@example.invalid`. Oba użyją podanego przez Ciebie hasła demonstracyjnego. Każde otrzyma osobny hash Argon2id. Użyj hasła przeznaczonego wyłącznie do demo. Skrypt nie drukuje hasła ani nie zapisuje go w repozytorium. Przykład PowerShell przekazuje je tylko na czas uruchomienia, bez wpisywania wartości w historię poleceń lub do `.env`.
+
+```powershell
+$demoPassword = Read-Host 'Hasło dla nowych kont demo' -AsSecureString
+$previousDemoPassword = $env:WORLDGRAPH_DEMO_PASSWORD
+try {
+    $env:WORLDGRAPH_DEMO_PASSWORD = [System.Net.NetworkCredential]::new('', $demoPassword).Password
+    docker compose exec -T -e WORLDGRAPH_DEMO_PASSWORD php php bin/seed.php
+} finally {
+    $env:WORLDGRAPH_DEMO_PASSWORD = $previousDemoPassword
+    $demoPassword.Dispose()
+    Remove-Variable demoPassword, previousDemoPassword
+}
+```
+
+Pierwszy zapis dwóch nowych kont zwróci `0001_demo_users.php - 2 added`. Gdy oba istnieją, można sprawdzić ponowienie bez hasła.
+
+```sh
+docker compose exec -T php php bin/seed.php
+```
+
+Oczekiwany wynik to `0001_demo_users.php - 0 added`. Brak hasła lub hasło złożone z samych spacji przy tworzeniu nowego konta, niewykonane migracje lub konflikt adresu z obcym kontem kończą operację błędem. Przekazanie nowego hasła nie resetuje starych haseł. Logowanie przez stronę jest zaplanowane w 3.5.
+
+[SeedRunner](src/Core/Database/SeedRunner.php) uruchamia numerowane pliki PHP z `database/seeds/` w kolejności od `0001`. Każdy plik zwraca funkcję przyjmującą PDO i zwracającą liczbę nowych rekordów. Zestaw i jego oznaczenia zapisują się w jednej transakcji. Błąd wycofuje bieżący zestaw i zatrzymuje kolejne. Wcześniejsze zatwierdzone zestawy pozostają. Techniczny klucz `(seed_name, record_key)` wskazuje wygenerowane ID. Dzięki temu zmiana adresu, nazwy lub hasła nie powoduje duplikatu ani nadpisania konta.
+
+Polecenia [migrate](bin/migrate.php) i [seed](bin/seed.php) korzystają z [konfiguracji PDO](#połączenie-postgresql--31) i jawnie wybranego katalogu skryptów projektu. Wykonuj wyłącznie zaufane pliki z repozytorium. Kod wyjścia `0` oznacza powodzenie, także gdy nie ma zmian, a `1` oznacza błąd. Wspólna blokada w PostgreSQL odrzuca drugie równoczesne polecenie zapisujące. [Zasady architektury](ARCHITECTURE.md#migracje-i-dane-demonstracyjne--32) opisują granice odpowiedzialności i wymagania dla następnych modułów.
+
+## Konta i schemat bazy — 3.3
+
+[User](src/Domain/User/User.php) reprezentuje globalne konto. E-mail jest przycinany na brzegach, sprawdzany przez `FILTER_VALIDATE_EMAIL` i ograniczony do 254 drukowalnych znaków ASCII bez spacji. Zachowujemy pisownię adresu. Wyszukiwanie i unikalny indeks na `lower(email)` ignorują wielkość liter. Nazwa wyświetlana po przycięciu ma 1–100 znaków Unicode bez znaków sterujących i może się powtarzać. Role będą przypisane do członkostw w światach.
+
+[UserRepository](src/Repository/UserRepository.php) otrzymuje PDO w konstruktorze. `create()` przyjmuje adres, nazwę i gotowy hash, po czym zwraca konto z ID i czasem utworzenia w UTC. Zajęty adres powoduje [EmailAlreadyUsed](src/Domain/User/EmailAlreadyUsed.php). `findById()` i `findByEmail()` zwracają konto lub `null` przy braku dopasowania. Żadna z tych operacji nie zwraca hasha w obiekcie użytkownika.
+
+### ERD wdrożonego schematu
+
+```mermaid
+erDiagram
+    users ||..o| demo_seed_records : "ma oznaczenie demo"
+    users {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        text email "unikalny indeks na lower(email)"
+        text display_name
+        text password_hash
+        timestamptz created_at
+    }
+    demo_seed_records {
+        text seed_name PK
+        text record_key PK
+        bigint user_id FK, UK "ON DELETE RESTRICT"
+    }
+    schema_migrations {
+        integer version PK
+        text filename UK
+        text checksum
+        timestamptz applied_at
+    }
+```
+
+Wszystkie kolumny są wymagane. Konto może mieć najwyżej jedno oznaczenie demo. Para `seed_name` i `record_key` tworzy złożony klucz główny. Rejestr migracji jest niezależny od kont oraz planowanej historii zmian światów.
+
+### Sprawdzenie kont i migracji
+
+Uruchamiaj testy integracyjne kolejno, ponieważ używają tej samej blokady co polecenia zapisujące. [Kod pomocniczy](tests/Integration/DatabaseTestSupport.php) tworzy losowy schemat, wyklucza `public` ze ścieżki wyszukiwania i po teście usuwa tylko własny schemat. Rola lokalna musi mieć uprawnienia do tworzenia schematów. Hasła testowe są generowane w trakcie testów.
+
+```sh
+docker compose exec -T php php tests/Unit/UserTest.php
+docker compose exec -T php php tests/Integration/UserRepositoryTest.php
+docker compose exec -T php php tests/Integration/MigrationTest.php
+docker compose exec -T php php tests/Integration/SeedTest.php
+```
+
+Sprawdź, czy każdy skrypt kończy się powodzeniem i kodem `0`. Zakres i wyniki opisuje [weryfikacja konfiguracji](#weryfikacja-konfiguracji).
 
 ## Kontenery i dane
 
@@ -489,7 +595,7 @@ Oczekiwane wyniki: `Database configuration tests: 13 scenarios passed.` i `Datab
 
 PHP otrzymuje zmienne `DB_HOST=db`, `DB_PORT=5432`, `DB_NAME`, `DB_USER` i `DB_PASSWORD`. Nazwa bazy, użytkownik i hasło pochodzą z `POSTGRES_*` w `.env`. PostgreSQL i PHP-FPM są dostępne w sieci Compose, bez publikowania ich portów na hoście.
 
-Baza jest inicjalizowana jako pusta, bez tabel, migracji ani danych przykładowych. Dane przechowuje nazwany wolumen `postgres_data`, zamontowany w `/var/lib/postgresql` zgodnie z układem oficjalnego obrazu PostgreSQL 18. `docker compose down` zachowuje wolumen. **Opcja `down --volumes` usuwa także dane bazy.**
+PostgreSQL inicjalizuje nowy wolumen bez tabel aplikacji. Tworzy je ręcznie uruchamiana migracja, a konta demonstracyjne dodaje osobne polecenie. Dane przechowuje nazwany wolumen `postgres_data`, zamontowany w `/var/lib/postgresql` zgodnie z układem oficjalnego obrazu PostgreSQL 18. `docker compose down` zachowuje wolumen. **Opcja `down --volumes` usuwa także dane bazy.**
 
 Zmienne `POSTGRES_*` inicjalizują bazę tylko przy pierwszym uruchomieniu z pustym wolumenem. Późniejsza zmiana ich wartości w `.env` nie zmienia istniejącego użytkownika, hasła ani bazy — wymaga osobnej operacji w PostgreSQL. Użytkownik tworzony przez obraz jest administratorem lokalnej bazy; konfiguracja służy do pracy deweloperskiej.
 
@@ -667,5 +773,16 @@ Kontrola zamyka zakres 2.7 dla obecnego interfejsu oraz brakującą weryfikację
 - Regresja zaliczyła `Routing HTTP tests: 99 scenarios passed.` i `Error handling HTTP tests: 19 scenarios passed.` — także podczas niesprawnego uwierzytelniania bazy. Bieżące strony renderują się bez otwierania PDO. Łącznie cztery skrypty zaliczyły 142 scenariusze, bez pominięć. Nie zmieniano tras, kontrolerów, szablonów, CSS ani JavaScript.
 
 Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabele, migracje, konta i operacje danych świata pozostają do kolejnych punktów; samo połączenie nie zamyka pełnego kryterium PostgreSQL ani obiektowych przypadków biznesowych. Testy połączenia można powtórzyć poleceniami z [sekcji 3.1](#połączenie-postgresql--31).
+
+18 grudnia 2026 zweryfikowano dokumentacyjny zakres 3.2: spójność procedury w README i ARCHITECTURE, lokalne odnośniki i kotwice, rozdzielenie dokumentacji od implementacji w TODO oraz niezmienione statusy 36 kryteriów w REQUIREMENTS. `git diff --check` przeszedł. Zmiany dotyczą wyłącznie czterech dokumentów; nie uruchamiano migracji ani seedów, ponieważ ich skrypty jeszcze nie istnieją. Weryfikacja wykonania narzędzi i operacji bazy należy do 3.3.
+
+22 grudnia 2026 sprawdzono 3.3 na gałęzi `data-base`, na bazie `bed2b63` ze zmianami roboczymi 3.2 i 3.3. Użyto środowiska Compose z PHP 8.5.12 i PostgreSQL 18. [Polecenia testów](#sprawdzenie-kont-i-migracji) zakończyły się kodem `0`.
+
+- Składnia nowych plików PHP była poprawna. [UserTest](tests/Unit/UserTest.php) zaliczył 11 scenariuszy, w tym granice adresu i nazwy, polskie znaki, błędne UTF-8 i niedozwolone ID.
+- [UserRepositoryTest](tests/Integration/UserRepositoryTest.php) potwierdził zapis, oba odczyty, brak wyniku, powtarzalność nazw, odrzucenie jawnego hasła i zgodność z transakcją wywołującego. Duplikat adresu różniący się wielkością liter został odrzucony również przez bezpośredni zapis SQL.
+- [MigrationTest](tests/Integration/MigrationTest.php) potwierdził obsługę pustych katalogów, nazw, luk i duplikatów, błędów pierwszej i kolejnej migracji, niedozwolonego `COMMIT`, wznowienia z zachowaniem danych, ponowienia oraz zmiany nazwy, treści i usunięcia wykonanego pliku.
+- [SeedTest](tests/Integration/SeedTest.php) uruchomił prawdziwe polecenia CLI w osobnych procesach. Potwierdził odczyt stanu bez zapisów, odrzucenie równoległego uruchomienia obu narzędzi, brakujących migracji i hasła, wycofanie całego zestawu przy kolizji drugiego adresu, dwa różne poprawne hashe oraz zachowanie zmian kont przy ponowieniu. PostgreSQL zablokował usunięcie powiązanego konta przez `ON DELETE RESTRICT`.
+- Testy integracyjne użyły osobnych schematów i usunęły je po wykonaniu. Następnie zastosowano migrację w lokalnej bazie. Stan zmienił się z `pending` na `applied`. Sprawdzono jeden wpis migracji, zero kont i zero oznaczeń demo. Dane demonstracyjne utworzono wyłącznie w teście. Porównano kolumny, indeksy i klucze z [ERD](#erd-wdrożonego-schematu) i sprawdzono renderowanie trzech tabel i ich powiązania w Mermaid 11.12.2 w odizolowanym Edge.
+- Ponownie przeszło 13 scenariuszy konfiguracji, 11 połączenia, 99 routingu HTTP i 19 obsługi awarii. Testy nie obejmowały rejestracji, logowania ani odtwarzania kontenera z danymi użytkowników.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).
