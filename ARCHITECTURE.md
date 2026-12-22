@@ -15,6 +15,7 @@
 - [Połączenie PostgreSQL — 3.1](#połączenie-postgresql--31)
 - [Migracje i dane demonstracyjne — 3.2](#migracje-i-dane-demonstracyjne--32)
 - [Model i repozytorium konta — 3.3](#model-i-repozytorium-konta--33)
+- [Poczta i tokeny konta](#poczta-i-tokeny-konta)
 - [Planowany model pojęciowy](#planowany-model-pojęciowy)
   - [Pojęcia](#pojęcia)
   - [Własność i członkostwo](#własność-i-członkostwo)
@@ -142,6 +143,17 @@ Transakcja pierwszej migracji tworzy również `schema_migrations`. PostgreSQL w
 [Indeks unikalny](database/migrations/0001_create_users.sql) i wyszukiwanie korzystają z tego samego `lower(email)` z porządkiem `C` dla adresów ASCII. Przy tworzeniu konta `ON CONFLICT` obsługuje konflikt tego indeksu w samym zapisie, także gdy dwie operacje próbują założyć konto równocześnie. Brak zwróconego wiersza oznacza `EmailAlreadyUsed`. Repozytorium uczestniczy w transakcji wywołującego. Model i zwracane kolumny pomijają hash hasła. Rejestracja i logowanie pozostają w 3.4 i 3.5. Role przynależą do przyszłych członkostw w światach.
 
 [Instrukcja uruchomienia](README.md#migracje-i-dane-demonstracyjne--32), [ERD wdrożonego schematu](README.md#erd-wdrożonego-schematu) i [testy](README.md#sprawdzenie-kont-i-migracji) są w README. Model pojęciowy poniżej obejmuje także planowane moduły.
+
+## Poczta i tokeny konta
+
+[Zadania 3.11–3.16](TODO.md#3-baza-danych-i-konta) obejmują pocztę już w MVP, ponieważ potwierdzenie adresu i odzyskanie dostępu wymagają wysyłki wiadomości. Odłożenie SMTP do etapu 11 uniemożliwiłoby sprawdzenie obu procesów przy kończeniu modułu kont. [Zaproszenia do świata](TODO.md#11-zaproszenia-i-cron) wykorzystają ten sam serwis wysyłki.
+
+- **Wysyłka.** Kontroler obsłuży żądanie HTTP. Serwis konta zdecyduje o wystawieniu tokenu i zleci wysyłkę po zatwierdzeniu zapisu w PostgreSQL. Wspólny serwis pocztowy pobierze konfigurację SMTP ze środowiska. Lokalnie wiadomości trafią do Mailpit. Awaria SMTP ma pozostawić konto i dotychczasowe hasło bez zmian oraz umożliwić ponowienie wysyłki.
+- **Dane konta.** Model będzie rozróżniał adres oczekujący na potwierdzenie i potwierdzony. Repozytorium powiąże skrót losowego tokenu z kontem, przeznaczeniem, terminem ważności i stanem wykorzystania. Link weryfikacyjny potwierdza wyłącznie adres, a link do resetu pozwala wyłącznie ustawić nowe hasło. Model fizyczny, migrację istniejących kont i aktualizację ERD obejmie wdrożenie 3.13–3.15.
+- **Użycie linku.** Otwarcie linku wyświetli formularz. Dopiero zatwierdzenie przez POST z ochroną CSRF ma zużyć token i zapisać zmianę w jednej transakcji. Z dwóch równoczesnych prób użycia tego samego tokenu powiedzie się najwyżej jedna. Po potwierdzeniu adresu lub resecie użytkownik loguje się samodzielnie.
+- **Ochrona danych.** Żądania ponownej wysyłki i resetu mają ograniczoną częstotliwość i jednakową odpowiedź dla znanych i nieznanych adresów. Hasła, pełne linki z tokenami i dane uwierzytelniające SMTP nie mogą trafiać do logów aplikacji ani serwera WWW. Zalecenia dotyczące [odzyskiwania dostępu](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) i [potwierdzania adresu](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html) opisuje OWASP.
+
+W 3.16 testy jednostkowe sprawdzą ważność i przeznaczenie tokenów. Testy integracyjne przejdą przez [ekrany konta](PROJECT.md#mapa-stron) z wiadomościami odebranymi w Mailpit, w tym ponowienie po awarii SMTP i odrzucenie wykorzystanego linku.
 
 ## Planowany model pojęciowy
 

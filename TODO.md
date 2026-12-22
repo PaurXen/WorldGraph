@@ -1,6 +1,6 @@
 # TODO — WorldGraph
 
-Plan implementacji, wersja 2026-11-13.
+Plan implementacji, wersja 2026-12-22.
 
 ## Spis treści
 
@@ -17,7 +17,7 @@ Plan implementacji, wersja 2026-11-13.
 - [8. Prywatność, udostępnianie i Odkrywaj](#8-prywatność-udostępnianie-i-odkrywaj)
 - [9. Wydarzenia i chronologia](#9-wydarzenia-i-chronologia)
 - [10. Kontrola spójności](#10-kontrola-spójności)
-- [11. Zaproszenia, poczta i CRON](#11-zaproszenia-poczta-i-cron)
+- [11. Zaproszenia i CRON](#11-zaproszenia-i-cron)
 - [12. Finalizacja i wdrożenie](#12-finalizacja-i-wdrożenie)
 - [Poza pierwszą wersją](#poza-pierwszą-wersją)
 - [Szablon pojedynczego zadania dla agenta](#szablon-pojedynczego-zadania-dla-agenta)
@@ -38,7 +38,13 @@ Plan implementacji, wersja 2026-11-13.
 
 WorldGraph służy do organizacji wiedzy o fikcyjnych światach: kart, relacji, wydarzeń i chronologii. Jeden projekt świata przechowuje dane, a graf i lista są sposobami ich prezentacji. Ta sama karta nie jest kopiowana dla różnych widoków grafu.
 
-Podstawowy proces MVP: konto → prywatny świat → współpraca i komentarze → karty → relacje i wpływ postaci → graf → ustawienie prywatności → przeglądanie przez gościa → wydarzenia i chronologia. Każda udana zmiana danych i plików świata jest zapisywana w historii wersji. Kontrola spójności i zaproszenia e-mail pozostają dalszymi etapami.
+W MVP użytkownik rejestruje konto, potwierdza adres e-mail i loguje się. Może też odzyskać dostęp po zapomnieniu hasła.
+
+**Praca ze światem w MVP**
+
+Prywatny świat → współpraca i komentarze → karty → relacje i wpływ postaci → graf → ustawienie prywatności → przeglądanie przez gościa → wydarzenia i chronologia.
+
+Każda udana zmiana danych i plików świata jest zapisywana w historii wersji. Kontrola spójności i zaproszenia e-mail pozostają dalszymi etapami.
 
 Nowy projekt jest prywatny. Poziomy prywatności: publiczny — Gość odczytuje aktualną zawartość świata, ograniczony — Gość odczytuje tylko „O świecie”, prywatny — Gość nie ma dostępu. Gość oznacza brak przydzielonej roli, także po zalogowaniu. Publiczne komentowanie wymaga konta, ale nie członkostwa. Role członków: jeden Twórca, zero lub więcej Właścicieli, Redaktor, Czytelnik i Custom; zakres oraz macierz określa PROJECT.md. Historia nie staje się publiczna wraz z bieżącą zawartością.
 
@@ -101,15 +107,26 @@ Zależność: etap 2.
 - [x] 3.1 Dodaj połączenie PDO konfigurowane przez zmienne środowiskowe. `DatabaseConfig` waliduje pięć zmiennych `DB_*`, a `ConnectionProvider` tworzy nietrwałe PDO przy pierwszym użyciu i współdzieli je w swojej instancji. Sprawdzono 13 scenariuszy konfiguracji, 11 rzeczywistego połączenia i 118 regresji HTTP; Composer potwierdza wymagane rozszerzenia. Home i podglądy pozostają niezależne od bazy; migracje i tabele wdrożono w 3.3. [Opis](README.md#połączenie-postgresql--31) i [wyniki z 2026-12-18](README.md#weryfikacja-konfiguracji).
 - [x] 3.2 Ustal i udokumentuj uruchamianie migracji oraz danych demonstracyjnych. [Procedura](README.md#migracje-i-dane-demonstracyjne--32) i [odpowiedzialności](ARCHITECTURE.md#migracje-i-dane-demonstracyjne--32) określają numerację plików, rejestr wykonania, transakcje, obsługę błędów i osobne, bezpiecznie ponawiane seedy. Sprawdzono spójność, odnośniki oraz diff. Implementacja należy do 3.3.
 - [x] 3.3 Dodaj tabelę użytkowników, model i repozytorium. [Migracja](database/migrations/0001_create_users.sql) wymusza unikalność e-maila bez rozróżniania wielkości liter. Wdrożono [model i repozytorium PDO](ARCHITECTURE.md#model-i-repozytorium-konta--33), [narzędzia CLI i dane demo](README.md#migracje-i-dane-demonstracyjne--32) oraz rejestry wykonania i pochodzenia kont. Sprawdzono [ERD](README.md#erd-wdrożonego-schematu), 11 scenariuszy modelu i testy integracyjne w izolacji. [Wyniki z 2026-12-22](README.md#weryfikacja-konfiguracji).
-- [ ] 3.4 Dodaj rejestrację: walidacja serwerowa, hashowanie hasła, bezpieczne komunikaty.
+- [ ] 3.4 Dodaj rejestrację z walidacją serwerową, hashowaniem hasła i bezpiecznymi komunikatami. Po utworzeniu konta skieruj użytkownika do `/login`. Wysyłkę linku weryfikacyjnego dodaj w 3.13.
 - [ ] 3.5 Dodaj logowanie, regenerację identyfikatora sesji i właściwe ustawienia cookie.
 - [ ] 3.6 Dodaj ochronę tras i powrót po logowaniu wyłącznie do bezpiecznego adresu wewnętrznego.
 - [ ] 3.7 Dodaj wylogowanie unieważniające sesję i cookie.
-- [ ] 3.8 Dodaj ustawienia konta: nazwa wyświetlana i zmiana hasła po weryfikacji obecnego hasła.
+- [ ] 3.8 Dodaj ustawienia konta umożliwiające zmianę nazwy wyświetlanej i zmianę hasła po sprawdzeniu obecnego hasła. Reset zapomnianego hasła należy do 3.15.
 - [ ] 3.9 Stosuj CSRF od pierwszej operacji zapisującej, kodowanie wyjścia i parametryzowane SQL.
 - [ ] 3.10 Zweryfikuj poprawne i błędne logowanie, duplikat e-maila oraz brak dostępu po wylogowaniu.
+- [ ] 3.11 Skonfiguruj SMTP przez zmienne środowiskowe oraz Mailpit do lokalnego odbioru wiadomości. Opisz uruchomienie i sprawdzenie poczty w README bez ujawniania sekretów.
+- [ ] 3.12 Wydziel wspólny serwis wysyłki e-mail poza kontrolerami. Obsłuż awarię transportu bez utraty danych i ujawnienia szczegółów SMTP. Przed wyborem biblioteki sprawdź wymagania [kryterium 33](docs/REQUIREMENTS.md#33-php-mailer).
+- [ ] 3.13 Połącz rejestrację z wysyłką jednorazowego linku o ograniczonej ważności. Po zatwierdzeniu formularza z linku oznacz adres jako potwierdzony i umożliw przejście do logowania. Ustal zasady logowania przed potwierdzeniem adresu oraz obsługi istniejących kont i kont demo.
+- [ ] 3.14 Umożliw ponowne wysłanie linku dla niepotwierdzonego adresu. Ogranicz częstotliwość żądań i zwracaj neutralny komunikat niezależnie od istnienia i stanu konta.
+- [ ] 3.15 Dodaj reset zapomnianego hasła przez jednorazowy link z terminem ważności. Chroń formularz zgłoszenia jak w 3.14. Po ustawieniu nowego hasła skieruj użytkownika do logowania.
+- [ ] 3.16 Przetestuj reguły tokenów oraz oba procesy przez HTTP z PostgreSQL i Mailpit. Sprawdź odrzucanie tokenów błędnych, wygasłych, wykorzystanych i przeznaczonych do innej operacji. Zweryfikuj ponowną wysyłkę, limity żądań, awarię SMTP oraz bezpieczeństwo odpowiedzi i logów. Powtórz testy z 3.10.
 
-**Warunek ukończenia:** pełny przepływ rejestracja → logowanie → chroniony widok → wylogowanie działa na danych PostgreSQL.
+**Warunek ukończenia etapu 3** obejmuje dwa sprawdzone scenariusze na danych PostgreSQL. Wiadomości w lokalnym demo trafiają do Mailpit.
+
+1. Rejestracja → potwierdzenie adresu z wiadomości → logowanie → chroniony widok → wylogowanie. Można ponownie uzyskać link do potwierdzenia adresu.
+2. Zgłoszenie zapomnianego hasła → link z wiadomości → ustawienie nowego hasła → logowanie nowym hasłem. Stare hasło i ponownie użyty link są odrzucane.
+
+Zobacz [mapę stron](PROJECT.md#mapa-stron) oraz [plan obsługi poczty i tokenów](ARCHITECTURE.md#poczta-i-tokeny-konta).
 
 ## 4. Biblioteka i światy
 
@@ -232,19 +249,19 @@ Zależność: etap 9.
 
 **Warunek ukończenia:** użytkownik rozumie ostrzeżenie i może poprawić dane lub uzasadnić wyjątek. Walidator nie naprawia historii samodzielnie; brak daty nie jest błędem.
 
-## 11. Zaproszenia, poczta i CRON
+## 11. Zaproszenia i CRON
 
-Zależność: etap 10; rozszerza członkostwo z etapu 4.
+Etap 11 następuje po etapie 10. Rozszerza członkostwo z etapu 4 i korzysta z poczty przygotowanej w 3.11–3.12.
 
 - [ ] 11.1 Dodaj zaproszenie e-mail z rolą, bezpiecznym tokenem i terminem ważności. Nadanie Właściciela przez zaproszenie może autoryzować tylko Twórca; zaproszenie nie zastępuje osobnej operacji przekazania roli Twórcy.
 - [ ] 11.2 Dodaj przyjęcie zaproszenia po zalogowaniu na właściwe konto; token jest jednorazowy. Ponownie sprawdź aktualne uprawnienia wystawcy i odbiorcy oraz zapisz zmianę członkostwa w historii.
-- [ ] 11.3 Dodaj konfigurację SMTP przez środowisko i Mailpit do lokalnego demo.
-- [ ] 11.4 Wydziel wysyłkę od kontrolera i obsłuż awarię bez utraty danych ani ujawniania szczegółów SMTP.
+- [ ] 11.3 Przygotuj wiadomość z linkiem do przyjęcia zaproszenia i terminem ważności. Wyślij ją przez wspólny serwis z 3.12.
+- [ ] 11.4 W razie błędu wysyłki zachowaj zaproszenie bez nadawania dostępu. Wyświetl bezpieczny komunikat bez szczegółów SMTP.
 - [ ] 11.5 Dodaj idempotentny CRON czyszczący wygasłe zaproszenia.
 - [ ] 11.6 Udokumentuj harmonogram, polecenie, logowanie wyniku i test ręczny.
 - [ ] 11.7 Sprawdź poprawne, wygasłe, wykorzystane i skierowane do innego konta zaproszenie oraz awarię poczty.
 
-**Warunek ukończenia:** zaproszenie prowadzi do nadania właściwego dostępu, a poczta i CRON mają działający scenariusz demonstracyjny.
+**Warunkiem ukończenia** jest nadanie właściwego dostępu po przyjęciu zaproszenia z wiadomości oraz sprawdzenie, że CRON usuwa wygasłe zaproszenia zgodnie z harmonogramem.
 
 ## 12. Finalizacja i wdrożenie
 

@@ -70,7 +70,7 @@ Narzędzie jest przeznaczone dla autorów, pisarzy, twórców RPG, scenarzystów
 
 Pierwsza użyteczna wersja to encyklopedia świata z kilkoma widokami grafów, współpracą, publikacją oraz wydarzeniami i chronologią. Obejmuje zakres funkcjonalny etapów 1–9 TODO. Kamień milowy A po etapie 8 pozostaje etapem pośrednim; ukończenie podstawowego MVP wymaga także realizacji etapu 9. Kontrola spójności z etapu 10 należy do extended MVP.
 
-1. **Konta i dostęp:** rejestracja, logowanie, sesja, wylogowanie i ustawienia konta; role Twórcy, Właściciela, Redaktora, Czytelnika i Custom w określonym świecie oraz dostęp Gościa wynikający z prywatności.
+1. **Konta i dostęp.** Użytkownik może się zarejestrować, potwierdzić adres e-mail, ponownie poprosić o link, zalogować się, zarządzać ustawieniami konta i zakończyć sesję. Po zapomnieniu hasła może ustawić nowe przez link z wiadomości. W każdym świecie obowiązują role Twórcy, Właściciela, Redaktora, Czytelnika i Custom oraz dostęp Gościa wynikający z prywatności.
 2. **Światy:** biblioteka własnych i udostępnionych projektów, tworzenie świata, opis jego założeń, edycja, usuwanie wyłącznie przez Twórcę, zarządzanie dostępem istniejących użytkowników i przekazywanie roli Twórcy.
 3. **Karty elementów świata:** postacie, miejsca, frakcje, rasy/gatunki i artefakty; tworzenie, przeglądanie, edycja i usuwanie, opisy, aliasy, cele, tagi oraz ilustracje. Wspólny format określa zatwierdzona sekcja 0.8.
 4. **Relacje:** tworzenie, przeglądanie, edycja i usuwanie opisanych powiązań między kartami tego samego świata. Rodzaje i zasady relacji określa zatwierdzona sekcja 0.8.
@@ -258,15 +258,18 @@ Weryfikacja przyszłej implementacji w [etapach 4–6 TODO](TODO.md#4-biblioteka
 
 ## Strony i nawigacja
 
-Ustalenia punktu 0.3 obejmują siedem głównych stron i pomocniczy ekran tworzenia świata. Ustalenia 0.7 dodają pomocniczy widok historii. Adresy poniżej określają plan nawigacji do wykorzystania przy implementacji routingu i poszczególnych modułów.
+Ustalenia punktu 0.3 obejmują siedem głównych stron i pomocniczy ekran tworzenia świata. Ustalenia 0.7 dodają pomocniczy widok historii. Etap 3 rozszerza mapę o ekrany potwierdzania adresu e-mail i odzyskiwania dostępu. Adresy poniżej określają plan nawigacji do wykorzystania przy implementacji routingu i poszczególnych modułów.
 
 ### Mapa stron
 
 | Strona | Planowany adres | Cel, zawartość i główne działania | Dostęp |
 |---|---|---|---|
 | **Odkrywaj — strona główna** | `/` | Katalog publicznych światów: okładka, tytuł, autor, opis i tagi; wyszukiwanie, filtrowanie, sortowanie i stronicowanie. Wybranie świata otwiera jego projekt. | Każdy, również bez konta; katalog zawiera wyłącznie opublikowane światy. |
-| **Logowanie** | `/login` | Formularz logowania, komunikaty walidacji i odnośnik do rejestracji. Po powodzeniu przejście do biblioteki lub wcześniej żądanej strony zgodnie z zasadami powrotu poniżej. | Osoba niezalogowana; zalogowany użytkownik przechodzi do biblioteki. |
-| **Rejestracja** | `/register` | Formularz utworzenia konta, komunikaty walidacji i odnośnik do logowania. Po utworzeniu konta przejście do logowania. | Osoba niezalogowana; zalogowany użytkownik przechodzi do biblioteki. |
+| **Logowanie** | `/login` | Formularz logowania, komunikaty walidacji i odnośniki do rejestracji, ponownej wysyłki linku weryfikacyjnego oraz opcji „Nie pamiętam hasła”. Po zalogowaniu przejście do biblioteki lub wcześniej żądanej strony. | Osoba niezalogowana. Zalogowany użytkownik przechodzi do biblioteki. |
+| **Rejestracja** | `/register` | Formularz utworzenia konta, komunikaty walidacji i odnośnik do logowania. Po rejestracji aplikacja wysyła link weryfikacyjny i kieruje do ekranu logowania z informacją o sprawdzeniu skrzynki. | Osoba niezalogowana. Zalogowany użytkownik przechodzi do biblioteki. |
+| **Potwierdzenie adresu e-mail** | `/verify-email` | Potwierdzenie adresu z linku w wiadomości, wynik operacji i przejście do logowania. Można poprosić o ponowne wysłanie linku. | Bez logowania. Potwierdzenie wymaga ważnego linku weryfikacyjnego. |
+| **Nie pamiętam hasła** | `/forgot-password` | Podanie adresu e-mail i prośba o link do ustawienia nowego hasła. Odpowiedź nie ujawnia, czy konto istnieje. | Bez logowania. |
+| **Ustawienie nowego hasła** | `/reset-password` | Formularz nowego hasła i jego powtórzenia. Po zapisie użytkownik wraca do logowania. | Wymaga ważnego linku do resetu hasła. |
 | **Biblioteka** | `/library` | Własne i udostępnione światy z informacją o roli użytkownika. Otwieranie projektu i przycisk „Utwórz świat”. Pusta biblioteka zachęca do utworzenia pierwszego świata. | Zalogowany użytkownik; widzi tylko światy własne i te, do których otrzymał dostęp. |
 | **Otwarty projekt** | `/worlds/{id}` | Domyślnie otwiera „O świecie”, czyli wstęp/README świata. Wspólny nagłówek i zakładki prowadzą do grafów, kart, wydarzeń oraz placeholdera Spójność. Działania wynikają z macierzy 0.7. | Publiczny: odczyt bieżącej treści dla każdego. Ograniczony: Gość widzi tylko „O świecie”. Prywatny: wymagane członkostwo i odpowiednie uprawnienia. |
 | **Ustawienia projektu** | `/worlds/{id}/settings` | Podstawowe informacje, ustawienia prywatności i zarządzanie członkami według parametrów 0.7. Usunięcie świata i przekazanie roli Twórcy są osobnymi chronionymi operacjami. Powrót do projektu. | Twórca, Właściciele oraz Custom z `settings.read`; każda operacja wymaga własnego uprawnienia. |
@@ -287,14 +290,16 @@ Ustalenia punktu 0.3 obejmują siedem głównych stron i pomocniczy ekran tworze
 
 ### Podstawowe przejścia
 
-1. **Pierwsze użycie:** Odkrywaj → rejestracja → logowanie → biblioteka → tworzenie świata → prywatny projekt.
+1. **Pierwsze użycie.** Odkrywaj → rejestracja → potwierdzenie adresu e-mail z wiadomości → logowanie → biblioteka → tworzenie świata → prywatny projekt.
 2. **Powrót do pracy:** logowanie → biblioteka → własny lub udostępniony projekt → przeglądanie albo edycja zgodnie z rolą.
 3. **Prywatność:** projekt → ustawienia projektu → wybór `public`, `restricted` albo `private` przez uprawnioną osobę. Publiczny świat pojawia się w Odkrywaj; ograniczony udostępnia Gościowi tylko wstęp, a prywatny wymaga odpowiednio nadanego dostępu.
 4. **Przeglądanie przez Gościa:** Odkrywaj lub bezpośredni adres publicznego świata → odczyt projektu → opcjonalne logowanie i komentarz. Bezpośredni adres ograniczonego świata otwiera tylko „O świecie”.
 5. **Współpraca:** uprawniony zarządzający nadaje istniejącemu użytkownikowi rolę lub Custom; świat pojawia się w jego bibliotece. Tylko Twórca może nadać `owner`. Zaproszenia e-mail pozostają rozszerzeniem po MVP.
 6. **Historia:** uprawniona osoba otwiera historię z nagłówka, wybiera zestaw zmian i porównuje wersje dostępnych jej danych lub plików. Edycja treści dopisuje nowy zestaw zmian.
+7. **Brak wiadomości lub wygasły link.** Na ekranie logowania lub potwierdzenia adresu użytkownik może poprosić o nowy link weryfikacyjny bez ponownej rejestracji.
+8. **Zapomniane hasło.** Logowanie → „Nie pamiętam hasła” → podanie adresu → link z wiadomości → ustawienie nowego hasła → logowanie. Zmiana hasła w ustawieniach konta nadal wymaga podania obecnego hasła.
 
-Po zwykłym logowaniu użytkownik trafia do biblioteki. Jeśli logowanie zostało wywołane próbą otwarcia strony wymagającej konta, po powodzeniu wraca do tej strony, o ile adres jest bezpieczną ścieżką wewnątrz aplikacji i użytkownik ma wymagane uprawnienia. Cel powrotu należy zachować również przy przejściu przez rejestrację; przy niepoprawnym lub niedostępnym celu powrót prowadzi do biblioteki.
+Po zwykłym logowaniu użytkownik trafia do biblioteki. Jeśli logowanie zostało wywołane próbą otwarcia strony wymagającej konta, po powodzeniu wraca do tej strony, o ile adres jest bezpieczną ścieżką wewnątrz aplikacji i użytkownik ma wymagane uprawnienia. Cel powrotu należy zachować również przy przejściu przez rejestrację i potwierdzanie adresu. Brak bezpiecznego, dostępnego celu oznacza powrót do biblioteki.
 
 Próba wejścia na stronę wymagającą konta przez osobę niezalogowaną prowadzi do logowania bez ujawniania chronionej zawartości. Brak uprawnień po zalogowaniu uniemożliwia odczyt i edycję danych. Serwer sprawdza dostęp także przy bezpośrednich żądaniach, niezależnie od widoczności odnośników.
 
@@ -376,7 +381,9 @@ Szkic `myra.txt` stanowi odniesienie do celu produktu. Normatywne reguły WorldG
 
 Użytkownik może przejść cały proces:
 
-**konto → prywatny świat → karty → relacje i wydarzenia → widoki grafów i chronologia → publikacja → odczyt przez gościa.**
+**rejestracja → potwierdzenie adresu e-mail → logowanie → prywatny świat → karty → relacje i wydarzenia → widoki grafów i chronologia → publikacja → odczyt przez gościa.**
+
+Sprawdzenie kont obejmuje także ponowną wysyłkę linku weryfikacyjnego i odzyskanie dostępu po zapomnieniu hasła. Po resecie działa nowe hasło, a stare hasło i wykorzystany link są odrzucane. Scenariusze opisuje [etap 3](TODO.md#3-baza-danych-i-konta).
 
 Weryfikacja obejmuje współpracę i ochronę ról: Twórca nadaje `owner`, Właściciel nadaje rolę Redaktora lub zestaw Custom bez zwiększania własnych praw, a Redaktor edytuje i usuwa także cudzą treść. Właściciel nie może nadać `owner`, zmienić ani usunąć Twórcy lub całego świata. Przekazanie roli Twórcy istniejącemu Właścicielowi zachowuje dokładnie jednego Twórcę i zapisuje poprzedniego jako Właściciela.
 
@@ -400,7 +407,7 @@ Pierwszy zakres analizy obejmie 2–3 jawne, testowalne reguły, doprecyzowane p
 
 ## Dalsze etapy projektu
 
-- **Zaproszenia e-mail, poczta i CRON — etap 11:** rozszerzenie współpracy o zaproszenia z terminem ważności i ich obsługę.
+- **Zaproszenia i CRON w etapie 11.** Zaproszenia do świata korzystają z poczty wdrażanej w etapie 3. CRON usuwa wygasłe zaproszenia.
 - **Finalizacja i wdrożenie — etap 12:** końcowa weryfikacja, dokumentacja, eksport bazy i publikacja aplikacji.
 
 ## Funkcje odłożone poza pierwszą wersję

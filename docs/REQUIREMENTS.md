@@ -83,7 +83,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji) zawiera historyczne sprawdzenia infrastruktury z 2 listopada 2026 oraz późniejsze sprawdzenia strony głównej, błędów, komponentów i podglądów. Nie zastępują one aktualnych testów całej aplikacji.
 - Zmieniając status na „Zweryfikowane”, zapisz datę, rewizję, środowisko, scenariusz lub polecenie, oczekiwany i rzeczywisty wynik oraz ograniczenia. Wynik powinien pozwalać powtórzyć sprawdzenie, bez ujawniania haseł, tokenów i danych prywatnych.
 - Folder, plan, sam plik albo deklaracja w dokumentacji nie dowodzą wykonania całego kryterium. Zmiana kodu dotyczącego warunku wymaga ponownego sprawdzenia aktualności dowodu.
-- Podstawowe MVP obejmuje etapy 1–9, a kontrola spójności etap 10. Kryteria CRON, PHP Mailer i deploy nadal należą do planu końcowej wersji, odpowiednio w etapach 11–12; nie są pomijane jako „nie dotyczy”.
+- Podstawowe MVP obejmuje etapy 1–9. W [etapie 3](../TODO.md#3-baza-danych-i-konta) poczta do weryfikacji adresu i resetu hasła będzie pierwszym zastosowaniem PHP Mailer. Kontrola spójności pozostaje w etapie 10, zaproszenia i CRON w etapie 11, a wdrożenie w etapie 12.
 - Przygotowanie i odhaczenie TODO 0.10 oznacza rozszerzenie tej checklisty. Nie oznacza ukończenia 36 kryteriów ani uruchomienia opisanych scenariuszy.
 
 ## Tabela zbiorcza
@@ -141,7 +141,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Warunek akceptacji:** Środowisko Nginx, PHP i PostgreSQL uruchamia się według README, aplikacja jest osiągalna przez HTTP, usługi mają właściwą gotowość, a odtworzenie kontenera nie niszczy danych wolumenu.
 - **Weryfikacja:** Wykonać polecenia uruchomienia i sprawdzenia z README, ocenić stan usług i połączenie aplikacji z bazą. Nie usuwać danych ani wolumenów w celu testu.
 - **Dowód:** Istnieją [compose.yaml](../compose.yaml), [Dockerfile PHP](../docker/php/Dockerfile), [konfiguracja Nginx](../docker/nginx/default.conf) i [historyczny opis weryfikacji](../README.md#weryfikacja-konfiguracji). Nie uruchamiano środowiska ponownie w 0.10. Docelowo: aktualne wyniki uruchomienia, HTTP i trwałości danych z datą i rewizją.
-- **TODO:** 12.10, 12.12; polecenia bieżące w README.
+- **TODO:** 3.11, 3.16, 12.10, 12.12. Bieżące polecenia zawiera README.
 
 ### 3. Architektura aplikacji
 
@@ -156,7 +156,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Weryfikacja:** Sprawdzić poprawne adresy, błędne parametry, nieistniejące trasy i metody oraz chronione strony przez bezpośrednie żądania HTTP.
 - **Dowód:** Istnieją [router](../src/Core/Http/Router.php), [definicje tras](../config/routes.php) oraz integracja w [punkcie wejścia](../public/index.php). [Nginx](../docker/nginx/default.conf) przekazuje trasy aplikacji do PHP z metodą i query; `/`, `/index.php` i `/index.html` wskazują `HomeController`. Wyniki 400/404/405 otrzymują treść z [kontrolera błędów](../src/Controller/ErrorController.php) i [wspólnego widoku](../templates/errors/http.php); punkt wejścia obsługuje przechwycone awarie jako 500, zachowuje `Allow` przy 405 i pomija ciało przy `HEAD`. 27 listopada 2026 przegląd 1.9 potwierdził istniejące pokrycie poprawnych tras, błędnego formatu ID w izolowanej trasie regex i niedozwolonych metod. Przeszły 22 scenariusze routera, 40 kontrolerów bez pominięć, 34 HTTP i 12 odizolowanych awarii. [Mapa scenariuszy](../README.md#sprawdzenie-routingu) i [wyniki z rewizją](../README.md#weryfikacja-konfiguracji) rozróżniają testowy format ID od walidacji rekordów bazy. Chronione przepływy z 3.6 oraz rzeczywiste adresy, dane i uprawnienia modułów pozostają do implementacji i sprawdzenia; całe kryterium nie jest jeszcze spełnione.
 - **Aktualizacja 2.3 — 2026-12-05:** Dodano 12 stałych adresów [PreviewController](../src/Controller/PreviewController.php), wyłącznie GET/HEAD. Przeszły 73 scenariusze [HTTP](../tests/Integration/RoutingHttpTest.php), obejmujące podglądy, zasoby CSS/JS, ignorowanie query przy wyborze widoku i odrzucanie metod; rzeczywiste adresy modułów nadal zwracają 404. [Wyniki](../README.md#weryfikacja-konfiguracji) nie potwierdzają autoryzacji przyszłych modułów.
-- **TODO:** 1.2–1.7, 1.8–1.9, 2.3, 3.6.
+- **TODO:** 1.2–1.7, 1.8–1.9, 2.3, 3.6, 3.13–3.16.
 
 ### 5. Obiektowy backend
 
@@ -170,7 +170,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Warunek akceptacji:** ERD w Mermaid odzwierciedla rzeczywiście zaimplementowane tabele, klucze i liczności powiązań; aktualna wersja znajduje się bezpośrednio w README.
 - **Weryfikacja:** Porównać diagram z migracjami i schematem działającej bazy oraz sprawdzić jego renderowanie.
 - **Dowód:** 22 grudnia 2026 na bazie `bed2b63` ze zmianami roboczymi porównano [ERD w README](../README.md#erd-wdrożonego-schematu) z [migracją](../database/migrations/0001_create_users.sql), [rejestrem migracji](../src/Core/Database/MigrationRunner.php) i metadanymi PostgreSQL 18. [Weryfikacja](../README.md#weryfikacja-konfiguracji) potwierdziła zgodność trzech tabel, kluczy, indeksu e-maila i opcjonalnego powiązania konta z oznaczeniem demo oraz renderowanie w Mermaid. Po każdej zmianie schematu powtórzyć porównanie. [Model pojęciowy](../ARCHITECTURE.md#powiązania-i-liczności) obejmuje też przyszłe moduły.
-- **TODO:** 4.1, 12.6; aktualizacja przy zmianach modelu.
+- **TODO:** 3.13–3.15, 4.1, 12.6. ERD aktualizujemy przy zmianach modelu.
 
 ### 7. Git
 
@@ -192,14 +192,14 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Weryfikacja:** Sprawdzić wygenerowany HTML, powiązania etykiet i pól, strukturę nagłówków oraz scenariusze z danymi użytkownika.
 - **Dowód:** [Layout](../templates/layouts/main.php) zawiera strukturę dokumentu i `main`, a [nagłówek](../templates/partials/header.php), [nawigacja](../templates/partials/navigation.php) i [stopka](../templates/partials/footer.php) są współdzielonymi fragmentami. [Widok home.php](../templates/home.php) zawiera dotychczasowe sekcje i graf SVG. Tytuł oraz opis są kodowane w layoucie przy wstawianiu do HTML. W 2.2 dodano [komponent pola](../templates/components/form-field.php) z etykietami i opisami ARIA oraz [testy kodowania i semantyki komponentów](../tests/Unit/ComponentTest.php); pola sprawdzono w usuwanym roboczym podglądzie, bez formularzy biznesowych i danych użytkowników. Kontrakty opisuje [README — Komponenty interfejsu](../README.md#komponenty-interfejsu), a wyniki [weryfikacja](../README.md#weryfikacja-konfiguracji). Docelowo: pozostałe widoki oraz wyniki walidacji wygenerowanych stron.
 - **Aktualizacja 2.3 — 2026-12-05:** W 12 podglądach użyto wspólnego layoutu, pól z etykietami i nawigacji z `aria-current`. Kontrola przeglądarki objęła unikalność ID, jedną główną strukturę nagłówka i powiązania etykiet/ARIA; [wyniki](../README.md#weryfikacja-konfiguracji). Wyłączone pola nie tworzą działających formularzy biznesowych.
-- **TODO:** 1.5–1.7, 2.2–2.3, 3.4–3.8, 12.3.
+- **TODO:** 1.5–1.7, 2.2–2.3, 3.4–3.8, 3.13–3.15, 12.3.
 
 ### 10. PostgreSQL
 
 - **Warunek akceptacji:** Aplikacja zapisuje i odczytuje rzeczywiste dane PostgreSQL, uruchamia migracje, korzysta z parametrów zapytań i zachowuje dane po odtworzeniu kontenera.
 - **Weryfikacja:** Sprawdzić połączenie przez aplikację, migracje i scenariusze zapisu/odczytu oraz trwałość bez usuwania wolumenu.
 - **Dowód:** Istnieją [konfiguracja PostgreSQL](../compose.yaml), [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) i [ConnectionProvider](../src/Core/Database/ConnectionProvider.php). 18 grudnia 2026 przeszło 13 scenariuszy konfiguracji i 11 [rzeczywistego połączenia](../tests/Integration/DatabaseConnectionTest.php), obejmujących `SELECT 1`, wiązanie parametrów, UTF-8, natywne przygotowanie zapytań, współdzielenie PDO oraz bezpieczne błędy. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują także 118 scenariuszy regresji HTTP. W 3.3 [testy](../README.md#sprawdzenie-kont-i-migracji) potwierdziły migracje, zapis i odczyt kont oraz bezpieczne ponawianie seedów. Home i podglądy nie korzystają z PDO. Do sprawdzenia pozostają procesy HTTP oraz trwałość zapisanych kont po odtworzeniu kontenera.
-- **TODO:** 3.1–3.3, 4.1–4.2, 5.1, 6.2, 12.12.
+- **TODO:** 3.1–3.3, 3.13–3.16, 4.1–4.2, 5.1, 6.2, 12.12.
 
 ### 11. Złożoność bazy danych
 
@@ -220,7 +220,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Warunek akceptacji:** PHP obsługuje rzeczywiste żądania, walidację, operacje aplikacji i odpowiedzi, zgodnie z obiektową architekturą.
 - **Weryfikacja:** Sprawdzić składnię oraz rzeczywiste żądania i testy zmienionych przypadków użycia; wykazać wykonanie kodu PHP aplikacji.
 - **Dowód:** Istnieją [obraz PHP z pdo_pgsql](../docker/php/Dockerfile), [punkt wejścia](../public/index.php), [router](../src/Core/Http/Router.php) i [konfiguracja tras](../config/routes.php). [HomeController](../src/Controller/HomeController.php) składa [widok strony](../templates/home.php) z [layoutem](../templates/layouts/main.php) przez [wspólne renderowanie](../src/Controller/BaseController.php). [ErrorController](../src/Controller/ErrorController.php) obsługuje 400/404/405/500, a punkt wejścia przechwytuje nieoczekiwane wyjątki i zapewnia tekstową odpowiedź awaryjną. [Konfiguracja błędów PHP](../docker/php/conf.d/errors.ini) ukrywa diagnostykę przed użytkownikiem. Polecenia, datowane wyniki i ograniczenia opisują [README — Routing](../README.md#routing), [Błędy i logi](../README.md#błędy-i-logi) i [Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). Walidacja i operacje biznesowe we współpracujących warstwach pozostają do implementacji.
-- **TODO:** 1.1–1.9, 3.1–3.10, kolejne moduły.
+- **TODO:** 1.1–1.9, 3.1–3.16, kolejne moduły.
 
 ### 14. JavaScript
 
@@ -271,9 +271,9 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 ### 20. Logowanie
 
 - **Warunek akceptacji:** Poprawne dane logują użytkownika, błędne są odrzucane z bezpiecznym komunikatem, a hasła są weryfikowane na podstawie bezpiecznych skrótów. Powrót po logowaniu prowadzi tylko do dozwolonego adresu wewnętrznego.
-- **Weryfikacja:** Sprawdzić poprawne i błędne dane, nieistniejące konto, powrót do chronionej strony oraz bezpieczne komunikaty bez ujawniania haseł i szczegółów serwera.
+- **Weryfikacja:** Sprawdzić poprawne i błędne dane, nieistniejące konto, powrót do chronionej strony oraz bezpieczne komunikaty bez ujawniania haseł i szczegółów serwera. Po potwierdzeniu adresu sprawdzić logowanie, a po resecie hasła sprawdzić przyjęcie nowego i odrzucenie starego hasła.
 - **Dowód:** Istnieje [podgląd ekranu logowania](../templates/auth/login.php) z wyłączonymi polami i przyciskiem, bez wysyłanego formularza. Trasa `/preview/login` nie realizuje logowania; `/login` nadal zwraca 404. Brak weryfikacji danych, sesji i backendu logowania. Docelowo: aktywny formularz, klasy obsługi i wyniki scenariuszy bez sekretów.
-- **TODO:** 3.4–3.6, 3.10.
+- **TODO:** 3.4–3.6, 3.10, 3.13–3.16.
 
 ### 21. Sesja użytkownika
 
@@ -320,9 +320,9 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 ### 27. Security Bingo
 
 - **Warunek akceptacji:** Każda pozycja właściwej karty Security Bingo ma odpowiednią implementację i dowód. Zakres trzeba porównać z materiałem prowadzącego; przykładowe zabezpieczenia projektu nie są samodzielnie odtworzoną oficjalną kartą.
-- **Weryfikacja:** Po uzyskaniu karty przypisać jej punkty do kodu i testów. Sprawdzić właściwe dla projektu przypadki, m.in. autoryzację, izolację, CSRF, XSS, SQL Injection, sesje, Markdown i uploady.
+- **Weryfikacja:** Po uzyskaniu karty przypisać jej punkty do kodu i testów. Sprawdzić właściwe dla projektu przypadki, m.in. autoryzację, izolację, CSRF, XSS, SQL Injection, sesje, Markdown i uploady. Dla kont sprawdzić jednorazowość, przeznaczenie i ważność tokenów, limity wysyłki, neutralne odpowiedzi i brak sekretów w logach.
 - **Dowód:** Istnieją [reguły bezpieczeństwa pracy](../AGENTS.md), ochrona plików w [Nginx](../docker/nginx/default.conf) oraz [obsługa błędów aplikacji](../public/index.php) z ogólnym komunikatem 500 i [konfiguracją ukrywającą diagnostykę PHP](../docker/php/conf.d/errors.ini). Zakres i weryfikację opisują [README — Błędy i logi](../README.md#błędy-i-logi). Brak źródłowej karty Bingo i kompletnego raportu. Do uzupełnienia: karta oraz przypisanie implementacji i dowodów jej punktom; te zabezpieczenia nie potwierdzają całego kryterium.
-- **TODO:** 3.9, 4.8, 5.7–5.8, 5.12, 6.6–6.8, 8.6, 12.2, 12.9.
+- **TODO:** 3.9, 3.12–3.16, 4.8, 5.7–5.8, 5.12, 6.6–6.8, 8.6, 12.2, 12.9.
 
 ### 28. Brak replikacji kodu
 
@@ -343,7 +343,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Warunek akceptacji:** Interfejs PL/EN obejmuje nawigację, formularze, walidację i komunikaty błędów; wybór języka zachowuje się spójnie między stronami. Nie wymaga automatycznego tłumaczenia autorskiej treści świata.
 - **Weryfikacja:** Przejść istotne przepływy w obu językach, także błędne dane i puste stany; sprawdzić brak brakujących kluczy i problemów z dłuższymi etykietami.
 - **Dowód:** Istnieją słowniki [PL](../resources/lang/pl.php) i [EN](../resources/lang/en.php), po 243 zgodne klucze, [Translator](../src/Core/I18n/Translator.php), [wybór języka](../src/Core/I18n/LanguagePreference.php) oraz [layout](../templates/layouts/main.php) z dynamicznym `lang`. Nagłówek udostępnia PL/EN bez konta i JS. Poprawne query `lang` ma pierwszeństwo przed cookie, a domyślny język to PL; jawny język jest zachowany w lokalnych linkach. Tłumaczone są metadane, teksty interfejsu, etykiety, opisy dostępności i błędy 400/404/405/500; awaryjny tekst 500 pozostaje samodzielny i dwujęzyczny. Nazwy i treści świata nie są tłumaczone. Klucz `validation.required` i test przekazania zakodowanego błędu do pola przygotowują prezentację walidacji, bez reguł biznesowych. 9 grudnia 2026 na bazie `d1fe900` + zmiany robocze 2.5 przeszło 18 scenariuszy [TranslationTest](../tests/Unit/TranslationTest.php), 42 kontrolerów bez pominięć, 27 podglądów, 33 komponentów, 22 routera, 99 HTTP i 19 odizolowanych awarii — łącznie 260. [Opis i polecenia](../README.md#tłumaczenia-plen) obejmują kompletność słowników, interpolację i kodowanie, niedozwolony język, preferencję query/cookie, odpowiedzi obu języków oraz awarię katalogu/autoloadera. Pełne kryterium pozostaje częściowe do wdrożenia rzeczywistych formularzy, walidacji i procesów kolejnych modułów w obu językach.
-- **TODO:** 2.5, 12.5.
+- **TODO:** 2.5, 3.13–3.16, 12.5.
 
 ### 31. Testy jednostkowe
 
@@ -351,7 +351,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Weryfikacja:** Uruchomić udokumentowane polecenie testów i zachować wynik; sprawdzić, jakie zachowanie badają i czy odróżniają błąd od poprawnej realizacji.
 - **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing), [Kontrolery i widoki](../README.md#kontrolery-i-widoki) oraz [Komponenty interfejsu](../README.md#komponenty-interfejsu), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. W 2.2, 5 grudnia 2026, przeszły 33 scenariusze komponentów obejmujące kontrakty, kodowanie, semantykę pól, zagnieżdżanie i zachowanie buforów; regresja nadal zaliczyła 40 scenariuszy kontrolera. W 3.3 [UserTest](../tests/Unit/UserTest.php) zaliczył 11 izolowanych scenariuszy poprawnych, błędnych i granicznych dla ID, adresu i nazwy. [Polecenia](../README.md#sprawdzenie-kont-i-migracji) rozdzielają test modelu od integracji z PostgreSQL. Reguły światów pozostają do przetestowania wraz z ich wdrożeniem.
 - **Aktualizacja 2.3 — 2026-12-05:** Przeszło także 27 scenariuszy [podglądów](../tests/Unit/PreviewTest.php), z regresją kontrolerów, komponentów i routera. [Polecenia i wyniki](../README.md#podglądy-stron-i-nawigacja) dotyczą prezentacji i infrastruktury, więc nie zamykają kryterium testów domenowych.
-- **TODO:** 10.4, 12.12; testy reguł wraz z implementacją modułów.
+- **TODO:** 3.16, 10.4, 12.12. Testy reguł powstają wraz z implementacją modułów.
 
 ### 32. CRON
 
@@ -362,10 +362,10 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 ### 33. PHP Mailer
 
-- **Warunek akceptacji:** Zaproszenie jest wysyłane z PHP przez mechanizm zgodny z kryterium PHP Mailer, a błędy transportu nie ujawniają sekretów ani nie powodują utraty danych. Jeśli prowadzący wymaga konkretnej biblioteki, należy to potwierdzić przed jej wyborem.
-- **Weryfikacja:** Sprawdzić wiadomość zaproszenia w środowisku testowym, poprawny link, awarię transportu i bezpieczne komunikaty. Porównać wybrany mechanizm z dokładnym wymaganiem przedmiotu.
+- **Warunek akceptacji:** PHP wysyła wiadomości do potwierdzenia adresu i resetu hasła przez [wspólny serwis pocztowy](../ARCHITECTURE.md#poczta-i-tokeny-konta). Błędy transportu nie ujawniają sekretów ani nie powodują utraty danych. Przed wyborem mechanizmu trzeba potwierdzić, czy prowadzący wymaga konkretnej biblioteki.
+- **Weryfikacja:** W etapie 3 odebrać w Mailpit wiadomości weryfikacyjne, w tym ponownie wysłaną, oraz wiadomość do resetu hasła. Sprawdzić działanie linków, awarię SMTP i ponowienie próby. W etapie 11 powtórzyć test wysyłki dla zaproszenia do świata.
 - **Dowód:** Brak implementacji mailera, SMTP i dowodu wysyłki. Docelowo: kod, konfiguracja bez danych uwierzytelniających oraz bezpieczny zapis wyniku. Ta checklista nie zatwierdza instalacji biblioteki.
-- **TODO:** 11.1–11.4, 11.7, 12.9.
+- **TODO:** 3.11–3.16, 11.1–11.4, 11.7, 12.9.
 
 ### 34. Upload zdjęcia
 
@@ -379,7 +379,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Warunek akceptacji:** Konfiguracja i sekrety są dostarczane przez środowisko lub uzgodniony magazyn, bez wartości zaszytych w kodzie lub historii zmian świata. .env nie jest śledzony, a przykład konfiguracji nie zawiera prawdziwych sekretów.
 - **Weryfikacja:** Sprawdzić nazwy wymaganych zmiennych i ich odczyt przez aplikację, działanie bez wymaganej konfiguracji oraz ignorowanie .env. Nie wyświetlać wartości sekretów ani nie nadpisywać istniejącego pliku.
 - **Dowód:** Istnieją [.env.example](../.env.example), [odwołania do zmiennych w Compose](../compose.yaml) oraz [DatabaseConfig](../src/Core/Database/DatabaseConfig.php), odczytujący pięć `DB_*` ze środowiska procesu. W 3.1 sprawdzono wymagane wartości, typy, port, separację danych logowania od DSN, redakcję hasła w `var_dump` i błędy bez wartości konfiguracji; [wyniki](../README.md#weryfikacja-konfiguracji). `.env` pozostaje ignorowany, nie jest parsowany przez PHP ani zmieniany przez testy. Konfiguracja przyszłych modułów, w tym SMTP, pozostaje do wdrożenia i weryfikacji.
-- **TODO:** 3.1, 11.3, 12.10.
+- **TODO:** 3.1, 3.11–3.12, 3.16, 12.10.
 
 ### 36. Deploy
 
