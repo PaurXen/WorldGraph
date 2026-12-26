@@ -17,7 +17,9 @@ $languagePath = $data['languagePath'] ?? $data['currentPath'] ?? '/';
                 </svg>
                 <span>WorldGraph<span class="brand-dot">.</span></span>
             </a>
+<?php if (!($data['isAuth'] ?? false)): ?>
             <span class="template-label"><span class="status-dot" aria-hidden="true"></span> <?= $escapeHeader($translator->t(($data['isPreview'] ?? false) === true ? 'common.badge.preview' : 'common.badge.demo')) ?></span>
+<?php endif; ?>
         </div>
         <button class="button button--secondary theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>
             <svg class="theme-toggle__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">

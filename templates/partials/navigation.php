@@ -10,6 +10,9 @@ $navigationLinks = [
     ['label' => 'common.nav.account', 'href' => '/preview/account/settings'],
     ['label' => 'common.nav.previews', 'href' => '/preview'],
 ];
+if (!($data['isPreview'] ?? false)) {
+    $navigationLinks[] = ['label' => 'auth.register.link', 'href' => '/register'];
+}
 $currentPath = is_string($data['currentPath'] ?? null) ? $data['currentPath'] : null;
 $escapeNavigation = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 

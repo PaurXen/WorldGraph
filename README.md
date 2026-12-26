@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer, migracje PostgreSQL, model i repozytorium kont, opcjonalne dane demo i testy w Docker Compose.** Podglądy pokazują dane przykładowe i nie otwierają połączenia z bazą; rejestracja i logowanie pozostają do implementacji.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer, migracje PostgreSQL, model i repozytorium kont, opcjonalne dane demo i testy w Docker Compose.** [Rejestracja](#rejestracja--34) zapisuje konta w PostgreSQL. Podglądy pozostają statyczne. Logowanie jest zaplanowane w 3.5.
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -35,6 +35,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Konta i schemat bazy — 3.3](#konta-i-schemat-bazy--33)
   - [ERD wdrożonego schematu](#erd-wdrożonego-schematu)
   - [Sprawdzenie kont i migracji](#sprawdzenie-kont-i-migracji)
+- [Rejestracja — 3.4](#rejestracja--34)
 - [Kontenery i dane](#kontenery-i-dane)
 - [Przydatne polecenia](#przydatne-polecenia)
 - [Weryfikacja konfiguracji](#weryfikacja-konfiguracji)
@@ -75,9 +76,9 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
 
 Adres serwera: <http://localhost:8080> (lub port z `.env`). Żądania kierowane do PHP obsługuje `public/index.php`: podłącza autoloader Composera, rejestruje trasy z `config/routes.php` i przekazuje metodę oraz adres do routera. Dla `GET /`, `GET /index.php` i `GET /index.html` wywoływany jest `HomeController::index()`. Kontroler przekazuje tytuł i opis strony oraz składa `templates/home.php` z layoutem `templates/layouts/main.php` i fragmentami z `templates/partials/`. Odpowiedź pozostaje HTML w UTF-8; layout ładuje kolejno `tokens.css`, `components.css`, `navigation.css` i `style.css` z `public/assets/css/`. Strona zawiera dotychczasowe wprowadzenie do projektu oraz statyczny, przykładowy graf świata Asteria.
 
-Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Wspólna nawigacja prowadzi do Startu i podglądów stron, a logo do `/`. Sekcje strony głównej nadal mają adresy `/#idea` i `/#world-preview`.
+Adres `/index.html` jest aliasem tej samej strony obsługiwanym przez PHP, bez przekierowania. Dawny plik `public/index.html` został zastąpiony szablonami; treść ma jedno źródło. Dla `/` Nginx wewnętrznie przekazuje żądanie do `index.php`, również dla metod innych niż GET i HEAD. Na stronie głównej odnośnik „Zarejestruj się” prowadzi do [formularza rejestracji](http://localhost:8080/register). Logo prowadzi do `/`. Sekcje strony głównej nadal mają adresy `/#idea` i `/#world-preview`.
 
-Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. [Kod połączenia PDO](#połączenie-postgresql--31) jest przygotowany dla operacji kolejnych modułów; obecne strony go nie wywołują. [Repozytorium kont](#konta-i-schemat-bazy--33) jest obecnie używane przez seed i testy.
+Przedstawione postacie i powiązania są danymi demonstracyjnymi. Pod `/preview` znajduje się [katalog podglądów stron](#podglądy-stron-i-nawigacja). Adresy aplikacji bez odpowiadającego pliku lub katalogu trafiają do PHP; niezarejestrowana trasa otrzymuje 404 z routera. [Rejestracja](#rejestracja--34) korzysta z [repozytorium kont](#konta-i-schemat-bazy--33) dopiero po poprawnej walidacji formularza.
 
 ## Routing
 
@@ -113,7 +114,7 @@ Sprawdzenie połączenia Nginx z PHP wykonuje osobny test HTTP:
 docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 ```
 
-Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query, język w query/cookie oraz niedostępność chronionych plików i przyszłych tras modułów. Nie zmienia danych aplikacji ani nie tworzy endpointów. Oczekiwany wynik: `Routing HTTP tests: 99 scenarios passed.`; kod 1 oznacza niepowodzenie.
+Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query, język w query/cookie oraz niedostępność chronionych plików i przyszłych tras modułów. Sprawdza także dostępność formularza i odrzucenie zapisu bez tokenu CSRF. Nie zapisuje kont. Oczekiwany wynik to `Routing HTTP tests: 105 scenarios passed.`
 
 ### Sprawdzenie routingu
 
@@ -129,7 +130,7 @@ Zadanie 1.9 zamyka przegląd pokrycia i potwierdzenie istniejących testów szki
 | Błędny format żądania | Niepoprawne query `/?q=%GG` otrzymuje 400. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 | Odpowiedź na `HEAD` | `HEAD` dla strony oraz błędów 400 i 404 zachowuje właściwy status i zwraca puste ciało. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 
-Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej i stałe podglądy `/preview/...`, bez tras rekordów bazy. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania kont, ochrony tras i modułów danych w etapach 3–4 TODO.
+Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej, stałe podglądy `/preview/...`, `/register` i `/login`. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania kont, ochrony tras i modułów danych w etapach 3–4 TODO.
 
 Przegląd obejmuje także regresję renderowania w [ControllerTest.php](tests/Unit/ControllerTest.php) i odpowiedzi awaryjnych w [ErrorHandlingTest.php](tests/Integration/ErrorHandlingTest.php). Polecenia ich uruchomienia opisują sekcje [Kontrolery i widoki](#kontrolery-i-widoki) oraz [Błędy i logi](#błędy-i-logi).
 
@@ -225,7 +226,7 @@ Wybrano tłumaczenie po stronie PHP ze słownikami i cookie, aby pełny HTML i b
 
 | Plik | Odpowiedzialność |
 |---|---|
-| [pl.php](resources/lang/pl.php), [en.php](resources/lang/en.php) | Po 243 zgodne klucze zwykłego tekstu, w tym 16 tekstów stanów dodanych w 2.6; np. `common.nav.library`, `errors.404.title`, `validation.required`. |
+| [pl.php](resources/lang/pl.php), [en.php](resources/lang/en.php) | Po 262 zgodne klucze zwykłego tekstu, w tym 16 tekstów stanów dodanych w 2.6; np. `common.nav.library`, `errors.404.title`, `validation.required`. |
 | [Translator.php](src/Core/I18n/Translator.php) | `t($key, $parameters)`, interpolacja `{name}`, fallback do PL, odczyt z ustalonych plików, bezpieczne lokalne linki językowe. |
 | [LanguagePreference.php](src/Core/I18n/LanguagePreference.php) | Wybór języka z danych żądania i cookie, bez zapisu nagłówków i danych użytkownika. |
 | `public/index.php`, `config/routes.php` | Utworzenie tłumacza dla żądania, nagłówki i cookie, przekazanie do kontrolerów i błędów. |
@@ -233,7 +234,7 @@ Wybrano tłumaczenie po stronie PHP ze słownikami i cookie, aby pełny HTML i b
 
 Brakujący klucz EN korzysta z polskiego odpowiednika; całkiem nieznany zwraca nazwę klucza. Test zgodności słowników ma wykrywać takie braki przed ukończeniem zmiany. Tłumacz zwraca tekst, a nie HTML; szablony i istniejące komponenty kodują również podstawione parametry. Przy braku autoloadera, katalogu lub renderera błędu awaryjna odpowiedź 500 pozostaje stałym tekstem PL/EN, bez zależności od tłumacza. Zachowano statusy, `Allow`, `Cache-Control: no-store` dla awarii i puste ciało HEAD.
 
-Walidacja biznesowa kont i edycji danych powstanie w odpowiednich modułach. Obecnie `validation.required` oraz test przetłumaczonego błędu pola potwierdzają przekazywanie komunikatu i kodowanie niezaufanego parametru z zachowaniem `aria-invalid`/`aria-describedby`; nie oznacza to działania rejestracji, logowania ani formularzy zapisu.
+W [rejestracji](#rejestracja--34) komunikaty walidacji są tłumaczone po stronie PHP. Komponent pola koduje wartości i błędy oraz wiąże opisy z polem przez `aria-invalid` i `aria-describedby`.
 
 Test tłumaczeń uruchom poleceniem:
 
@@ -375,11 +376,11 @@ W 2.3 przygotowano osobne strony do oceny układu i przejść przed wdrożeniem 
 
 Każdy podgląd ma komunikat o danych przykładowych. Pola i przyciski operacji są wyłączone, nie ma wysyłanych formularzy, logowania, sesji, zapisu ani odczytu bazy. Wyszukiwanie i filtrowanie są jedynie elementami układu. Karty katalogów prowadzą do jednego przykładowego świata Asteria, co wyjaśnia tekst strony. Graf i Spójność zawierają TBI: grafy pozostają w etapach 7 i 9 podstawowego MVP, a analiza spójności w etapie 10 extended MVP. Podgląd nie przydziela ról ani dostępu do rzeczywistych danych.
 
-[PreviewController](src/Controller/PreviewController.php) zawiera stały katalog `PATHS` oraz mapę stron `PAGES`, przygotowuje dane przykładowe i korzysta z istniejącego `BaseController`. [Konfiguracja tras](config/routes.php) wiąże każdy adres z określoną stroną; query nie wybiera szablonu, świata ani roli. Dostępne są tylko `GET` i `HEAD`; pozostałe metody zwracają 405 z `Allow: GET, HEAD`. `/`, `/index.php` i `/index.html` zachowują stronę główną. Docelowe adresy, np. `/login`, `/library`, `/worlds/42` i `/account/settings`, nadal zwracają 404.
+[PreviewController](src/Controller/PreviewController.php) zawiera stały katalog `PATHS` oraz mapę stron `PAGES`, przygotowuje dane przykładowe i korzysta z istniejącego `BaseController`. [Konfiguracja tras](config/routes.php) wiąże każdy adres z określoną stroną; query nie wybiera szablonu, świata ani roli. Dostępne są tylko `GET` i `HEAD`; pozostałe metody zwracają 405 z `Allow: GET, HEAD`. `/`, `/index.php` i `/index.html` zachowują stronę główną. Adresy `/library`, `/worlds/42` i `/account/settings` nadal zwracają 404. Osobne trasy `/register` i `/login` opisuje [rejestracja](#rejestracja--34).
 
 Widoki znajdują się w `templates/preview/`, `discover/`, `library/`, `worlds/`, `account/` i `auth/`. Wspólne `templates/partials/world-header.php` zawiera nagłówek przykładowego świata, pięć zakładek i osobny odnośnik ustawień. Każda zakładka ma własny adres. Layout dołącza `preview.css` i komunikat tylko do podglądów; wszystkie strony korzystają z tych samych tokenów i komponentów obu motywów Sahara.
 
-[Wspólna nawigacja](templates/partials/navigation.php) ma jedną listę sześciu odnośników: Start, Odkrywaj, Biblioteka, Świat, Ustawienia konta i Podglądy. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Po wejściu bezpośrednim adresem skrypt pokazuje aktywną zakładkę świata, a podczas przechodzenia klawiaturą daje pierwszeństwo odnośnikowi z fokusem. Obsługuje `focusin`, zmianę szerokości i zakończenie ładowania fontów; przewija wyłącznie pasek, bez samoczynnego przenoszenia fokusu.
+[Wspólna nawigacja](templates/partials/navigation.php) zawiera Start, Odkrywaj, Bibliotekę, Świat, Ustawienia konta i Podglądy. Poza podglądami ma też odnośnik „Zarejestruj się”. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Po wejściu bezpośrednim adresem skrypt pokazuje aktywną zakładkę świata, a podczas przechodzenia klawiaturą daje pierwszeństwo odnośnikowi z fokusem. Obsługuje `focusin`, zmianę szerokości i zakończenie ładowania fontów; przewija wyłącznie pasek, bez samoczynnego przenoszenia fokusu.
 
 Testy podglądów i regresji:
 
@@ -392,7 +393,7 @@ docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 docker compose exec -T php php tests/Integration/ErrorHandlingTest.php
 ```
 
-[PreviewTest](tests/Unit/PreviewTest.php) sprawdza 29 scenariuszy: wybór stron, stałe trasy, ignorowanie query przy wyborze widoku, metody HTTP, aktywne zakładki, nieaktywne pola, TBI, galerię stanów PL/EN i zachowanie strony głównej. Test HTTP sprawdza również zasoby CSS/JS oraz brak docelowych tras modułów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
+[PreviewTest](tests/Unit/PreviewTest.php) sprawdza 29 scenariuszy: wybór stron, stałe trasy, ignorowanie query przy wyborze widoku, metody HTTP, aktywne zakładki, nieaktywne pola, TBI, galerię stanów PL/EN i zachowanie strony głównej. Test HTTP sprawdza również zasoby CSS/JS oraz niedostępność przyszłych tras światów. Datowane wyniki znajdują się w [weryfikacji konfiguracji](#weryfikacja-konfiguracji).
 
 Sprawdzenie ręczne:
 
@@ -400,9 +401,9 @@ Sprawdzenie ręczne:
 2. Przy szerokości 390 px przejdź Tabem przez skip-link, logo, przełącznik motywu i przycisk menu. Otwórz menu Enterem lub spacją, przejdź do odnośników i zamknij je Escape. Sprawdź fokus i zachowanie po zmianie szerokości na 1440 px oraz z powrotem.
 3. Wejdź bezpośrednio na `/preview/world/consistency`: aktywna zakładka powinna być widoczna w przewijanym pasku. Przejdź do pozostałych zakładek i ustawień świata.
 4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
-5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` i `/worlds/42` powinny zwrócić 404.
+5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` wyświetla informację o niedostępności logowania (200), a `/worlds/42` zwraca 404.
 
-Backend i operacje tych stron pozostają w etapach 3–9. Motywy wdrożono w 2.4, podstawowe PL/EN w 2.5, a wzorce stanów przygotowano w 2.6. Kontrola 2.7 dotyczy obecnego interfejsu; pełna ocena gotowej aplikacji należy do 12.4.
+Aktywny formularz rejestracji ma własny adres `/register`. Motywy wdrożono w 2.4, podstawowe PL/EN w 2.5, a wzorce stanów przygotowano w 2.6. Kontrola 2.7 dotyczy obecnego interfejsu; pełna ocena gotowej aplikacji należy do 12.4.
 
 ## Błędy i logi
 
@@ -584,6 +585,34 @@ docker compose exec -T php php tests/Integration/SeedTest.php
 ```
 
 Sprawdź, czy każdy skrypt kończy się powodzeniem i kodem `0`. Zakres i wyniki opisuje [weryfikacja konfiguracji](#weryfikacja-konfiguracji).
+
+## Rejestracja — 3.4
+
+Po [uruchomieniu środowiska i migracji](#uruchomienie-środowiska-lokalnego) wybierz „Zarejestruj się” na stronie głównej lub otwórz [formularz rejestracji](http://localhost:8080/register). Formularz działa bez JavaScriptu i wymaga cookie sesji. [Podgląd](http://localhost:8080/preview/register) pozostaje nieaktywny.
+
+| Żądanie | Wynik |
+|---|---|
+| `GET /register` | Formularz PL/EN z tokenem CSRF w anonimowej sesji. |
+| `POST /register` bez prawidłowego tokenu | 403, komunikat o sesji i formularz do ponowienia próby. |
+| `POST /register` z błędnymi polami | 422, komunikaty przy polach, zachowana nazwa i adres, puste pola haseł. |
+| `POST /register` z poprawnymi danymi | 303 do `/login`. Nowy adres tworzy konto. Zajęty adres pozostawia konto bez zmian. Obie odpowiedzi mają ten sam komunikat po przekierowaniu. |
+| `GET /login` | Informacja o niedostępności logowania. Po zgłoszeniu rejestracji pojawia się też jednorazowy komunikat. |
+
+Nazwę i adres sprawdza [model konta](#konta-i-schemat-bazy--33). Hasło musi zawierać 15–128 znaków Unicode. Spacje na początku i końcu są częścią hasła. Oba wpisy muszą się zgadzać. W bazie zapisywany jest wyłącznie skrót Argon2id. Rejestracja nie loguje użytkownika. Logowanie należy do 3.5, a wysyłka linku weryfikacyjnego do 3.13.
+
+**Sprawdzenie bez tworzenia kont w lokalnej bazie**
+
+1. Wyślij pusty formularz. Sprawdź komunikat, fokus i opisy wszystkich czterech pól. Wpisz nazwę i adres, podaj różne hasła i ponów próbę. Pola haseł powinny być puste po błędzie.
+2. Sprawdź wersję [angielską](http://localhost:8080/register?lang=en) i oba motywy. Przejdź do `/login` i wróć przez odnośnik rejestracji.
+3. Uruchom testy. Poprawne wysłanie formularza w przeglądarce zapisuje rzeczywiste konto. Test integracyjny wykonuje zapis i próbę duplikatu w osobnym schemacie PostgreSQL, który usuwa po zakończeniu.
+
+```powershell
+docker compose exec -T php php tests/Unit/PasswordPolicyTest.php
+docker compose exec -T php php tests/Integration/RegistrationHttpTest.php
+docker compose exec -T php php tests/Integration/RoutingHttpTest.php
+```
+
+[Test reguł hasła](tests/Unit/PasswordPolicyTest.php) sprawdza granice długości i UTF-8. [Test rejestracji](tests/Integration/RegistrationHttpTest.php) uruchamia lokalny serwer PHP z osobnym `search_path` i rzeczywistym punktem wejścia aplikacji. [Test routingu](tests/Integration/RoutingHttpTest.php) sprawdza Nginx i PHP-FPM. [Podział odpowiedzialności](ARCHITECTURE.md#rejestracja--34) i [wyniki](#weryfikacja-konfiguracji) opisują zakres kontroli.
 
 ## Kontenery i dane
 
@@ -784,5 +813,11 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 - [SeedTest](tests/Integration/SeedTest.php) uruchomił prawdziwe polecenia CLI w osobnych procesach. Potwierdził odczyt stanu bez zapisów, odrzucenie równoległego uruchomienia obu narzędzi, brakujących migracji i hasła, wycofanie całego zestawu przy kolizji drugiego adresu, dwa różne poprawne hashe oraz zachowanie zmian kont przy ponowieniu. PostgreSQL zablokował usunięcie powiązanego konta przez `ON DELETE RESTRICT`.
 - Testy integracyjne użyły osobnych schematów i usunęły je po wykonaniu. Następnie zastosowano migrację w lokalnej bazie. Stan zmienił się z `pending` na `applied`. Sprawdzono jeden wpis migracji, zero kont i zero oznaczeń demo. Dane demonstracyjne utworzono wyłącznie w teście. Porównano kolumny, indeksy i klucze z [ERD](#erd-wdrożonego-schematu) i sprawdzono renderowanie trzech tabel i ich powiązania w Mermaid 11.12.2 w odizolowanym Edge.
 - Ponownie przeszło 13 scenariuszy konfiguracji, 11 połączenia, 99 routingu HTTP i 19 obsługi awarii. Testy nie obejmowały rejestracji, logowania ani odtwarzania kontenera z danymi użytkowników.
+
+**Rejestracja 3.4, 22 grudnia 2026** — gałąź `data-base`, baza `23bd76f` ze zmianami roboczymi.
+
+- Składnia 19 plików PHP i wszystkie 15 skryptów testowych przeszły w kontenerze PHP. Wśród nich było 8 scenariuszy reguł hasła, 105 routingu HTTP przez Nginx i 19 obsługi awarii. Test kontrolerów nie pominął żadnego scenariusza.
+- [Test rejestracji](#rejestracja--34) potwierdził odrzucenie niewłaściwego CSRF i błędnych pól, bezpieczne wyświetlanie danych, kontrolowaną odpowiedź 500 przy braku tabeli, poprawność skrótu Argon2id, zachowanie spacji, identyczną odpowiedź dla nowego i zajętego adresu oraz brak nadpisania konta. Zapis sprawdzono w izolowanym schemacie przez osobny proces PHP, bez tworzenia kont w schemacie aplikacji.
+- W Edge 159.0.4402.72 sprawdzono formularz w PL i EN w obu motywach przy 320, 768, 1120 i 1440 px. Nie wystąpiło poziome przewijanie strony. Przy 320 i 1440 px sprawdzono Tab, Enter, fokus po błędzie, powiązania komunikatów z polami oraz wysłanie pustego formularza także bez JS. Kontrola dotyczyła lokalnego HTTP przy domyślnym powiększeniu. Nie obejmowała HTTPS, audytu WCAG ani logowania.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).

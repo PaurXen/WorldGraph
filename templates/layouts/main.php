@@ -20,6 +20,8 @@ declare(strict_types=1);
     <link rel="stylesheet" href="/assets/css/style.css">
 <?php if ($data['isPreview'] ?? false): ?>
     <link rel="stylesheet" href="/assets/css/preview.css">
+<?php elseif ($data['isAuth'] ?? false): ?>
+    <link rel="stylesheet" href="/assets/css/auth.css">
 <?php endif; ?>
     <script src="/assets/js/navigation.js" defer></script>
 </head>
