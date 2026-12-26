@@ -18,6 +18,11 @@ abstract class BaseController
         $this->translator = $translator ?? new Translator();
     }
 
+    protected function redirect(string $path): void
+    {
+        header('Location: ' . $this->translator->url($path), true, 303);
+    }
+
     protected function render(string $view, array $data = [], ?string $layout = null): void
     {
         $templateFile = $this->resolveTemplate($view);

@@ -33,3 +33,12 @@
     text-underline-offset: 0.2em;
 }
 .auth-links a:hover { color: var(--color-accent-hover); }
+
+.account-details { margin: 0; }
+.account-details dt { color: var(--color-text-muted); font-size: var(--text-sm); }
+.account-details dd { margin: 0; font-size: 1rem; font-weight: var(--font-weight-semibold); }
+.account-details dd + dt { margin-top: var(--space-4); }
+.library-placeholder { justify-items: center; text-align: center; }
+.library-placeholder svg { color: var(--color-accent); }
+.library-placeholder h2 { font-size: var(--text-lg); }
+.library-placeholder p { color: var(--color-text-muted); }

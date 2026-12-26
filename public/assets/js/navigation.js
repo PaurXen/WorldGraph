@@ -40,6 +40,7 @@
     }
 
     const mobile = window.matchMedia('(max-width: 1100px)');
+    const account = header.querySelector('.account-menu');
 
     const setExpanded = (expanded, returnFocus = false) => {
         const open = mobile.matches && expanded;
@@ -69,6 +70,21 @@
         }
     });
 
+    if (account) {
+        const closeOutside = (event) => {
+            if (account.open && !account.contains(event.target)) {
+                account.open = false;
+            }
+        };
+        document.addEventListener('click', closeOutside);
+        document.addEventListener('focusin', closeOutside);
+        account.addEventListener('toggle', () => {
+            if (account.open && mobile.matches) {
+                setExpanded(false);
+            }
+        });
+    }
+
     navigation.addEventListener('click', (event) => {
         if (mobile.matches && event.target instanceof Element && event.target.closest('a[href]')) {
             setExpanded(false, navigation.contains(document.activeElement));
@@ -76,7 +92,14 @@
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && mobile.matches && toggle.getAttribute('aria-expanded') === 'true') {
+        if (event.key !== 'Escape') {
+            return;
+        }
+        if (account?.open) {
+            event.preventDefault();
+            account.open = false;
+            account.querySelector('summary').focus();
+        } else if (mobile.matches && toggle.getAttribute('aria-expanded') === 'true') {
             event.preventDefault();
             setExpanded(false, true);
         }

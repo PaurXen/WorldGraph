@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer, migracje PostgreSQL, model i repozytorium kont, opcjonalne dane demo i testy w Docker Compose.** [Rejestracja](#rejestracja--34) zapisuje konta w PostgreSQL. Podglądy pozostają statyczne. Logowanie jest zaplanowane w 3.5.
+**Aktualny status: strona startowa i 12 podglądów stron w szablonach PHP, interfejs PL/EN z zapamiętywaniem języka, wspólny layout Sahara z jasnym i ciemnym motywem, nawigacja desktopowa i mobilna, współdzielone komponenty, lokalne fonty, kontrolowane odpowiedzi błędów, własny router PHP, Nginx, autoloading Composer, migracje PostgreSQL, model i repozytorium kont, opcjonalne dane demo i testy w Docker Compose.** [Rejestracja](#rejestracja--34) zapisuje konta w PostgreSQL. Podglądy pozostają statyczne. Działa [logowanie, ochrona biblioteki i ustawień konta oraz wylogowanie](#logowanie-i-sesja--3537).
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -36,7 +36,9 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
   - [ERD wdrożonego schematu](#erd-wdrożonego-schematu)
   - [Sprawdzenie kont i migracji](#sprawdzenie-kont-i-migracji)
 - [Rejestracja — 3.4](#rejestracja--34)
+- [Logowanie i sesja — 3.5–3.7](#logowanie-i-sesja--3537)
 - [Kontenery i dane](#kontenery-i-dane)
+  - [Lokalny pgAdmin](#lokalny-pgadmin)
 - [Przydatne polecenia](#przydatne-polecenia)
 - [Weryfikacja konfiguracji](#weryfikacja-konfiguracji)
 
@@ -54,6 +56,8 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
 
 2. Ustaw własne, niepuste `POSTGRES_PASSWORD` w `.env`. Plik jest ignorowany przez Git. `APP_PORT` domyślnie wynosi `8080`; zmień go, jeśli port jest zajęty.
 
+   Przy pierwszym uruchomieniu utwórz obok `.env` plik `.env.pgadmin-password`, jeśli jeszcze go nie ma. Wpisz w nim tylko silne, osobne hasło do [pgAdmin](#lokalny-pgadmin) w jednej linii. Git ignoruje ten plik. Zachowaj istniejący plik przy kolejnych uruchomieniach.
+
 3. Sprawdź konfigurację, zbuduj obraz PHP i uruchom kontenery:
 
    ```sh
@@ -61,6 +65,8 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose up -d --build --wait
    docker compose ps
    ```
+
+   Domyślnie uruchomią się Nginx, PHP, PostgreSQL oraz [pgAdmin](http://127.0.0.1:5050/). Jeśli chcesz uruchomić samą aplikację z bazą bez przygotowywania pliku hasła panelu, użyj `docker compose up -d --build --wait nginx`. Compose uruchomi również zależne usługi `php` i `db`.
 
 4. Wygeneruj autoloading PHP przy pierwszym uruchomieniu i po zmianie `composer.lock`:
 
@@ -114,7 +120,7 @@ Sprawdzenie połączenia Nginx z PHP wykonuje osobny test HTTP:
 docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 ```
 
-Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query, język w query/cookie oraz niedostępność chronionych plików i przyszłych tras modułów. Sprawdza także dostępność formularza i odrzucenie zapisu bez tokenu CSRF. Nie zapisuje kont. Oczekiwany wynik to `Routing HTTP tests: 105 scenarios passed.`
+Domyślnym adresem jest `http://nginx` w sieci Compose; inny adres można przekazać jako pierwszy argument skryptu. Test sprawdza treść i strukturę strony pod trzema adresami i 12 podglądów, treść i typ CSS/JS, komunikaty błędów, metody, błędne query, język w query/cookie oraz niedostępność chronionych plików i przyszłych tras modułów. Sprawdza także formularze konta, ochronę tras i odrzucenie POST bez tokenu CSRF. Nie zapisuje kont. Oczekiwany wynik to `Routing HTTP tests: 112 scenarios passed.`
 
 ### Sprawdzenie routingu
 
@@ -130,7 +136,7 @@ Zadanie 1.9 zamyka przegląd pokrycia i potwierdzenie istniejących testów szki
 | Błędny format żądania | Niepoprawne query `/?q=%GG` otrzymuje 400. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 | Odpowiedź na `HEAD` | `HEAD` dla strony oraz błędów 400 i 404 zachowuje właściwy status i zwraca puste ciało. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 
-Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej, stałe podglądy `/preview/...`, `/register` i `/login`. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania kont, ochrony tras i modułów danych w etapach 3–4 TODO.
+Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej, stałe podglądy `/preview/...`, `/register`, `/login`, `/logout`, `/library` i `/account/settings`. Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania modułu światów w etapie 4.
 
 Przegląd obejmuje także regresję renderowania w [ControllerTest.php](tests/Unit/ControllerTest.php) i odpowiedzi awaryjnych w [ErrorHandlingTest.php](tests/Integration/ErrorHandlingTest.php). Polecenia ich uruchomienia opisują sekcje [Kontrolery i widoki](#kontrolery-i-widoki) oraz [Błędy i logi](#błędy-i-logi).
 
@@ -154,11 +160,11 @@ Strona główna korzysta z następującego podziału:
 |---|---|
 | `templates/layouts/main.php` | Dokument HTML, metadane, CSS, odnośnik „Przejdź do treści” i `main` z treścią widoku. |
 | `templates/partials/header.php` | Logo, nagłówek i dołączenie wspólnej nawigacji. |
-| `templates/partials/navigation.php` | Jedna lista odnośników do Startu i podglądów stron, wspólna dla komputerów i telefonów. |
+| `templates/partials/navigation.php` | Odnośniki zależne od stanu sesji, menu konta i osobna nawigacja demonstracyjna na stronach podglądu. |
 | `templates/partials/footer.php` | Stopka i powrót na początek bieżącej strony. |
 | `templates/home.php` | Sekcje strony demonstracyjnej oraz przykładowy graf SVG. |
 
-Fragmenty są dołączane ze stałych ścieżek projektu. Zachowano treść strony głównej i graf demonstracyjny; strona nie wymaga bazy. W 2.3 dodano osobne szablony podglądów oraz nagłówek i zakładki przykładowego świata. Operacje modułów powstaną w kolejnych etapach: konta w 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9.
+Fragmenty są dołączane ze stałych ścieżek projektu. Zachowano treść strony głównej i graf demonstracyjny; strona bez zalogowanego użytkownika nie wymaga bazy. W 2.3 dodano osobne szablony podglądów oraz nagłówek i zakładki przykładowego świata. Operacje modułów powstaną w kolejnych etapach: konta w 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9.
 
 Testy renderowania uruchamia się bez dodatkowego frameworka:
 
@@ -376,11 +382,11 @@ W 2.3 przygotowano osobne strony do oceny układu i przejść przed wdrożeniem 
 
 Każdy podgląd ma komunikat o danych przykładowych. Pola i przyciski operacji są wyłączone, nie ma wysyłanych formularzy, logowania, sesji, zapisu ani odczytu bazy. Wyszukiwanie i filtrowanie są jedynie elementami układu. Karty katalogów prowadzą do jednego przykładowego świata Asteria, co wyjaśnia tekst strony. Graf i Spójność zawierają TBI: grafy pozostają w etapach 7 i 9 podstawowego MVP, a analiza spójności w etapie 10 extended MVP. Podgląd nie przydziela ról ani dostępu do rzeczywistych danych.
 
-[PreviewController](src/Controller/PreviewController.php) zawiera stały katalog `PATHS` oraz mapę stron `PAGES`, przygotowuje dane przykładowe i korzysta z istniejącego `BaseController`. [Konfiguracja tras](config/routes.php) wiąże każdy adres z określoną stroną; query nie wybiera szablonu, świata ani roli. Dostępne są tylko `GET` i `HEAD`; pozostałe metody zwracają 405 z `Allow: GET, HEAD`. `/`, `/index.php` i `/index.html` zachowują stronę główną. Adresy `/library`, `/worlds/42` i `/account/settings` nadal zwracają 404. Osobne trasy `/register` i `/login` opisuje [rejestracja](#rejestracja--34).
+[PreviewController](src/Controller/PreviewController.php) zawiera stały katalog `PATHS` oraz mapę stron `PAGES`, przygotowuje dane przykładowe i korzysta z istniejącego `BaseController`. [Konfiguracja tras](config/routes.php) wiąże każdy adres z określoną stroną; query nie wybiera szablonu, świata ani roli. Dostępne są tylko `GET` i `HEAD`; pozostałe metody zwracają 405 z `Allow: GET, HEAD`. `/`, `/index.php` i `/index.html` zachowują stronę główną. Adres `/worlds/42` nadal zwraca 404. Rzeczywiste trasy konta opisują [rejestracja](#rejestracja--34) i [logowanie](#logowanie-i-sesja--3537).
 
 Widoki znajdują się w `templates/preview/`, `discover/`, `library/`, `worlds/`, `account/` i `auth/`. Wspólne `templates/partials/world-header.php` zawiera nagłówek przykładowego świata, pięć zakładek i osobny odnośnik ustawień. Każda zakładka ma własny adres. Layout dołącza `preview.css` i komunikat tylko do podglądów; wszystkie strony korzystają z tych samych tokenów i komponentów obu motywów Sahara.
 
-[Wspólna nawigacja](templates/partials/navigation.php) zawiera Start, Odkrywaj, Bibliotekę, Świat, Ustawienia konta i Podglądy. Poza podglądami ma też odnośnik „Zarejestruj się”. To nawigacja demonstracyjna, bez rozróżniania zalogowanych osób i ról. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Po wejściu bezpośrednim adresem skrypt pokazuje aktywną zakładkę świata, a podczas przechodzenia klawiaturą daje pierwszeństwo odnośnikowi z fokusem. Obsługuje `focusin`, zmianę szerokości i zakończenie ładowania fontów; przewija wyłącznie pasek, bez samoczynnego przenoszenia fokusu.
+[Wspólna nawigacja](templates/partials/navigation.php) w podglądach zawiera Start, Odkrywaj, Bibliotekę, Świat, Ustawienia konta i Podglądy. Na stronie głównej i ekranach konta zestaw odnośników zależy od stanu sesji. `aria-current="page"` oznacza dokładnie bieżący adres. Do 1100 px włącznie [navigation.js](public/assets/js/navigation.js), ładowany przez `defer`, udostępnia zwijane menu. Przycisk działa z klawiatury; Escape zamyka menu i przywraca fokus, a zmiana szerokości nie pozostawia fokusu w ukrytym elemencie. Bez JavaScript odnośniki pozostają widoczne. [navigation.css](public/assets/css/navigation.css) zawiera reguły nagłówka i menu, a [preview.css](public/assets/css/preview.css) układy podglądów i przewijany poziomo pasek zakładek. Po wejściu bezpośrednim adresem skrypt pokazuje aktywną zakładkę świata, a podczas przechodzenia klawiaturą daje pierwszeństwo odnośnikowi z fokusem. Obsługuje `focusin`, zmianę szerokości i zakończenie ładowania fontów; przewija wyłącznie pasek, bez samoczynnego przenoszenia fokusu.
 
 Testy podglądów i regresji:
 
@@ -401,7 +407,7 @@ Sprawdzenie ręczne:
 2. Przy szerokości 390 px przejdź Tabem przez skip-link, logo, przełącznik motywu i przycisk menu. Otwórz menu Enterem lub spacją, przejdź do odnośników i zamknij je Escape. Sprawdź fokus i zachowanie po zmianie szerokości na 1440 px oraz z powrotem.
 3. Wejdź bezpośrednio na `/preview/world/consistency`: aktywna zakładka powinna być widoczna w przewijanym pasku. Przejdź do pozostałych zakładek i ustawień świata.
 4. Wyłącz JavaScript i odśwież stronę: główne odnośniki powinny pozostać dostępne. Włącz JavaScript ponownie po kontroli.
-5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` wyświetla informację o niedostępności logowania (200), a `/worlds/42` zwraca 404.
+5. Sprawdź `curl.exe -i -X POST http://localhost:8080/preview/login`: oczekiwane 405 i `Allow: GET, HEAD`. `/login` wyświetla działający formularz dla osoby niezalogowanej (200), a `/worlds/42` zwraca 404.
 
 Aktywny formularz rejestracji ma własny adres `/register`. Motywy wdrożono w 2.4, podstawowe PL/EN w 2.5, a wzorce stanów przygotowano w 2.6. Kontrola 2.7 dotyczy obecnego interfejsu; pełna ocena gotowej aplikacji należy do 12.4.
 
@@ -479,7 +485,7 @@ $database = new ConnectionProvider(DatabaseConfig::fromEnvironment());
 $pdo = $database->getConnection();
 ```
 
-Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Nie rozpoczyna ani nie zatwierdza transakcji. Repozytoria otrzymują PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Punkt wejścia, rejestracja tras, `HomeController` i `PreviewController` nie otwierają PDO. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata. [Punkt 3.2](#migracje-i-dane-demonstracyjne--32) ustala procedurę migracji i danych demonstracyjnych. Narzędzia i model konta dodano w [3.3](#konta-i-schemat-bazy--33).
+Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Nie rozpoczyna ani nie zatwierdza transakcji. Repozytoria otrzymują PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Rejestracja tras i podglądy nie otwierają PDO. `HomeController` pobiera dane konta dopiero dla sesji z identyfikatorem użytkownika. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata. [Punkt 3.2](#migracje-i-dane-demonstracyjne--32) ustala procedurę migracji i danych demonstracyjnych. Narzędzia i model konta dodano w [3.3](#konta-i-schemat-bazy--33).
 
 Sprawdzenie w istniejącym środowisku Docker Compose:
 
@@ -534,7 +540,7 @@ Pierwszy zapis dwóch nowych kont zwróci `0001_demo_users.php - 2 added`. Gdy o
 docker compose exec -T php php bin/seed.php
 ```
 
-Oczekiwany wynik to `0001_demo_users.php - 0 added`. Brak hasła lub hasło złożone z samych spacji przy tworzeniu nowego konta, niewykonane migracje lub konflikt adresu z obcym kontem kończą operację błędem. Przekazanie nowego hasła nie resetuje starych haseł. Logowanie przez stronę jest zaplanowane w 3.5.
+Oczekiwany wynik to `0001_demo_users.php - 0 added`. Brak hasła lub hasło złożone z samych spacji przy tworzeniu nowego konta, niewykonane migracje lub konflikt adresu z obcym kontem kończą operację błędem. Przekazanie nowego hasła nie resetuje starych haseł. Do [logowania](#logowanie-i-sesja--3537) użyj hasła podanego przy utworzeniu kont demo.
 
 [SeedRunner](src/Core/Database/SeedRunner.php) uruchamia numerowane pliki PHP z `database/seeds/` w kolejności od `0001`. Każdy plik zwraca funkcję przyjmującą PDO i zwracającą liczbę nowych rekordów. Zestaw i jego oznaczenia zapisują się w jednej transakcji. Błąd wycofuje bieżący zestaw i zatrzymuje kolejne. Wcześniejsze zatwierdzone zestawy pozostają. Techniczny klucz `(seed_name, record_key)` wskazuje wygenerowane ID. Dzięki temu zmiana adresu, nazwy lub hasła nie powoduje duplikatu ani nadpisania konta.
 
@@ -544,7 +550,7 @@ Polecenia [migrate](bin/migrate.php) i [seed](bin/seed.php) korzystają z [konfi
 
 [User](src/Domain/User/User.php) reprezentuje globalne konto. E-mail jest przycinany na brzegach, sprawdzany przez `FILTER_VALIDATE_EMAIL` i ograniczony do 254 drukowalnych znaków ASCII bez spacji. Zachowujemy pisownię adresu. Wyszukiwanie i unikalny indeks na `lower(email)` ignorują wielkość liter. Nazwa wyświetlana po przycięciu ma 1–100 znaków Unicode bez znaków sterujących i może się powtarzać. Role będą przypisane do członkostw w światach.
 
-[UserRepository](src/Repository/UserRepository.php) otrzymuje PDO w konstruktorze. `create()` przyjmuje adres, nazwę i gotowy hash, po czym zwraca konto z ID i czasem utworzenia w UTC. Zajęty adres powoduje [EmailAlreadyUsed](src/Domain/User/EmailAlreadyUsed.php). `findById()` i `findByEmail()` zwracają konto lub `null` przy braku dopasowania. Żadna z tych operacji nie zwraca hasha w obiekcie użytkownika.
+[UserRepository](src/Repository/UserRepository.php) otrzymuje PDO w konstruktorze. `create()` przyjmuje adres, nazwę i gotowy hash, po czym zwraca konto z ID i czasem utworzenia w UTC. Zajęty adres powoduje [EmailAlreadyUsed](src/Domain/User/EmailAlreadyUsed.php). `findById()` i `findByEmail()` zwracają konto lub `null` przy braku dopasowania. Żadna z tych operacji nie zwraca hasha w obiekcie użytkownika. Osobny odczyt `findCredentialsByEmail()` zwraca wyłącznie ID i skrót do weryfikacji logowania.
 
 ### ERD wdrożonego schematu
 
@@ -596,9 +602,9 @@ Po [uruchomieniu środowiska i migracji](#uruchomienie-środowiska-lokalnego) wy
 | `POST /register` bez prawidłowego tokenu | 403, komunikat o sesji i formularz do ponowienia próby. |
 | `POST /register` z błędnymi polami | 422, komunikaty przy polach, zachowana nazwa i adres, puste pola haseł. |
 | `POST /register` z poprawnymi danymi | 303 do `/login`. Nowy adres tworzy konto. Zajęty adres pozostawia konto bez zmian. Obie odpowiedzi mają ten sam komunikat po przekierowaniu. |
-| `GET /login` | Informacja o niedostępności logowania. Po zgłoszeniu rejestracji pojawia się też jednorazowy komunikat. |
+| `GET /login` | Formularz logowania z jednorazową informacją po zgłoszeniu rejestracji. |
 
-Nazwę i adres sprawdza [model konta](#konta-i-schemat-bazy--33). Hasło musi zawierać 15–128 znaków Unicode. Spacje na początku i końcu są częścią hasła. Oba wpisy muszą się zgadzać. W bazie zapisywany jest wyłącznie skrót Argon2id. Rejestracja nie loguje użytkownika. Logowanie należy do 3.5, a wysyłka linku weryfikacyjnego do 3.13.
+Nazwę i adres sprawdza [model konta](#konta-i-schemat-bazy--33). Hasło musi zawierać 15–128 znaków Unicode. Spacje na początku i końcu są częścią hasła. Oba wpisy muszą się zgadzać. W bazie zapisywany jest wyłącznie skrót Argon2id. Rejestracja nie loguje użytkownika. Do wdrożenia weryfikacji adresu w 3.13 można zalogować się od razu.
 
 **Sprawdzenie bez tworzenia kont w lokalnej bazie**
 
@@ -614,6 +620,25 @@ docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 
 [Test reguł hasła](tests/Unit/PasswordPolicyTest.php) sprawdza granice długości i UTF-8. [Test rejestracji](tests/Integration/RegistrationHttpTest.php) uruchamia lokalny serwer PHP z osobnym `search_path` i rzeczywistym punktem wejścia aplikacji. [Test routingu](tests/Integration/RoutingHttpTest.php) sprawdza Nginx i PHP-FPM. [Podział odpowiedzialności](ARCHITECTURE.md#rejestracja--34) i [wyniki](#weryfikacja-konfiguracji) opisują zakres kontroli.
 
+## Logowanie i sesja — 3.5–3.7
+
+1. Otwórz [ustawienia konta](http://localhost:8080/account/settings) w prywatnym oknie. Aplikacja powinna skierować Cię do [logowania](http://localhost:8080/login). Możesz przejść przez rejestrację albo użyć istniejącego konta WorldGraph.
+2. Spróbuj podać błędne hasło. Formularz zachowa e-mail i wyczyści hasło. Nieistniejący adres i niepoprawne hasło powodują taki sam komunikat i status 422. Obecnie liczba prób jest nieograniczona.
+3. Zaloguj się poprawnie. Wrócisz do ustawień, gdzie zobaczysz własną nazwę i e-mail. Przy zwykłym logowaniu trafisz do [biblioteki](http://localhost:8080/library). Edycja konta należy do 3.8, a lista światów do 4.3.
+4. Wybierz ikonę użytkownika w nagłówku. Symbol sylwetki jest taki sam dla każdego konta. Po otwarciu menu sprawdź nazwę użytkownika oraz odnośniki do biblioteki i ustawień konta. Sprawdź Tab, Enter i Escape oraz działanie na telefonie. Bez JavaScriptu menu rozwija natywny element `details`.
+5. Wybierz „Wyloguj się”. Powrócisz do publicznej strony głównej z zachowaniem języka i motywu. Ponowne otwarcie lub odświeżenie biblioteki w tej samej przeglądarce ma wymagać logowania.
+
+Sesja wygasa po 2 godzinach bezczynności lub po 24 godzinach od zalogowania. Wylogowanie kończy tylko bieżącą sesję. [Zasady dostępu i przekierowań](ARCHITECTURE.md#logowanie-i-sesja--3537) dotyczą istniejących tras. Publiczna strona główna wciąż prezentuje przykład. Odczyt rzeczywistych publicznych światów bez konta należy do 8.4.
+
+Testy korzystają z odizolowanego schematu PostgreSQL lub lokalnej sesji PHP. Nie wymagają podawania hasła użytkownika.
+
+```sh
+docker compose exec -T php php tests/Unit/SessionTest.php
+docker compose exec -T php php tests/Integration/LoginHttpTest.php
+docker compose exec -T php php tests/Integration/RegistrationHttpTest.php
+docker compose exec -T php php tests/Integration/RoutingHttpTest.php
+```
+
 ## Kontenery i dane
 
 | Usługa | Przeznaczenie |
@@ -621,12 +646,31 @@ docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 | `nginx` | Serwer HTTP, dostępny wyłącznie lokalnie; udostępnia tylko `public/`. |
 | `php` | PHP 8.5-FPM z rozszerzeniem `pdo_pgsql`, Composerem 2 i ustawieniami deweloperskimi. Kod jest montowany z repozytorium, więc jego zmiany nie wymagają przebudowy obrazu. |
 | `db` | PostgreSQL 18; start PHP czeka na gotowość bazy sprawdzaną przez `pg_isready`. |
+| `pgadmin` | Lokalny panel do przeglądania bazy. Startuje domyślnie po uzyskaniu gotowości przez PostgreSQL. |
 
 PHP otrzymuje zmienne `DB_HOST=db`, `DB_PORT=5432`, `DB_NAME`, `DB_USER` i `DB_PASSWORD`. Nazwa bazy, użytkownik i hasło pochodzą z `POSTGRES_*` w `.env`. PostgreSQL i PHP-FPM są dostępne w sieci Compose, bez publikowania ich portów na hoście.
 
 PostgreSQL inicjalizuje nowy wolumen bez tabel aplikacji. Tworzy je ręcznie uruchamiana migracja, a konta demonstracyjne dodaje osobne polecenie. Dane przechowuje nazwany wolumen `postgres_data`, zamontowany w `/var/lib/postgresql` zgodnie z układem oficjalnego obrazu PostgreSQL 18. `docker compose down` zachowuje wolumen. **Opcja `down --volumes` usuwa także dane bazy.**
 
 Zmienne `POSTGRES_*` inicjalizują bazę tylko przy pierwszym uruchomieniu z pustym wolumenem. Późniejsza zmiana ich wartości w `.env` nie zmienia istniejącego użytkownika, hasła ani bazy — wymaga osobnej operacji w PostgreSQL. Użytkownik tworzony przez obraz jest administratorem lokalnej bazy; konfiguracja służy do pracy deweloperskiej.
+
+### Lokalny pgAdmin
+
+Panel uruchamia się razem z aplikacją, aby po zwykłym `docker compose up` można było od razu przeglądać bazę bez włączania osobnego profilu. Port PostgreSQL pozostaje dostępny tylko wewnątrz sieci Compose.
+
+1. Jeśli panel był zatrzymany, przygotuj [plik hasła](#uruchomienie-środowiska-lokalnego) i wykonaj `docker compose up -d --wait pgadmin`. Pierwszy start może potrwać kilka minut.
+2. Sprawdź stan panelu przez `docker compose ps pgadmin`. Po uruchomieniu powinien mieć status `healthy`.
+3. Otwórz [pgAdmin](http://127.0.0.1:5050/) i zaloguj się adresem `admin@worldgraph.example.com` oraz hasłem z `.env.pgadmin-password`.
+4. Rozwiń **Servers → WorldGraph**. Gdy pgAdmin poprosi o hasło do PostgreSQL, użyj wartości `POSTGRES_PASSWORD` z `.env`. Połączenie z `db:5432` jest już zdefiniowane w [servers.json](docker/pgadmin/servers.json). Jeśli używasz własnych wartości `POSTGRES_DB` lub `POSTGRES_USER`, dostosuj **Maintenance database** i **Username** w **Properties → Connection** serwera.
+5. Po [wykonaniu migracji](#migracje-i-dane-demonstracyjne--32) znajdziesz konta w **Databases → worldgraph → Schemas → public → Tables → users**. Aby sprawdzić wynik rejestracji bez wyświetlania skrótów haseł, zaznacz bazę `worldgraph`, otwórz **Query Tool** i wykonaj zapytanie odczytujące dane.
+
+   ```sql
+   SELECT id, display_name, email, created_at FROM public.users ORDER BY id;
+   ```
+
+Panel zatrzymasz poleceniem `docker compose stop pgadmin`. Wolumen `pgadmin_data` przechowuje konto panelu i ustawienia serwerów. W `.env` możesz zmienić port przez `PGADMIN_PORT` oraz ustawić początkowy adres logowania przez `PGADMIN_DEFAULT_EMAIL`. Konto i wpis serwera powstają przy pierwszym uruchomieniu z pustym wolumenem. Późniejsza zmiana pliku hasła nie resetuje hasła istniejącego konta.
+
+Jeśli po przejściu z profilu `tools` stary kontener panelu zgłasza `network … not found`, sprawdź stan bazy przez `docker compose ps db`. Gdy baza ma status `healthy`, wykonaj `docker compose up -d --wait --no-deps --force-recreate pgadmin`. Polecenie odtwarza tylko kontener panelu i ponownie podłącza jego wolumen.
 
 ## Przydatne polecenia
 
@@ -819,5 +863,12 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 - Składnia 19 plików PHP i wszystkie 15 skryptów testowych przeszły w kontenerze PHP. Wśród nich było 8 scenariuszy reguł hasła, 105 routingu HTTP przez Nginx i 19 obsługi awarii. Test kontrolerów nie pominął żadnego scenariusza.
 - [Test rejestracji](#rejestracja--34) potwierdził odrzucenie niewłaściwego CSRF i błędnych pól, bezpieczne wyświetlanie danych, kontrolowaną odpowiedź 500 przy braku tabeli, poprawność skrótu Argon2id, zachowanie spacji, identyczną odpowiedź dla nowego i zajętego adresu oraz brak nadpisania konta. Zapis sprawdzono w izolowanym schemacie przez osobny proces PHP, bez tworzenia kont w schemacie aplikacji.
 - W Edge 159.0.4402.72 sprawdzono formularz w PL i EN w obu motywach przy 320, 768, 1120 i 1440 px. Nie wystąpiło poziome przewijanie strony. Przy 320 i 1440 px sprawdzono Tab, Enter, fokus po błędzie, powiązania komunikatów z polami oraz wysłanie pustego formularza także bez JS. Kontrola dotyczyła lokalnego HTTP przy domyślnym powiększeniu. Nie obejmowała HTTPS, audytu WCAG ani logowania.
+
+**Logowanie, dostęp i wylogowanie 3.5–3.7, 26 grudnia 2026** — gałąź `data-base`, baza `af41575` ze zmianami roboczymi.
+
+- W PHP 8.5.12 przeszły kontrole składni i wszystkie 17 skryptów testowych, w tym 112 scenariuszy HTTP przez Nginx i 19 scenariuszy błędów. Sprawdzono składnię `navigation.js`.
+- [Test HTTP logowania](tests/Integration/LoginHttpTest.php) uruchomiony na osobnym serwerze PHP z izolowanym schematem PostgreSQL potwierdził poprawną i błędną próbę logowania, obsługę kont demo, ochronę CSRF, zmianę identyfikatora i tokenu, bezpieczny powrót przez rejestrację, odrzucenie starego cookie i dalszy dostęp z drugiej sesji tego samego konta. [Test sesji](tests/Unit/SessionTest.php) symuluje upływ czasu i ustawienie HTTPS. Ruch przeglądarki sprawdzono na lokalnym HTTP.
+- W odizolowanym Edge sprawdzono 64 kombinacje szerokości 320, 390, 768 i 1440 px, PL/EN oraz obu motywów na formularzu logowania, stronie głównej, w bibliotece i ustawieniach konta. Sprawdzono również fokus po błędzie, menu z klawiatury, przycisk Wstecz po wylogowaniu i zachowanie preferencji. Dwie dodatkowe kontrole przy 390 px objęły logowanie i korzystanie z menu bez skryptów strony. Dane testowe pozostały w osobnym schemacie na czas próby.
+- Zwykłe `docker compose up -d --wait` uruchomiło cztery usługi. Kontrola `/misc/ping` zwróciła `PING`, a strona logowania pgAdmin zwróciła HTTP 200. Nie testowano logowania do panelu pgAdmin.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).

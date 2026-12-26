@@ -8,28 +8,48 @@ use SensitiveParameter;
 use WorldGraph\Core\Http\Session;
 use WorldGraph\Core\I18n\Translator;
 use WorldGraph\Domain\User\PasswordPolicy;
+use WorldGraph\Domain\User\User;
+use WorldGraph\Security\AuthGuard;
 use WorldGraph\Security\CsrfToken;
+use WorldGraph\Service\LoginService;
 use WorldGraph\Service\RegistrationService;
 
 final class AuthController extends BaseController
 {
-    public function __construct(private readonly RegistrationService $registration, ?Translator $translator = null)
-    {
+    public function __construct(
+        private readonly RegistrationService $registration,
+        private readonly LoginService $login,
+        private readonly AuthGuard $guard,
+        ?Translator $translator = null,
+    ) {
         parent::__construct($translator);
+    }
+
+    private function guestOnly(): bool
+    {
+        Session::start();
+        if ($this->guard->currentUser() !== null) {
+            $this->redirect('/library');
+            return false;
+        }
+        return true;
     }
 
     public function showRegistration(): void
     {
-        Session::start();
-        $this->form();
+        if ($this->guestOnly()) {
+            $this->registrationForm();
+        }
     }
 
     public function register(#[SensitiveParameter] array $post): void
     {
-        Session::start();
+        if (!$this->guestOnly()) {
+            return;
+        }
         if (!CsrfToken::matches($post['csrf_token'] ?? null)) {
             http_response_code(403);
-            $this->form(message: 'auth.error.csrf');
+            $this->registrationForm(message: 'auth.error.csrf');
             return;
         }
 
@@ -39,31 +59,86 @@ final class AuthController extends BaseController
         $errors = $this->registration->register($name, $email, $field('password'), $field('password_repeat'));
         if ($errors !== []) {
             http_response_code(422);
-            $this->form($name, $email, $errors, 'auth.error.form');
+            $this->registrationForm($name, $email, $errors, 'auth.error.form');
             return;
         }
 
         $_SESSION['registration_submitted'] = true;
-        header('Location: ' . $this->translator->url('/login'), true, 303);
+        $this->redirect('/login');
     }
 
-    public function login(): void
+    public function showLogin(): void
     {
-        Session::start();
+        if (!$this->guestOnly()) {
+            return;
+        }
         $submitted = $_SESSION['registration_submitted'] ?? false;
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
             unset($_SESSION['registration_submitted']);
         }
-        $this->render('auth/login-pending', [
+        $this->loginForm(submitted: $submitted);
+    }
+
+    public function login(#[SensitiveParameter] array $post): void
+    {
+        if (!$this->guestOnly()) {
+            return;
+        }
+        if (!CsrfToken::matches($post['csrf_token'] ?? null)) {
+            http_response_code(403);
+            $this->loginForm(message: 'auth.error.csrf');
+            return;
+        }
+
+        $email = is_string($post['email'] ?? null) ? $post['email'] : '';
+        $password = is_string($post['password'] ?? null) ? $post['password'] : '';
+        $result = $this->login->authenticate($email, $password);
+        if (!isset($result['userId'])) {
+            http_response_code(422);
+            $this->loginForm($email, $result['errors'], $result['message']);
+            return;
+        }
+
+        $destination = $this->guard->loginDestination();
+        Session::signIn($result['userId']);
+        $this->redirect($destination);
+    }
+
+    public function logout(#[SensitiveParameter] array $post): void
+    {
+        Session::start();
+        if (Session::userId() === null || !CsrfToken::matches($post['csrf_token'] ?? null)) {
+            http_response_code(403);
+            $this->loginForm(message: 'auth.error.csrf', user: $this->guard->currentUser());
+            return;
+        }
+        Session::end();
+        $this->redirect('/');
+    }
+
+    private function loginForm(
+        string $email = '',
+        array $errors = [],
+        ?string $message = null,
+        bool $submitted = false,
+        ?User $user = null,
+    ): void {
+        $this->render('auth/login-form', [
             'isAuth' => true,
             'currentPath' => '/login',
-            'title' => $this->translator->t('auth.login.title') . ' — WorldGraph',
-            'description' => $this->translator->t('auth.login.pending'),
+            'languagePath' => $user === null ? '/login' : '/library',
+            'title' => $this->translator->t($user === null ? 'auth.login.title' : 'auth.logout') . ' — WorldGraph',
+            'description' => $this->translator->t($user === null ? 'auth.login.description' : 'auth.error.csrf'),
             'submitted' => $submitted,
+            'user' => $user,
+            'token' => CsrfToken::current(),
+            'email' => $email,
+            'errors' => array_map(fn (string $code): string => $this->translator->t('auth.error.' . $code), $errors),
+            'message' => $message === null ? null : $this->translator->t($message),
         ], 'layouts/main');
     }
 
-    private function form(string $name = '', string $email = '', array $errors = [], ?string $message = null): void
+    private function registrationForm(string $name = '', string $email = '', array $errors = [], ?string $message = null): void
     {
         $limits = ['min' => PasswordPolicy::MIN_LENGTH, 'max' => PasswordPolicy::MAX_LENGTH];
         $this->render('auth/register-form', [

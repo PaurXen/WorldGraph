@@ -71,7 +71,10 @@ $tests = [
     'PUT /register' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
     'GET /login' => ['status' => 200, 'charset' => 'utf-8'],
     'HEAD /login' => ['status' => 200, ...$emptyPhp],
-    'POST /login' => $methodNotAllowed,
+    'POST /login' => ['status' => 403, 'charset' => 'utf-8'],
+    'PUT /login' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
+    'GET /logout' => [...$methodNotAllowed, 'allow' => ['POST']],
+    'POST /logout' => ['status' => 403, 'charset' => 'utf-8'],
     'GET /assets/js/navigation.js' => ['status' => 200, 'type' => ['application/javascript', 'text/javascript'], 'body' => $navigationJs],
     'GET /assets/js/theme.js' => ['status' => 200, 'type' => ['application/javascript', 'text/javascript'], 'body' => $themeJs],
     'GET /?q=myra&id=99' => $home,
@@ -128,15 +131,21 @@ $tests['GET /preview/discover?view=../composer.json&title=preview-http-marker'] 
 $tests['GET /preview/world?role=creator&world_id=99&title=preview-http-marker'] = ['status' => 200, 'preview' => '/preview/world', 'charset' => 'utf-8'];
 foreach ([
     '/preview/missing', '/preview/world/unknown', '/preview/world/42',
-    '/library', '/account/settings', '/worlds/1', '/worlds/1/settings',
+    '/worlds/1', '/worlds/1/settings',
 ] as $path) {
     $tests['GET ' . $path] = $notFound;
+}
+
+foreach (['/library', '/account/settings'] as $path) {
+    $tests['GET ' . $path] = ['status' => 303, 'location' => '/login', ...$emptyPhp];
+    $tests['HEAD ' . $path] = ['status' => 303, 'location' => '/login', ...$emptyPhp];
+    $tests['POST ' . $path] = $methodNotAllowed;
 }
 
 foreach (['/', ...$previewPaths] as $path) {
     $tests['GET ' . $path . '?lang=en'] = [
         'status' => 200, 'locale' => 'en', 'charset' => 'utf-8', 'languageCookie' => 'en',
-        'contains' => ['href="/preview/library?lang=en"'],
+        'contains' => $path === '/' ? ['href="/login?lang=en"', 'href="/register?lang=en"'] : ['href="/preview/library?lang=en"'],
     ];
 }
 $tests['GET /preview/library (stored English)'] = [
@@ -199,6 +208,12 @@ foreach ($tests as $name => $expected) {
         );
 
         $expect($response['status'] === $expected['status'], 'Expected HTTP ' . $expected['status'] . '; ' . $details);
+        if (isset($expected['location'])) {
+            $expect(($response['headers']['location'] ?? []) === [$expected['location']], 'Unexpected redirect; ' . $details);
+        }
+        if (($expected['home'] ?? false) || isset($expected['preview'])) {
+            $expect(!isset($response['headers']['set-cookie']), 'Public page started a session; ' . $details);
+        }
         $expect(count($contentTypes) === 1, 'Expected one Content-Type header; ' . $details);
         $type = strtolower(trim(explode(';', $contentType, 2)[0]));
         $expectedTypes = (array) ($expected['type'] ?? 'text/html');
@@ -252,10 +267,8 @@ foreach ($tests as $name => $expected) {
                 'Twój świat.<br>Wszystko jest<br><em>połączone.</em>',
                 'id="graph-title">Powiązania Elary w świecie Asteria</title>',
                 'id="idea"',
-                'href="/preview/discover"',
-                'href="/preview/library"',
-                'href="/preview/world"',
-                'href="/preview/account/settings"',
+                'href="/preview"',
+                'href="/login"',
                 'href="/register"',
             ] as $fragment) {
                 $expect(str_contains($response['body'], $fragment), 'Missing expected home page markup ' . json_encode($fragment, JSON_UNESCAPED_UNICODE) . '; ' . $details);
@@ -307,7 +320,7 @@ foreach ($tests as $name => $expected) {
             $text = html_entity_decode(strip_tags($response['body']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $expect(preg_match('~\b(?:common|nav|home|preview|errors|validation)\.[a-z_][a-z0-9_.]*\b~i', $text) !== 1, 'An untranslated key is visible; ' . $details);
             if ($expected['locale'] === 'en') {
-                $expect(!str_contains($text, 'Ciemny motyw') && str_contains($text, 'Library'), 'Shared navigation was not translated to English; ' . $details);
+                $expect(!str_contains($text, 'Ciemny motyw') && str_contains($text, 'Discover'), 'Shared navigation was not translated to English; ' . $details);
                 foreach (['request-marker', 'Stack trace:', 'Fatal error:', 'Uncaught'] as $diagnostic) {
                     $expect(!str_contains($response['body'], $diagnostic), 'English response exposed diagnostics; ' . $details);
                 }

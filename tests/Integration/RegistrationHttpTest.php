@@ -2,57 +2,18 @@
 
 declare(strict_types=1);
 
-use WorldGraph\Core\Database\ConnectionProvider;
-use WorldGraph\Core\Database\DatabaseConfig;
 use WorldGraph\Core\Database\MigrationRunner;
 
-require __DIR__ . '/DatabaseTestSupport.php';
-require __DIR__ . '/HttpTestSupport.php';
+require __DIR__ . '/AuthHttpTestSupport.php';
 
 inTestSchema('Registration HTTP tests', static function (PDO $pdo, string $schema): void {
-    $root = dirname(__DIR__, 2);
-    // Both the probe and the isolated HTTP process must use only this suite's schema.
-    putenv("PGOPTIONS=-c search_path=$schema");
-    $probe = (new ConnectionProvider(DatabaseConfig::fromEnvironment()))->getConnection();
-    checkDatabaseResult($probe->query('SELECT current_schema()')->fetchColumn() === $schema, 'HTTP schema isolation');
-    $socket = stream_socket_server('tcp://127.0.0.1:0');
-    checkDatabaseResult(is_resource($socket), 'reserve a local port');
-    $address = stream_socket_get_name($socket, false);
-    fclose($socket);
-    checkDatabaseResult(is_string($address), 'read local port');
-    $base = 'http://' . $address;
-    $server = proc_open([PHP_BINARY, '-d', 'display_errors=0', '-S', $address, '-t', 'public', 'public/index.php'], [
-        0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1],
-    ], $pipes, $root);
-    checkDatabaseResult(is_resource($server), 'start isolated HTTP server');
-    fclose($pipes[0]);
-    try {
-        $deadline = microtime(true) + 5;
-        do {
-            $ready = @stream_socket_client('tcp://' . $address, $code, $reason, 0.1);
-            if ($ready) {
-                fclose($ready);
-                break;
-            }
-            usleep(25000);
-        } while (microtime(true) < $deadline && proc_get_status($server)['running']);
-        checkDatabaseResult($ready !== false && proc_get_status($server)['running'], 'HTTP server ready');
-
-        $open = static function (string $path) use ($base): array {
-            $response = requestHttp($base, 'GET', $path);
-            $cookie = $response['headers']['set-cookie'] ?? [];
-            $cookie = array_find($cookie, static fn (string $line): bool => str_starts_with($line, 'worldgraph_session='));
-            checkDatabaseResult($response['status'] === 200 && is_string($cookie), 'anonymous session cookie');
-            foreach (['httponly', 'samesite=lax', 'path=/'] as $flag) {
-                checkDatabaseResult(str_contains(strtolower($cookie), $flag), 'session cookie attributes');
-            }
-            checkDatabaseResult(in_array('no-store', $response['headers']['cache-control'] ?? [], true), 'uncached form');
-            checkDatabaseResult(preg_match('~name="csrf_token" value="([^"]+)"~', $response['body'], $token) === 1, 'form token');
-            checkDatabaseResult(substr_count($response['body'], 'autocomplete="new-password"') === 2, 'password controls');
-            return ['Cookie: ' . explode(';', $cookie, 2)[0], $token[1], $response['body']];
-        };
-        [$cookie, $token, $form] = $open('/register');
-        [$otherCookie, $otherToken, $english] = $open('/register?lang=en');
+    withAuthServer($schema, static function (string $base) use ($pdo): void {
+        $root = dirname(__DIR__, 2);
+        [$cookie, $token, $form] = openAuthForm($base, '/register');
+        [$otherCookie, $otherToken, $english] = openAuthForm($base, '/register?lang=en');
+        foreach ([$form, $english] as $html) {
+            checkDatabaseResult(substr_count($html, 'autocomplete="new-password"') === 2, 'password controls');
+        }
         checkDatabaseResult(str_contains($form, 'Utwórz konto') && str_contains($form, 'action="/register" method="post"'), 'Polish form');
         checkDatabaseResult(str_contains($english, 'Create account') && str_contains($english, 'action="/register?lang=en"'), 'English form');
         checkDatabaseResult($token !== $otherToken && $cookie !== $otherCookie, 'separate sessions');
@@ -109,7 +70,7 @@ inTestSchema('Registration HTTP tests', static function (PDO $pdo, string $schem
         $notice = 'Formularz został przyjęty';
         checkDatabaseResult(!str_contains($login($otherCookie), $notice), 'notice isolated by session');
         $first = $login($cookie);
-        checkDatabaseResult(str_contains($first, $notice) && !str_contains($first, '<form') && !str_contains($login($cookie), $notice), 'one-time notice and informational login');
+        checkDatabaseResult(str_contains($first, $notice) && str_contains($first, 'action="/login"') && !str_contains($login($cookie), $notice), 'one-time notice on the login form');
         $replacement = bin2hex(random_bytes(16));
         $duplicate = $post([
             'email' => 'ADA@example.INVALID', 'display_name' => 'Another',
@@ -119,9 +80,5 @@ inTestSchema('Registration HTTP tests', static function (PDO $pdo, string $schem
         checkDatabaseResult($pdo->query('SELECT * FROM users')->fetchAll() === $accounts, 'duplicate left account unchanged');
         $again = $post(['csrf_token' => $otherToken, 'email' => 'second@example.invalid'] + $fields, 303, $otherCookie, '/register?lang=en');
         checkDatabaseResult($again['headers']['location'] === ['/login?lang=en'] && $pdo->query('SELECT count(*) FROM users')->fetchColumn() === 2, 'shared display name and language redirect');
-    } finally {
-        proc_terminate($server);
-        fclose($pipes[1]);
-        proc_close($server);
-    }
+    });
 });

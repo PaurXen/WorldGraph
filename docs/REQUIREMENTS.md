@@ -93,7 +93,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko, widoki, migracje, ERD i opcjonalne dane demo. |
 | 2 | [Docker](#2-docker) | Do weryfikacji | [Compose](../compose.yaml) i historyczne sprawdzenia w README. |
 | 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | [Rejestracja](../ARCHITECTURE.md#rejestracja--34) łączy kontroler, serwis, domenę i repozytorium PostgreSQL. |
-| 4 | [Routing](#4-routing) | Częściowo | [105 scenariuszy HTTP](../README.md#weryfikacja-konfiguracji) obejmuje także `/register` i `/login`. Chronione trasy pozostają do wdrożenia. |
+| 4 | [Routing](#4-routing) | Częściowo | [112 scenariuszy HTTP](../README.md#weryfikacja-konfiguracji) obejmuje także trasy konta. Rzeczywiste adresy światów pozostają do wdrożenia. |
 | 5 | [Obiektowy backend](#5-obiektowy-backend) | Częściowo | [Repozytorium](../src/Repository/UserRepository.php) tworzy obiekty [User](../src/Domain/User/User.php). Zapis koordynuje [RegistrationService](../src/Service/RegistrationService.php). |
 | 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Zweryfikowane | [ERD trzech wdrożonych tabel](../README.md#erd-wdrożonego-schematu) porównany z PostgreSQL i wyrenderowany 2026-12-22. |
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
@@ -109,11 +109,11 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | 17 | [Responsywność](#17-responsywność) | Częściowo | [Menu](../public/assets/css/navigation.css), [układy podglądów](../public/assets/css/preview.css) i sprawdzenia przy 320–1440 px, również bez JS; [wyniki](../README.md#weryfikacja-konfiguracji). |
 | 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | Zweryfikowane | [Oba motywy Sahara](../README.md#motywy-sahara--jasny-i-ciemny), dwustanowy przełącznik, zapis i preferencja systemowa. Edge, 2026-12-09, baza `7d1ea87` + zmiany robocze 2.4; [wyniki](../README.md#weryfikacja-konfiguracji). |
 | 19 | [Zgodność z WCAG](#19-zgodność-z-wcag) | Do doprecyzowania | Są elementy dostępności; brak określonej wersji i poziomu oceny. |
-| 20 | [Logowanie](#20-logowanie) | TODO | `/login` wyświetla [informację](../templates/auth/login-pending.php). Logowanie pozostaje w 3.5. |
-| 21 | [Sesja użytkownika](#21-sesja-użytkownika) | TODO | [Sesja anonimowa](../src/Core/Http/Session.php) przechowuje token i flagę zgłoszenia. Brak uwierzytelnionej sesji. |
+| 20 | [Logowanie](#20-logowanie) | Częściowo | [Test logowania](../tests/Integration/LoginHttpTest.php) sprawdza poprawne i błędne dane oraz powrót. Do sprawdzenia pozostają procesy z pocztą. |
+| 21 | [Sesja użytkownika](#21-sesja-użytkownika) | Częściowo | [Sesja](../src/Core/Http/Session.php) utrzymuje tożsamość i wygasa. Do sprawdzenia pozostaje zmiana uprawnień w świecie. |
 | 22 | [Uprawnienia użytkowników](#22-uprawnienia-użytkowników) | TODO | [Macierz uprawnień](../PROJECT.md#role-prywatność-i-uprawnienia--ustalenia-07) jest planem. |
 | 23 | [Role użytkowników](#23-role-użytkowników) | TODO | Role są zatwierdzone, lecz niezaimplementowane. |
-| 24 | [Wylogowywanie](#24-wylogowywanie) | TODO | Brak operacji wylogowania. |
+| 24 | [Wylogowywanie](#24-wylogowywanie) | Częściowo | [Test HTTP](../tests/Integration/LoginHttpTest.php) potwierdza utratę dostępu do chronionych stron. Brakuje jeszcze rzeczywistych światów i operacji zapisu na nich. |
 | 25 | [Widoki, wyzwalacze, funkcje lub transakcje](#25-widoki-wyzwalacze-funkcje-lub-transakcje) | TODO | Brak mechanizmu użytego przez aplikację. |
 | 26 | [Akcje na referencjach](#26-akcje-na-referencjach) | Częściowo | [Test](../tests/Integration/SeedTest.php) potwierdza ochronę referencji do konta demo. Relacje świata pozostają do wdrożenia. |
 | 27 | [Security Bingo](#27-security-bingo) | Do doprecyzowania | Brak dokładnej karty Bingo od prowadzącego. |
@@ -154,7 +154,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - **Warunek akceptacji:** Poprawne trasy i metody uruchamiają właściwe operacje; parametry są walidowane, a nieznana trasa i niedozwolona metoda zwracają odpowiednio 404 i 405. Przekierowanie po logowaniu pozostaje wewnątrz aplikacji.
 - **Weryfikacja:** Sprawdzić poprawne adresy, błędne parametry, nieistniejące trasy i metody oraz chronione strony przez bezpośrednie żądania HTTP.
-- **Dowód:** Istnieją [router](../src/Core/Http/Router.php), [definicje tras](../config/routes.php) oraz integracja w [punkcie wejścia](../public/index.php). [Nginx](../docker/nginx/default.conf) przekazuje trasy aplikacji do PHP z metodą i query; `/`, `/index.php` i `/index.html` wskazują `HomeController`. Wyniki 400/404/405 otrzymują treść z [kontrolera błędów](../src/Controller/ErrorController.php) i [wspólnego widoku](../templates/errors/http.php); punkt wejścia obsługuje przechwycone awarie jako 500, zachowuje `Allow` przy 405 i pomija ciało przy `HEAD`. 27 listopada 2026 przegląd 1.9 potwierdził istniejące pokrycie poprawnych tras, błędnego formatu ID w izolowanej trasie regex i niedozwolonych metod. Przeszły 22 scenariusze routera, 40 kontrolerów bez pominięć, 34 HTTP i 12 odizolowanych awarii. [Mapa scenariuszy](../README.md#sprawdzenie-routingu) i [wyniki z rewizją](../README.md#weryfikacja-konfiguracji) rozróżniają testowy format ID od walidacji rekordów bazy. Chronione przepływy z 3.6 oraz rzeczywiste adresy, dane i uprawnienia modułów pozostają do implementacji i sprawdzenia; całe kryterium nie jest jeszcze spełnione.
+- **Dowód:** Istnieją [router](../src/Core/Http/Router.php), [definicje tras](../config/routes.php) oraz integracja w [punkcie wejścia](../public/index.php). [Nginx](../docker/nginx/default.conf) przekazuje trasy aplikacji do PHP z metodą i query; `/`, `/index.php` i `/index.html` wskazują `HomeController`. Wyniki 400/404/405 otrzymują treść z [kontrolera błędów](../src/Controller/ErrorController.php) i [wspólnego widoku](../templates/errors/http.php); punkt wejścia obsługuje przechwycone awarie jako 500, zachowuje `Allow` przy 405 i pomija ciało przy `HEAD`. 27 listopada 2026 przegląd 1.9 potwierdził istniejące pokrycie poprawnych tras, błędnego formatu ID w izolowanej trasie regex i niedozwolonych metod. Przeszły 22 scenariusze routera, 40 kontrolerów bez pominięć, 34 HTTP i 12 odizolowanych awarii. [Mapa scenariuszy](../README.md#sprawdzenie-routingu) i [wyniki z rewizją](../README.md#weryfikacja-konfiguracji) rozróżniają testowy format ID od walidacji rekordów bazy. W 3.6 dodano ochronę biblioteki i ustawień konta. Sprawdzenie adresów i uprawnień dotyczących danych światów wymaga ich implementacji.
 - **Aktualizacja 2.3 — 2026-12-05:** Dodano 12 stałych adresów [PreviewController](../src/Controller/PreviewController.php), wyłącznie GET/HEAD. Przeszły 73 scenariusze [HTTP](../tests/Integration/RoutingHttpTest.php), obejmujące podglądy, zasoby CSS/JS, ignorowanie query przy wyborze widoku i odrzucanie metod. Wtedy docelowe adresy modułów zwracały 404. [Wyniki](../README.md#weryfikacja-konfiguracji) nie potwierdzają autoryzacji przyszłych modułów.
 - **Aktualizacja 3.4.** [Test Nginx i PHP-FPM](../tests/Integration/RoutingHttpTest.php) obejmuje GET i HEAD dla obu tras kont, odrzucenie POST bez CSRF i niedozwolonych metod. [Test rejestracji](../tests/Integration/RegistrationHttpTest.php) sprawdza m.in. odpowiedzi 303, 403, 422 i 500.
 - **TODO:** 1.2–1.7, 1.8–1.9, 2.3, 3.6, 3.13–3.16.
@@ -274,14 +274,14 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - **Warunek akceptacji:** Poprawne dane logują użytkownika, błędne są odrzucane z bezpiecznym komunikatem, a hasła są weryfikowane na podstawie bezpiecznych skrótów. Powrót po logowaniu prowadzi tylko do dozwolonego adresu wewnętrznego.
 - **Weryfikacja:** Sprawdzić poprawne i błędne dane, nieistniejące konto, powrót do chronionej strony oraz bezpieczne komunikaty bez ujawniania haseł i szczegółów serwera. Po potwierdzeniu adresu sprawdzić logowanie, a po resecie hasła sprawdzić przyjęcie nowego i odrzucenie starego hasła.
-- **Dowód:** [Podgląd logowania](../templates/auth/login.php) pozostaje nieaktywny. [Ekran `/login`](../templates/auth/login-pending.php) obsługuje przekierowanie po rejestracji, bez sprawdzania danych ani tworzenia sesji zalogowanego użytkownika. Logowanie wymaga wdrożenia i oddzielnych testów w 3.5.
+- **Dowód.** [Formularz logowania](../templates/auth/login-form.php) i [LoginService](../src/Service/LoginService.php) obsługują konta z rejestracji oraz dane demo. [Test HTTP](../tests/Integration/LoginHttpTest.php) sprawdza m.in. neutralny komunikat, CSRF, zachowanie spacji w haśle, dozwolony powrót przez rejestrację oraz odrzucenie obcych celów. [Wyniki z 26 grudnia 2026](../README.md#weryfikacja-konfiguracji) nie obejmują potwierdzenia adresu ani resetu hasła.
 - **TODO:** 3.4–3.6, 3.10, 3.13–3.16.
 
 ### 21. Sesja użytkownika
 
 - **Warunek akceptacji:** Sesja utrzymuje tożsamość po logowaniu, identyfikator jest regenerowany, cookie ma odpowiednie ustawienia, a aktualne prawa do świata nie są zastępowane nieaktualną rolą z sesji.
 - **Weryfikacja:** Sprawdzić zmianę identyfikatora po logowaniu, zachowanie między żądaniami, ustawienia cookie i utratę uprawnień po zmianie roli lub wylogowaniu, bez publikowania wartości cookie.
-- **Dowód:** [Sesja rejestracji](../src/Core/Http/Session.php) jest anonimowa. [Test HTTP](../tests/Integration/RegistrationHttpTest.php) sprawdza separację tokenów i komunikatów oraz atrybuty cookie na lokalnym HTTP. Regeneracja identyfikatora przy logowaniu, utrzymanie tożsamości i wylogowanie pozostają do wdrożenia.
+- **Dowód.** [Test sesji](../tests/Unit/SessionTest.php) sprawdza wygaśnięcie po 2 godzinach bezczynności i 24 godzinach od logowania oraz ustawienia cookie przy symulowanym HTTPS. [Test HTTP](../tests/Integration/LoginHttpTest.php) potwierdza zmianę identyfikatora i CSRF, utrzymanie tożsamości oraz izolację sesji. Zmiany uprawnień wymagają wdrożenia członkostw w światach.
 - **TODO:** 3.4–3.7, 3.10, 4.8, 4.15.
 
 ### 22. Uprawnienia użytkowników
@@ -302,7 +302,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - **Warunek akceptacji:** Wylogowanie unieważnia sesję i cookie, prowadzi do Odkrywaj oraz odbiera dostęp wymagający zalogowania; publiczny odczyt nadal wynika z prywatności świata.
 - **Weryfikacja:** Po wylogowaniu ponowić chronione żądanie i próbę zapisu, także z wcześniej otwartą stroną; sprawdzić zakończenie sesji bez ujawniania identyfikatorów.
-- **Dowód:** Brak implementacji i wyników. Docelowo: kod operacji i scenariusz potwierdzający utratę chronionego dostępu.
+- **Dowód.** [Wylogowanie](../src/Controller/AuthController.php) wymaga POST i CSRF. [Test HTTP](../tests/Integration/LoginHttpTest.php) sprawdza wygaśnięcie cookie, przekierowanie do `/`, odmowę ponownego użycia sesji i dalsze działanie drugiej sesji konta. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują również powrót w przeglądarce. Do sprawdzenia po wdrożeniu światów pozostaje dostęp publiczny i próba zapisu po wylogowaniu.
 - **TODO:** 3.7, 3.10, 12.1.
 
 ### 25. Widoki, wyzwalacze, funkcje lub transakcje

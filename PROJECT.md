@@ -282,8 +282,9 @@ Ustalenia punktu 0.3 obejmują siedem głównych stron i pomocniczy ekran tworze
 ### Wspólna nawigacja i widok projektu
 
 - Logo WorldGraph prowadzi do Odkrywaj. W MVP Odkrywaj pełni rolę strony głównej; obecny szablon demonstracyjny jest punktem wyjścia do późniejszej implementacji.
-- Osoba niezalogowana ma w głównej nawigacji odnośniki „Odkrywaj”, „Zaloguj się” i „Zarejestruj się”.
-- Zalogowany użytkownik ma odnośniki „Odkrywaj”, „Biblioteka” i „Ustawienia konta” oraz akcję „Wyloguj”. Wylogowanie kończy sesję i prowadzi do Odkrywaj; nie wymaga osobnej strony.
+- Osoba niezalogowana ma w głównej nawigacji odnośniki „Odkrywaj”, „Zaloguj się” i „Zarejestruj się”. Może czytać publiczny świat także po wejściu bezpośrednio na adres jego zakładki.
+- Po zalogowaniu w nagłówku pozostaje „Odkrywaj”, a w miejscu logowania i rejestracji pojawia się ikona konta. Otwiera ona menu z odnośnikami „Biblioteka” (`/library`, światy własne i udostępnione użytkownikowi) i „Ustawienia konta” (`/account/settings`) oraz akcją „Wyloguj”. Menu działa także na telefonie i z klawiatury.
+- Wylogowanie kończy sesję i prowadzi do Odkrywaj. Użytkownik zachowuje dostęp do treści widocznych bez konta.
 - Wszystkie trzy stany prywatności korzystają ze wspólnego widoku projektu pod tym samym adresem. Zakres danych i dostępne działania wynikają z prywatności oraz roli lub Custom w tym świecie.
 - Ustawienia projektu są osobną stroną dostępną zgodnie z `settings.read`; jej działania wymagają odpowiadających im uprawnień. Redaktorzy edytują treść w widokach projektu. Czytelnicy oraz zalogowani Goście publicznego świata mogą komentować bez prawa zmieniania treści świata.
 - Biblioteka i Odkrywaj prowadzą do tego samego projektu. Z projektu można przejść do Odkrywaj, a po zalogowaniu również do biblioteki.

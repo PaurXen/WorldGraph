@@ -1,6 +1,6 @@
 # TODO — WorldGraph
 
-Plan implementacji, wersja 2026-12-22.
+Plan implementacji, wersja 2026-12-26.
 
 ## Spis treści
 
@@ -107,10 +107,11 @@ Zależność: etap 2.
 - [x] 3.1 Dodaj połączenie PDO konfigurowane przez zmienne środowiskowe. `DatabaseConfig` waliduje pięć zmiennych `DB_*`, a `ConnectionProvider` tworzy nietrwałe PDO przy pierwszym użyciu i współdzieli je w swojej instancji. Sprawdzono 13 scenariuszy konfiguracji, 11 rzeczywistego połączenia i 118 regresji HTTP; Composer potwierdza wymagane rozszerzenia. Home i podglądy pozostają niezależne od bazy; migracje i tabele wdrożono w 3.3. [Opis](README.md#połączenie-postgresql--31) i [wyniki z 2026-12-18](README.md#weryfikacja-konfiguracji).
 - [x] 3.2 Ustal i udokumentuj uruchamianie migracji oraz danych demonstracyjnych. [Procedura](README.md#migracje-i-dane-demonstracyjne--32) i [odpowiedzialności](ARCHITECTURE.md#migracje-i-dane-demonstracyjne--32) określają numerację plików, rejestr wykonania, transakcje, obsługę błędów i osobne, bezpiecznie ponawiane seedy. Sprawdzono spójność, odnośniki oraz diff. Implementacja należy do 3.3.
 - [x] 3.3 Dodaj tabelę użytkowników, model i repozytorium. [Migracja](database/migrations/0001_create_users.sql) wymusza unikalność e-maila bez rozróżniania wielkości liter. Wdrożono [model i repozytorium PDO](ARCHITECTURE.md#model-i-repozytorium-konta--33), [narzędzia CLI i dane demo](README.md#migracje-i-dane-demonstracyjne--32) oraz rejestry wykonania i pochodzenia kont. Sprawdzono [ERD](README.md#erd-wdrożonego-schematu), 11 scenariuszy modelu i testy integracyjne w izolacji. [Wyniki z 2026-12-22](README.md#weryfikacja-konfiguracji).
-- [x] 3.4 Dodaj rejestrację z walidacją serwerową, hashowaniem hasła i bezpiecznymi komunikatami. [Formularz PHP](README.md#rejestracja--34) korzysta z CSRF, Argon2id i PostgreSQL. Poprawne zgłoszenie oraz duplikat e-maila prowadzą przez 303 do informacyjnego `/login`. [Wyniki z 2026-12-22](README.md#weryfikacja-konfiguracji) obejmują testy HTTP w izolacji, Nginx i kontrolę interfejsu. Logowanie pozostaje w 3.5, a wysyłka linku weryfikacyjnego w 3.13.
-- [ ] 3.5 Dodaj logowanie, regenerację identyfikatora sesji i właściwe ustawienia cookie.
-- [ ] 3.6 Dodaj ochronę tras i powrót po logowaniu wyłącznie do bezpiecznego adresu wewnętrznego.
-- [ ] 3.7 Dodaj wylogowanie unieważniające sesję i cookie.
+- [x] 3.4 Dodaj rejestrację z walidacją serwerową, hashowaniem hasła i bezpiecznymi komunikatami. [Formularz PHP](README.md#rejestracja--34) korzysta z CSRF, Argon2id i PostgreSQL. Poprawne zgłoszenie oraz duplikat e-maila prowadzą przez 303 do `/login`. [Wyniki z 2026-12-22](README.md#weryfikacja-konfiguracji) obejmują testy HTTP w izolacji, Nginx i kontrolę interfejsu. Wysyłka linku weryfikacyjnego pozostaje w 3.13.
+- **3.5–3.7 Logowanie, dostęp i wylogowanie.** [Test HTTP](tests/Integration/LoginHttpTest.php) sprawdza dostęp przed zalogowaniem, w trakcie sesji i po wylogowaniu. [Instrukcja](README.md#logowanie-i-sesja--3537) i [wyniki z 26 grudnia 2026](README.md#weryfikacja-konfiguracji).
+  - [x] 3.5 Dodaj logowanie, regenerację identyfikatora sesji i właściwe ustawienia cookie. Wdrożono [menu konta](PROJECT.md#wspólna-nawigacja-i-widok-projektu) oraz wygaśnięcie sesji po 2 godzinach bezczynności lub 24 godzinach od logowania. Liczba prób logowania pozostaje nieograniczona.
+  - [x] 3.6 Chroń bibliotekę i ustawienia konta. [AuthGuard](src/Security/AuthGuard.php) pozwala wrócić po logowaniu do ustawień lub domyślnie do `/library`. Strona główna jest publiczna. Dostęp do rzeczywistych światów zależny od prywatności i uprawnień należy do 4.4 i 8.4.
+  - [x] 3.7 Dodaj wylogowanie przez POST z CSRF. Sprawdzono unieważnienie bieżącej sesji i cookie, powrót do strony głównej, brak dostępu przez stare cookie i zachowanie innych sesji tego samego konta.
 - [ ] 3.8 Dodaj ustawienia konta umożliwiające zmianę nazwy wyświetlanej i zmianę hasła po sprawdzeniu obecnego hasła. Reset zapomnianego hasła należy do 3.15.
 - [ ] 3.9 Stosuj CSRF od pierwszej operacji zapisującej, kodowanie wyjścia i parametryzowane SQL. [Rejestrację](tests/Integration/RegistrationHttpTest.php) sprawdzono w 3.4. Pozostałe operacje wymagają osobnej weryfikacji.
 - [ ] 3.10 Zweryfikuj poprawne i błędne logowanie, duplikat e-maila oraz brak dostępu po wylogowaniu. Sprawdzenie duplikatu z 3.4 powtórz po wdrożeniu logowania.

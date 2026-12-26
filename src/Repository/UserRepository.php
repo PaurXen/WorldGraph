@@ -64,6 +64,18 @@ final readonly class UserRepository
         return $row === false ? null : self::map($row);
     }
 
+    /** @return array{id: int, password_hash: string}|null */
+    public function findCredentialsByEmail(string $email): ?array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT id, password_hash FROM users WHERE lower(email) = lower(:email COLLATE "C")'
+        );
+        $statement->execute(['email' => User::validateEmail($email)]);
+        $row = $statement->fetch();
+
+        return $row === false ? null : ['id' => (int) $row['id'], 'password_hash' => $row['password_hash']];
+    }
+
     private static function map(array $row): User
     {
         return new User(

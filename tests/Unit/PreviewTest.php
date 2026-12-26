@@ -135,7 +135,7 @@ $tests['preview routes support reads and reject write methods'] = static functio
 $tests['unknown previews and unimplemented product routes remain unavailable'] = static function () use ($router, $expect): void {
     foreach ([
         '/preview/missing', '/preview/world/unknown', '/preview/world/42',
-        '/library', '/account/settings', '/worlds/1', '/worlds/1/settings',
+        '/worlds/1', '/worlds/1/settings',
     ] as $path) {
         $expect($router->resolve('GET', $path)['status'] === 404, 'A real or unknown route was accidentally published: ' . $path);
     }

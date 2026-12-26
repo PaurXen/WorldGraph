@@ -206,7 +206,7 @@ PHP);
                 $expect(str_contains($response['body'], 'Powrót do strony głównej'), 'The normal 500 page must offer a safe home link.');
             } else {
                 $expect(!str_contains($response['body'], 'Wystąpił błąd serwera'), 'The selected English 500 message was not translated.');
-                $expect(str_contains($response['body'], 'Library'), 'The shared English layout was not rendered.');
+                $expect(str_contains($response['body'], 'Discover'), 'The shared English layout was not rendered.');
             }
             $expect(str_contains($response['body'], '<main id="main">'), 'The normal 500 page must use the shared layout.');
         }
