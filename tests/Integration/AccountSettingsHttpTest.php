@@ -64,31 +64,45 @@ inTestSchema('Account settings HTTP tests', static function (PDO $pdo, string $s
         checkDatabaseResult(str_contains($page, $owner->email) && !str_contains($page, 'name="email"'), 'read-only email');
 
         $identity = ['user_id' => $other->id, 'id' => $other->id, 'email' => $other->email];
-        $rename = ['display_name' => '  Łucja & <Ada>  '] + $identity;
+        $name = 'Łucja "Ada" O\'Connor & <Jan>';
+        $escapedName = 'Łucja &quot;Ada&quot; O&#039;Connor &amp; &lt;Jan&gt;';
+        $rename = ['display_name' => "  $name  "] + $identity;
         $change = ['current_password' => $current, 'new_password' => $new, 'password_repeat' => $new] + $identity;
         [$guest, $guestToken] = openAuthForm($base, '/login');
         foreach ([$profile => $rename, $password => $change] as $path => $fields) {
             $request($path, $guest, ['csrf_token' => $guestToken] + $fields, '/login');
-            $request($path, $cookie, $fields, 403);
-            $request($path, $cookie, ['csrf_token' => $otherToken] + $fields, 403);
+            foreach ([
+                [], ['csrf_token' => ''], ['csrf_token' => [$token]],
+                ['csrf_token' => $secondToken], ['csrf_token' => $otherToken],
+            ] as $invalidToken) {
+                $request($path, $cookie, $invalidToken + $fields, 403);
+            }
         }
         foreach (['', " \t ", str_repeat('ż', 101), "Jan\nKowalski", ['array']] as $invalid) {
             $error = $request($profile, $cookie, ['csrf_token' => $token, 'display_name' => $invalid], 422);
             checkDatabaseResult(str_contains($error['body'], 'aria-invalid="true"'), 'invalid display name feedback');
         }
+        $tooLong = str_repeat('ż', 100) . $name;
+        $error = $request($profile, $cookie, ['csrf_token' => $token, 'display_name' => $tooLong], 422);
+        checkDatabaseResult(str_contains($error['body'], 'value="' . str_repeat('ż', 100) . $escapedName . '"')
+            && !str_contains($error['body'], $tooLong), 'escaped name on profile retry');
         checkDatabaseResult($accounts() === $before, 'no anonymous, forged or invalid writes');
 
         $request($profile . '?lang=en', $cookie, ['csrf_token' => $token] + $rename, $settings . '?lang=en');
         $english = $request($settings . '?lang=en', $cookie, null, 200)['body'];
         $en = require $root . '/resources/lang/en.php';
         checkDatabaseResult(str_contains($english, $en['auth.account.profile_saved'])
-            && str_contains($english, 'Łucja &amp; &lt;Ada&gt;') && !str_contains($english, '<Ada>')
-            && str_contains($english, 'action="' . $password . '?lang=en"'), 'escaped name and English confirmation');
+            && str_contains($english, 'action="' . $password . '?lang=en"'), 'English profile confirmation');
+        checkDatabaseResult(str_contains($english, 'value="' . $escapedName . '"')
+            && str_contains($english, 'aria-label="Account menu for ' . $escapedName . '"')
+            && !str_contains($english, '<Jan>'), 'escaped profile value and account menu label');
         checkDatabaseResult(!str_contains($request($settings . '?lang=en', $cookie, null, 200)['body'], $en['auth.account.profile_saved']), 'profile notice consumed');
         $renamed = $before;
-        $renamed[0]['display_name'] = 'Łucja & <Ada>';
+        $renamed[0]['display_name'] = $name;
         checkDatabaseResult($accounts() === $renamed, 'only own display name changed');
-        checkDatabaseResult(str_contains($request('/library', $second, null, 200)['body'], 'Łucja &amp; &lt;Ada&gt;'), 'updated name on second device');
+        $library = $request('/library', $second, null, 200)['body'];
+        checkDatabaseResult(str_contains($library, '>' . $escapedName . '<') && !str_contains($library, '<Jan>'),
+            'escaped menu text on second device');
 
         $token = formToken($english);
         $request($password, $cookie, ['csrf_token' => $token], 422);
@@ -118,6 +132,9 @@ inTestSchema('Account settings HTTP tests', static function (PDO $pdo, string $s
         $request($profile, $second, ['csrf_token' => $secondToken, 'display_name' => 'Stale'], '/login');
         $request($password, $cookie, ['csrf_token' => $token] + $change, '/login');
         $request($profile, $renewed, ['csrf_token' => $token, 'display_name' => 'Stale'], 403);
+        $request($password, $renewed, [
+            'csrf_token' => $token, 'current_password' => $new, 'new_password' => $current, 'password_repeat' => $current,
+        ], 403);
         $request($settings, $second, null, '/login');
         $request('/library', $cookie, null, '/login');
         $request('/library', $renewed, null, 200);

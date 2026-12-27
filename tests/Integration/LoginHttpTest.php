@@ -41,11 +41,15 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
         $valid = ['csrf_token' => $token] + $credentials;
         $empty = $post('/login', $guest, ['csrf_token' => $token], 422);
         checkDatabaseResult(substr_count($empty['body'], 'aria-invalid="true"') === 2, 'missing login fields');
-        foreach ([['email' => ['bad']], ['password' => ['bad']], ['password' => ''], ['email' => '<b>bad</b>']] as $fields) {
+        foreach ([['email' => ['bad']], ['password' => ['bad']], ['password' => '']] as $fields) {
             $invalid = $post('/login', $guest, $fields + $valid, 422);
-            checkDatabaseResult(str_contains($invalid['body'], 'aria-invalid="true"')
-                && !str_contains($invalid['body'], '<b>bad</b>'), 'safe validation feedback');
+            checkDatabaseResult(str_contains($invalid['body'], 'aria-invalid="true"'), 'invalid login field');
         }
+        $badEmail = '<b>"Łucja" & Ada</b>';
+        $invalid = $post('/login', $guest, ['email' => $badEmail] + $valid, 422);
+        checkDatabaseResult(str_contains($invalid['body'], 'aria-invalid="true"')
+            && str_contains($invalid['body'], 'value="&lt;b&gt;&quot;Łucja&quot; &amp; Ada&lt;/b&gt;"')
+            && !str_contains($invalid['body'], $badEmail), 'escaped email on login retry');
         $failure = $post('/login', $guest, $valid, 500);
         checkDatabaseResult(!str_contains($failure['body'], $email) && !str_contains($failure['body'], $token), 'safe lookup failure');
 
@@ -64,6 +68,8 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
         $redirect($created, '/login?lang=en');
         $login = $get('/login?lang=en', $other);
         $registered = ['csrf_token' => formToken($login['body']), 'email' => ' LENA@Example.invalid ', 'password' => $password];
+        $post('/login', $guest, $registered, 403);
+        $redirect($get('/library', $guest), '/login');
         $incorrect = $post('/login?lang=en', $other, ['password' => trim($password)] + $registered, 422);
         checkDatabaseResult(str_contains($incorrect['body'], 'Incorrect email address or password'), 'English credential feedback');
 
@@ -138,7 +144,11 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
         $secondSettings = $get('/account/settings', $secondCookie);
         checkDatabaseResult(str_contains($secondSettings['body'], $email), 'same account on a second device');
 
-        foreach ([[], ['csrf_token' => $registered['csrf_token']], ['csrf_token' => formToken($demoSettings['body'])]] as $fields) {
+        foreach ([
+            [], ['csrf_token' => ''], ['csrf_token' => [$logoutToken]],
+            ['csrf_token' => $registered['csrf_token']], ['csrf_token' => formToken($secondSettings['body'])],
+            ['csrf_token' => formToken($demoSettings['body'])],
+        ] as $fields) {
             $post('/logout', $cookie, $fields, 403);
         }
         checkDatabaseResult($get('/library', $cookie)['status'] === 200, 'failed logout preserves session');

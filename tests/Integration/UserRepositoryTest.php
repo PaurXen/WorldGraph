@@ -26,7 +26,10 @@ inTestSchema('User repository tests', static function (PDO $pdo): void {
     $other = $users->create('another@example.invalid', $name, $hash);
     checkDatabaseResult($other->id !== $user->id, 'same display name for different users');
     checkDatabaseResult($users->passwordHashFor($user) === $hash, 'current password by authenticated account');
-    checkDatabaseResult($users->updateDisplayName($user, ' Łucja ') && $users->findById($user->id)->displayName === 'Łucja', 'rename account');
+    $newName = 'Łucja O\'Neill & "Żaneta"';
+    checkDatabaseResult($users->updateDisplayName($user, " $newName ")
+        && $users->findById($user->id)->displayName === $newName
+        && $users->findById($other->id) == $other, 'rename preserves punctuation and only changes the selected account');
     try {
         $users->updatePassword($user, bin2hex(random_bytes(24)));
         throw new LogicException('unhashed replacement accepted');
@@ -38,7 +41,7 @@ inTestSchema('User repository tests', static function (PDO $pdo): void {
     checkDatabaseResult($users->updatePassword($user, $hash) === null && !$users->updateDisplayName($user, 'Stale')
         && $users->passwordHashFor($user) === null, 'a concurrent request cannot use a revoked version');
     $updated = $users->findById($user->id);
-    checkDatabaseResult($updated->displayName === 'Łucja' && $users->passwordHashFor($updated) === $nextHash
+    checkDatabaseResult($updated->displayName === $newName && $users->passwordHashFor($updated) === $nextHash
         && $users->findById($other->id) == $other, 'first password change wins, other account intact');
 
     try {

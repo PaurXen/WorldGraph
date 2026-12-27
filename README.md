@@ -40,6 +40,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Rejestracja — 3.4](#rejestracja--34)
 - [Logowanie i sesja — 3.5–3.7](#logowanie-i-sesja--3537)
 - [Ustawienia konta — 3.8](#ustawienia-konta--38)
+- [Ochrona formularzy konta — 3.9](#ochrona-formularzy-konta--39)
 - [Kontenery i dane](#kontenery-i-dane)
   - [Lokalny pgAdmin](#lokalny-pgadmin)
 - [Przydatne polecenia](#przydatne-polecenia)
@@ -617,6 +618,26 @@ docker compose exec -T php php tests/Integration/UserRepositoryTest.php
 docker compose exec -T php php tests/Unit/SessionTest.php
 ```
 
+## Ochrona formularzy konta — 3.9
+
+Pięć [tras POST](config/routes.php) korzysta ze wspólnego [tokenu CSRF](src/Security/CsrfToken.php) przypisanego do sesji. [AuthController](src/Controller/AuthController.php) i [AccountController](src/Controller/AccountController.php) sprawdzają go przed wykonaniem operacji. Obsługa błędu pozostała w tych klasach, ponieważ odpowiedź zależy od formularza i stanu zalogowania.
+
+| Operacja | Oczekiwany wynik po odrzuceniu tokenu | Test |
+|---|---|---|
+| `/register`, `/login` dla gościa | 403. Odrzucona rejestracja nie tworzy konta, a odrzucone logowanie nie daje dostępu do biblioteki. | [Rejestracja](tests/Integration/RegistrationHttpTest.php), [logowanie](tests/Integration/LoginHttpTest.php) |
+| `/logout` po zalogowaniu | 403. Bieżąca sesja pozostaje aktywna. | [Wylogowanie](tests/Integration/LoginHttpTest.php) |
+| `/account/settings/profile`, `/account/settings/password` po zalogowaniu | 403. Nazwa, skrót hasła i wersja sesji pozostają bez zmian. Gość otrzymuje przekierowanie 303 do `/login` przed sprawdzeniem tokenu. | [Ustawienia](tests/Integration/AccountSettingsHttpTest.php) |
+
+Serwer odrzuca żądania bez tokenu, z pustą wartością, z tablicą lub z tokenem innej sesji. Po logowaniu i zmianie hasła poprzedni token traci ważność. Testy porównują też tekst zapisany w bazie z jego zakodowaną postacią w HTML, w tym w atrybutach `value` i `aria-label`.
+
+Przegląd [repozytorium kont](src/Repository/UserRepository.php) objął siedem zapytań. Wszystkie przekazują wartości przez `prepare()` i `execute()`. [Test połączenia](tests/Integration/DatabaseConnectionTest.php) sprawdza wyłączenie emulacji zapytań PDO, a [test repozytorium](tests/Integration/UserRepositoryTest.php) sprawdza m.in. zachowanie apostrofu i cudzysłowu w nazwie po zapisie oraz izolację kont.
+
+Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) wykonaj pełny zestaw testów. Testy zapisu tworzą tymczasowe schematy PostgreSQL. Pętla kończy się przy pierwszym błędzie.
+
+```sh
+docker compose exec -T php sh -c 'set -e; for test in tests/Unit/*Test.php tests/Integration/*Test.php; do php "$test"; done'
+```
+
 ## Kontenery i dane
 
 | Usługa | Przeznaczenie |
@@ -861,5 +882,9 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 
 - Przeszło dziewięć skryptów testowych. [Test routingu](tests/Integration/RoutingHttpTest.php) objął 104 scenariusze HTTP, w tym odpowiedzi 404 dla wszystkich 12 dawnych adresów podglądów. [Test logowania](tests/Integration/LoginHttpTest.php) sprawdził dostęp do ustawień z nagłówka i menu konta.
 - W osobnym profilu Edge na komputerze sprawdzono widoki gościa i zalogowanego użytkownika przy szerokościach od 320 do 1440 px, w PL i EN oraz w obu motywach. Sprawdzono obsługę klawiaturą, fokus po zmianie szerokości okna i oba odnośniki do ustawień. Przy 390 i 1440 px zweryfikowano też nawigację bez skryptów aplikacji.
+
+**Ochrona formularzy konta 3.9, 27 grudnia 2026** — gałąź `data-base`, baza `379ffc4` ze zmianami roboczymi.
+
+- Kontrola składni trzech zmienionych plików PHP zakończyła się pomyślnie. W Dockerze przeszło 17 skryptów testowych, w tym 104 scenariusze routingu HTTP. [Opis sprawdzeń i polecenie do ich powtórzenia](#ochrona-formularzy-konta--39).
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).
