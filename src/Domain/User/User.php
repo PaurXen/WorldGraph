@@ -17,9 +17,13 @@ final readonly class User
         string $email,
         string $displayName,
         public DateTimeImmutable $createdAt,
+        public int $sessionVersion,
     ) {
         if ($id < 1) {
             throw new InvalidArgumentException('Invalid user ID.');
+        }
+        if ($sessionVersion < 1) {
+            throw new InvalidArgumentException('Invalid session version.');
         }
 
         $this->email = self::validateEmail($email);

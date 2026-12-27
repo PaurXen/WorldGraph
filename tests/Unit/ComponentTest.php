@@ -317,19 +317,19 @@ $tests = [
             }
         }
     },
-    'home rendering integrates reusable buttons and cards without a new page contract' => static function () use ($expect, $contains): void {
+    'guest home shows an empty public list and offers sign-in and registration' => static function () use ($expect): void {
         $initialLevel = ob_get_level();
         ob_start();
         try {
             (new HomeController())->index([], []);
             $html = ob_get_contents();
             $expect(is_string($html), 'The home controller returned no HTML.');
-            $contains($html, '<title>WorldGraph — wszystko jest połączone</title>');
-            $contains($html, 'Odkryj WorldGraph');
-            $contains($html, 'Każdy szczegół ma znaczenie.');
-            $contains($html, 'Historie żyją między wierszami.');
-            $contains($html, 'Wszystko ma swój czas.');
-            $expect(preg_match_all('~<article\b[^>]*\bcard--feature\b~', $html) === 3, 'Existing feature cards do not use the shared component.');
+            $expect(preg_match('~<main\b[^>]*>(.*?)</main>~s', $html, $main) === 1, 'The main content is missing.');
+            $expect(str_contains($main[1], 'Nie ma jeszcze publicznych światów'), 'The empty public list is missing.');
+            foreach (['/login', '/register'] as $path) {
+                $expect(preg_match('~<a\b(?=[^>]*\bhref="' . $path . '")[^>]*\bclass="[^"]*\bbutton\b~', $main[1]) === 1,
+                    'Missing guest action button for ' . $path);
+            }
         } finally {
             while (ob_get_level() > $initialLevel) {
                 ob_end_clean();

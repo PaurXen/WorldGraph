@@ -100,7 +100,7 @@ final class AuthController extends BaseController
         }
 
         $destination = $this->guard->loginDestination();
-        Session::signIn($result['userId']);
+        Session::signIn($result['userId'], $result['sessionVersion']);
         $this->redirect($destination);
     }
 

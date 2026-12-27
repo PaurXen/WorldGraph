@@ -55,13 +55,28 @@ final class Session
         return $_SESSION['user_id'] ?? null;
     }
 
-    public static function signIn(int $userId): void
+    public static function version(): int
+    {
+        // Sessions created before migration 0002 correspond to the initial database version.
+        return $_SESSION['session_version'] ?? 1;
+    }
+
+    public static function signIn(int $userId, int $version): void
     {
         self::reset();
         $now = time();
         $_SESSION['user_id'] = $userId;
+        $_SESSION['session_version'] = $version;
         $_SESSION['signed_in_at'] = $now;
         $_SESSION['last_activity'] = $now;
+    }
+
+    public static function renewAfterPasswordChange(int $version): void
+    {
+        $userId = $_SESSION['user_id'];
+        $signedInAt = $_SESSION['signed_in_at'];
+        self::signIn($userId, $version);
+        $_SESSION['signed_in_at'] = $signedInAt;
     }
 
     /** Discard the previous identity, CSRF token and one-time notices together. */

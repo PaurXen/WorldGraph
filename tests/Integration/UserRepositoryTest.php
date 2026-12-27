@@ -20,11 +20,26 @@ inTestSchema('User repository tests', static function (PDO $pdo): void {
     checkDatabaseResult($users->findByEmail(' ada@example.INVALID ') == $user, 'case-insensitive lookup');
     checkDatabaseResult(!str_contains(serialize($user), $hash), 'no password hash in account data');
     $credentials = $users->findCredentialsByEmail(' ada@example.INVALID ');
-    checkDatabaseResult($credentials === ['id' => $user->id, 'password_hash' => $hash], 'minimal case-insensitive credentials lookup');
+    checkDatabaseResult($credentials === ['id' => $user->id, 'password_hash' => $hash, 'session_version' => 1], 'versioned credentials lookup');
     checkDatabaseResult($users->findCredentialsByEmail('missing@example.invalid') === null, 'missing credentials');
     checkDatabaseResult($users->findById(-1) === null && $users->findByEmail('missing@example.invalid') === null, 'missing account');
     $other = $users->create('another@example.invalid', $name, $hash);
     checkDatabaseResult($other->id !== $user->id, 'same display name for different users');
+    checkDatabaseResult($users->passwordHashFor($user) === $hash, 'current password by authenticated account');
+    checkDatabaseResult($users->updateDisplayName($user, ' Łucja ') && $users->findById($user->id)->displayName === 'Łucja', 'rename account');
+    try {
+        $users->updatePassword($user, bin2hex(random_bytes(24)));
+        throw new LogicException('unhashed replacement accepted');
+    } catch (InvalidArgumentException) {
+        checkDatabaseResult($users->passwordHashFor($user) === $hash, 'invalid replacement leaves credentials unchanged');
+    }
+    $nextHash = password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT);
+    checkDatabaseResult($users->updatePassword($user, $nextHash) === 2, 'password and version changed together');
+    checkDatabaseResult($users->updatePassword($user, $hash) === null && !$users->updateDisplayName($user, 'Stale')
+        && $users->passwordHashFor($user) === null, 'a concurrent request cannot use a revoked version');
+    $updated = $users->findById($user->id);
+    checkDatabaseResult($updated->displayName === 'Łucja' && $users->passwordHashFor($updated) === $nextHash
+        && $users->findById($other->id) == $other, 'first password change wins, other account intact');
 
     try {
         $users->create('ADA@EXAMPLE.INVALID', 'Duplicate', $hash);

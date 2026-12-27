@@ -85,6 +85,11 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
             && str_contains($settings['body'], $email) && str_contains($settings['body'], 'Lena &amp; Łukasz'), 'own account data');
         checkDatabaseResult(str_contains($settings['body'], 'aria-label="Account menu for Lena &amp; Łukasz"'),
             'English accessible name for the account menu');
+        checkDatabaseResult(substr_count($settings['body'], 'href="/account/settings?lang=en" aria-current="page"') === 2,
+            'both active settings links preserve the selected language');
+        $library = $get('/library?lang=en', $cookie);
+        checkDatabaseResult(str_contains($library['body'], 'Your library is empty')
+            && str_contains($library['body'], 'href="/?lang=en"'), 'English library empty state and discovery link');
         $logoutToken = formToken($settings['body']);
         checkDatabaseResult($logoutToken !== $registered['csrf_token'], 'login rotated CSRF');
         foreach (['/login', '/register'] as $path) {
@@ -97,7 +102,20 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
             foreach (['href="/library"', 'href="/account/settings"', 'action="/logout"', 'aria-label="Menu konta Lena &amp; Łukasz"'] as $fragment) {
                 checkDatabaseResult(str_contains($page['body'], $fragment), 'signed-in menu on ' . $path);
             }
-            foreach (['href="/login"', 'href="/register"', '$argon2id$', trim($password)] as $fragment) {
+            foreach (['nav', 'details'] as $element) {
+                checkDatabaseResult(preg_match('~<' . $element . '\b[^>]*>(.*?)</' . $element . '>~s', $page['body'], $menu) === 1
+                    && str_contains($menu[1], 'href="/account/settings"')
+                    && str_contains($menu[1], 'href="/library"'), 'account links in ' . $element . ' on ' . $path);
+                checkDatabaseResult(str_contains($menu[1], 'href="/account/settings" aria-current="page"') === ($path === '/account/settings'),
+                    'active account tab on ' . $path);
+            }
+            if ($path === '/') {
+                checkDatabaseResult(preg_match('~<main\b[^>]*>.*?href="/library".*?</main>~s', $page['body']) === 1,
+                    'signed-in discovery offers the library');
+            } elseif ($path === '/library') {
+                checkDatabaseResult(str_contains($page['body'], 'Biblioteka jest pusta'), 'Polish library empty state');
+            }
+            foreach (['href="/login"', 'href="/register"', 'href="/preview', '$argon2id$', trim($password)] as $fragment) {
                 checkDatabaseResult(!str_contains($page['body'], $fragment), 'safe signed-in page');
             }
         }

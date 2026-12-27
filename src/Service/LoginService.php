@@ -20,7 +20,7 @@ final readonly class LoginService
     {
     }
 
-    /** @return array{userId: int}|array{message: string, errors: array<string, string>} */
+    /** @return array{userId: int, sessionVersion: int}|array{message: string, errors: array<string, string>} */
     public function authenticate(string $email, #[SensitiveParameter] string $password): array
     {
         $errors = [];
@@ -42,6 +42,6 @@ final readonly class LoginService
         if (!$valid || $credentials === null) {
             return ['message' => 'auth.error.credentials', 'errors' => []];
         }
-        return ['userId' => $credentials['id']];
+        return ['userId' => $credentials['id'], 'sessionVersion' => $credentials['session_version']];
     }
 }

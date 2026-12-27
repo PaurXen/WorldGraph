@@ -11,6 +11,7 @@ $valid = 'ada@example.invalid';
 $maxEmail = str_repeat('a', 64) . '@' . str_repeat('b', 63) . '.' . str_repeat('c', 63) . '.' . str_repeat('d', 61);
 $cases = [
     'zero ID' => [0, $valid, 'Ada'],
+    'zero session version' => [1, $valid, 'Ada', 0],
     'missing email' => [1, ' ', 'Ada'],
     'missing domain' => [1, 'ada@', 'Ada'],
     'control in email' => [1, "a\0da@example.invalid", 'Ada'],
@@ -20,9 +21,10 @@ $cases = [
     'name over 100' => [1, $valid, str_repeat('ó', 101)],
     'invalid UTF-8' => [1, $valid, "\xff"],
 ];
-foreach ($cases as $label => [$id, $email, $name]) {
+foreach ($cases as $label => $case) {
+    [$id, $email, $name] = $case;
     try {
-        new User($id, $email, $name, $now);
+        new User($id, $email, $name, $now, $case[3] ?? 1);
     } catch (InvalidArgumentException) {
         continue;
     }
@@ -30,13 +32,13 @@ foreach ($cases as $label => [$id, $email, $name]) {
     exit(1);
 }
 
-$user = new User(1, ' Ada@Example.invalid ', "\tŻ\u{00a0}", $now);
+$user = new User(1, ' Ada@Example.invalid ', "\tŻ\u{00a0}", $now, 1);
 if ($user->email !== 'Ada@Example.invalid' || $user->displayName !== 'Ż') {
     fwrite(STDERR, "User test failed - whitespace or one-character name.\n");
     exit(1);
 }
 $maxName = str_repeat('Ł', 100);
-$user = new User(2, $maxEmail, $maxName, $now);
+$user = new User(2, $maxEmail, $maxName, $now, 2);
 if ($user->email !== $maxEmail || $user->displayName !== $maxName) {
     fwrite(STDERR, "User test failed - upper limits.\n");
     exit(1);

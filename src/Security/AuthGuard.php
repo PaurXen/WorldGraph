@@ -27,8 +27,9 @@ final readonly class AuthGuard
             return null;
         }
         $user = ($this->users)()->findById($id);
-        if ($user === null) {
+        if ($user === null || $user->sessionVersion !== Session::version()) {
             Session::reset();
+            return null;
         }
         return $user;
     }

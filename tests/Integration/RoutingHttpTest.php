@@ -42,7 +42,6 @@ try {
     $tokensCss = $readFixture($projectRoot . '/public/assets/css/tokens.css');
     $componentsCss = $readFixture($projectRoot . '/public/assets/css/components.css');
     $navigationCss = $readFixture($projectRoot . '/public/assets/css/navigation.css');
-    $previewCss = $readFixture($projectRoot . '/public/assets/css/preview.css');
     $authCss = $readFixture($projectRoot . '/public/assets/css/auth.css');
     $navigationJs = $readFixture($projectRoot . '/public/assets/js/navigation.js');
     $themeJs = $readFixture($projectRoot . '/public/assets/js/theme.js');
@@ -63,13 +62,13 @@ $tests = [
     'GET /assets/css/tokens.css' => ['status' => 200, 'type' => 'text/css', 'body' => $tokensCss],
     'GET /assets/css/components.css' => ['status' => 200, 'type' => 'text/css', 'body' => $componentsCss],
     'GET /assets/css/navigation.css' => ['status' => 200, 'type' => 'text/css', 'body' => $navigationCss],
-    'GET /assets/css/preview.css' => ['status' => 200, 'type' => 'text/css', 'body' => $previewCss],
+    'GET /assets/css/preview.css' => ['status' => 404],
     'GET /assets/css/auth.css' => ['status' => 200, 'type' => 'text/css', 'body' => $authCss],
-    'GET /register' => ['status' => 200, 'charset' => 'utf-8'],
+    'GET /register' => ['status' => 200, 'charset' => 'utf-8', 'guestPage' => true],
     'HEAD /register' => ['status' => 200, ...$emptyPhp],
     'POST /register' => ['status' => 403, 'charset' => 'utf-8'],
     'PUT /register' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
-    'GET /login' => ['status' => 200, 'charset' => 'utf-8'],
+    'GET /login' => ['status' => 200, 'charset' => 'utf-8', 'guestPage' => true],
     'HEAD /login' => ['status' => 200, ...$emptyPhp],
     'POST /login' => ['status' => 403, 'charset' => 'utf-8'],
     'PUT /login' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
@@ -107,65 +106,61 @@ $tests = [
     'GET /templates/partials/navigation.php' => ['status' => 404],
     'GET /vendor/autoload.php' => ['status' => 404],
     'GET /missing.php' => ['status' => 404],
-    'GET /src/Controller/PreviewController.php' => ['status' => 404],
-    'GET /templates/preview/index.php' => ['status' => 404],
+    'GET /src/Controller/AccountController.php' => ['status' => 404],
+    'GET /templates/library/index.php' => ['status' => 404],
+    'GET /templates/account/overview.php' => ['status' => 404],
 ];
 
-$previewPaths = [
+foreach (['about', 'graph', 'entities', 'events', 'consistency', 'settings'] as $tab) {
+    $tests['GET /templates/worlds/' . $tab . '.php'] = ['status' => 404];
+}
+foreach ([
     '/preview', '/preview/discover', '/preview/library', '/preview/world',
     '/preview/world/graph', '/preview/world/entities', '/preview/world/events',
     '/preview/world/consistency', '/preview/world/settings', '/preview/account/settings',
-    '/preview/login', '/preview/register',
-];
-foreach ($previewPaths as $path) {
-    $tests['GET ' . $path] = ['status' => 200, 'preview' => $path, 'charset' => 'utf-8'];
-}
-foreach (['/preview', '/preview/world', '/preview/login', '/preview/account/settings'] as $path) {
-    $tests['HEAD ' . $path] = ['status' => 200, ...$emptyPhp];
-}
-foreach (['/preview/login', '/preview/register', '/preview/world/settings', '/preview/account/settings'] as $path) {
-    $tests['POST ' . $path] = [...$methodNotAllowed, 'requestBody' => 'preview-http-test=1'];
-}
-$tests['PUT /preview/world'] = $methodNotAllowed;
-$tests['GET /preview/discover?view=../composer.json&title=preview-http-marker'] = ['status' => 200, 'preview' => '/preview/discover', 'charset' => 'utf-8'];
-$tests['GET /preview/world?role=creator&world_id=99&title=preview-http-marker'] = ['status' => 200, 'preview' => '/preview/world', 'charset' => 'utf-8'];
-foreach ([
-    '/preview/missing', '/preview/world/unknown', '/preview/world/42',
+    '/preview/login', '/preview/register', '/preview/world?role=creator&world_id=99',
     '/worlds/1', '/worlds/1/settings',
 ] as $path) {
     $tests['GET ' . $path] = $notFound;
 }
+$tests['HEAD /preview'] = ['status' => 404, ...$emptyPhp];
+$tests['POST /preview/login'] = $notFound;
 
 foreach (['/library', '/account/settings'] as $path) {
     $tests['GET ' . $path] = ['status' => 303, 'location' => '/login', ...$emptyPhp];
     $tests['HEAD ' . $path] = ['status' => 303, 'location' => '/login', ...$emptyPhp];
     $tests['POST ' . $path] = $methodNotAllowed;
 }
+foreach (['/account/settings/profile', '/account/settings/password'] as $path) {
+    $tests['GET ' . $path] = [...$methodNotAllowed, 'allow' => ['POST']];
+    $tests['HEAD ' . $path] = ['status' => 405, 'allow' => ['POST'], ...$emptyPhp];
+    $tests['POST ' . $path] = ['status' => 303, 'location' => '/login', ...$emptyPhp];
+}
 
-foreach (['/', ...$previewPaths] as $path) {
+foreach (['/', '/login', '/register'] as $path) {
     $tests['GET ' . $path . '?lang=en'] = [
         'status' => 200, 'locale' => 'en', 'charset' => 'utf-8', 'languageCookie' => 'en',
-        'contains' => $path === '/' ? ['href="/login?lang=en"', 'href="/register?lang=en"'] : ['href="/preview/library?lang=en"'],
+        'contains' => ['href="/login?lang=en"', 'href="/register?lang=en"'],
     ];
 }
-$tests['GET /preview/library (stored English)'] = [
-    'target' => '/preview/library', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
+$tests['GET /login (stored English)'] = [
+    'target' => '/login', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
     'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => null,
 ];
-$tests['GET /preview/library?lang=pl (explicit Polish)'] = [
-    'target' => '/preview/library?lang=pl', 'status' => 200, 'locale' => 'pl', 'charset' => 'utf-8',
+$tests['GET /login?lang=pl (explicit Polish)'] = [
+    'target' => '/login?lang=pl', 'status' => 200, 'locale' => 'pl', 'charset' => 'utf-8',
     'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => 'pl',
 ];
-$tests['GET /preview/library?lang=fr (invalid language)'] = [
-    'target' => '/preview/library?lang=fr', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
+$tests['GET /login?lang=fr (invalid language)'] = [
+    'target' => '/login?lang=fr', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
     'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => null,
 ];
-$tests['GET /preview/library?lang%5B%5D=pl (array language)'] = [
-    'target' => '/preview/library?lang%5B%5D=pl', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
+$tests['GET /login?lang%5B%5D=pl (array language)'] = [
+    'target' => '/login?lang%5B%5D=pl', 'status' => 200, 'locale' => 'en', 'charset' => 'utf-8',
     'requestHeaders' => ['Cookie: worldgraph_language=en'], 'languageCookie' => null,
 ];
-$tests['GET /preview/library (invalid cookie)'] = [
-    'target' => '/preview/library', 'status' => 200, 'locale' => 'pl', 'charset' => 'utf-8',
+$tests['GET /login (invalid cookie)'] = [
+    'target' => '/login', 'status' => 200, 'locale' => 'pl', 'charset' => 'utf-8',
     'requestHeaders' => ['Cookie: worldgraph_language=..%2Fen'], 'languageCookie' => null,
 ];
 $tests['GET /?lang=..%2Fcomposer.json'] = [
@@ -177,13 +172,13 @@ $tests['GET /missing-page?lang=en'] = [
 $tests['GET /?lang=en&q=%GG'] = [
     'status' => 400, 'locale' => 'en', 'charset' => 'utf-8', 'languageCookie' => 'en',
 ];
-$tests['HEAD /preview/library?lang=en'] = [
+$tests['HEAD /login?lang=en'] = [
     'status' => 200, 'locale' => 'en', ...$emptyPhp, 'languageCookie' => null,
 ];
 $tests['HEAD /missing-page?lang=en'] = [
     'status' => 404, 'locale' => 'en', ...$emptyPhp, 'languageCookie' => null,
 ];
-$tests['POST /preview/login?lang=en'] = [
+$tests['POST /?lang=en'] = [
     'status' => 405, 'locale' => 'en', 'charset' => 'utf-8', 'allow' => ['GET', 'HEAD'],
     'languageCookie' => null, 'requestBody' => 'translation-test=1',
 ];
@@ -191,7 +186,6 @@ $tests['GET /resources/lang/en.php'] = ['status' => 404];
 
 $failures = [];
 $canonicalHome = null;
-$canonicalPreviews = [];
 foreach ($tests as $name => $expected) {
     try {
         [$method, $target] = explode(' ', $name, 2);
@@ -211,7 +205,7 @@ foreach ($tests as $name => $expected) {
         if (isset($expected['location'])) {
             $expect(($response['headers']['location'] ?? []) === [$expected['location']], 'Unexpected redirect; ' . $details);
         }
-        if (($expected['home'] ?? false) || isset($expected['preview'])) {
+        if ($expected['home'] ?? false) {
             $expect(!isset($response['headers']['set-cookie']), 'Public page started a session; ' . $details);
         }
         $expect(count($contentTypes) === 1, 'Expected one Content-Type header; ' . $details);
@@ -237,7 +231,7 @@ foreach ($tests as $name => $expected) {
                 ),
             );
         }
-        if (($expected['home'] ?? false) || isset($expected['preview']) || isset($expected['error'])) {
+        if (($expected['home'] ?? false) || ($expected['guestPage'] ?? false) || isset($expected['error'])) {
             preg_match('~<head\b[^>]*>(.*?)</head>~is', $response['body'], $head);
             preg_match_all('~<script\b(?=[^>]*\bsrc=[\'"]/assets/js/theme\.js[\'"])[^>]*>~i', $response['body'], $themeScripts);
             $expect(count($themeScripts[0]) === 1 && str_contains($head[1] ?? '', $themeScripts[0][0]), 'Expected one theme initializer in the document head; ' . $details);
@@ -252,49 +246,37 @@ foreach ($tests as $name => $expected) {
             $expect(preg_match('~\shidden(?:\s|=|>)~i', $themeButton) === 1, 'Theme control must stay hidden until initialized; ' . $details);
             $expect(trim(html_entity_decode(strip_tags($themeButtons[1][0]), ENT_QUOTES | ENT_HTML5, 'UTF-8')) === 'Ciemny motyw', 'Theme toggle needs its stable accessible label; ' . $details);
         }
-        if ($expected['home'] ?? false) {
-            foreach (['html', 'head', 'body', 'header', 'nav', 'main', 'footer'] as $element) {
+        if (($expected['home'] ?? false) || ($expected['guestPage'] ?? false)) {
+            foreach (['html', 'head', 'body', 'nav', 'main', 'footer', 'h1'] as $element) {
                 $expect(preg_match_all('~<' . $element . '\\b~i', $response['body']) === 1, 'Expected a single ' . $element . ' element; ' . $details);
                 $expect(preg_match_all('~</' . $element . '\\s*>~i', $response['body']) === 1, 'Expected a single closing ' . $element . ' element; ' . $details);
             }
             foreach ([
                 '<!DOCTYPE html>',
                 '<html lang="pl">',
-                '<title>WorldGraph — wszystko jest połączone</title>',
                 '<link rel="stylesheet" href="/assets/css/style.css">',
+                '<link rel="stylesheet" href="/assets/css/navigation.css">',
+                '<script src="/assets/js/navigation.js" defer></script>',
                 '<a class="skip-link" href="#main">',
                 '<main id="main">',
-                'Twój świat.<br>Wszystko jest<br><em>połączone.</em>',
-                'id="graph-title">Powiązania Elary w świecie Asteria</title>',
-                'id="idea"',
-                'href="/preview"',
+                'aria-controls="main-navigation"',
+                'id="main-navigation"',
                 'href="/login"',
                 'href="/register"',
             ] as $fragment) {
-                $expect(str_contains($response['body'], $fragment), 'Missing expected home page markup ' . json_encode($fragment, JSON_UNESCAPED_UNICODE) . '; ' . $details);
+                $expect(str_contains($response['body'], $fragment), 'Missing expected guest page markup ' . json_encode($fragment, JSON_UNESCAPED_UNICODE) . '; ' . $details);
             }
+            $expect(preg_match_all('~<header\b[^>]*\bdata-navigation\b~i', $response['body']) === 1, 'Expected one shared header; ' . $details);
+            foreach (['href="/preview', '/assets/css/preview.css', 'href="/account/settings', 'href="/library', 'class="account-menu"'] as $fragment) {
+                $expect(!str_contains($response['body'], $fragment), 'Unexpected guest navigation ' . $fragment . '; ' . $details);
+            }
+        }
+        if ($expected['home'] ?? false) {
+            $expect(str_contains($response['body'], '<title>Odkrywaj — WorldGraph</title>'), 'Unexpected home page title; ' . $details);
             if ($canonicalHome === null) {
                 $canonicalHome = $response['body'];
             } else {
                 $expect($response['body'] === $canonicalHome, 'Home aliases and query variants must return identical HTML; ' . $details);
-            }
-        }
-        if (isset($expected['preview'])) {
-            foreach (['html', 'head', 'body', 'main', 'footer', 'h1'] as $element) {
-                $expect(preg_match_all('~<' . $element . '\b~i', $response['body']) === 1, 'Expected one preview ' . $element . '; ' . $details);
-            }
-            $expect(preg_match_all('~<header\b[^>]*\bclass=[\'"][^\'"]*\bsite-header\b[^\'"]*[\'"][^>]*>~i', $response['body']) === 1, 'Expected one shared preview site header; ' . $details);
-            foreach (['Podgląd interfejsu', 'Dane przykładowe.', 'zapis i logowanie są niedostępne', '/assets/css/preview.css', '/assets/css/navigation.css', '/assets/js/navigation.js'] as $fragment) {
-                $expect(str_contains($response['body'], $fragment), 'Missing preview content ' . $fragment . '; ' . $details);
-            }
-            foreach (['preview-http-marker', 'Stack trace:', 'Fatal error:', '/var/www/html/', 'Uncaught'] as $diagnostic) {
-                $expect(!str_contains($response['body'], $diagnostic), 'Preview exposed request content or diagnostics; ' . $details);
-            }
-            $previewPath = $expected['preview'];
-            if (isset($canonicalPreviews[$previewPath])) {
-                $expect($canonicalPreviews[$previewPath] === $response['body'], 'Query parameters changed preview HTML; ' . $details);
-            } else {
-                $canonicalPreviews[$previewPath] = $response['body'];
             }
         }
         if (isset($expected['allow'])) {
@@ -318,7 +300,7 @@ foreach ($tests as $name => $expected) {
             $expect(str_contains($response['body'], '<html lang="' . $expected['locale'] . '">'), 'Wrong document language; ' . $details);
             $expect(str_contains($response['body'], 'id="language-switcher"'), 'The guest language control is missing; ' . $details);
             $text = html_entity_decode(strip_tags($response['body']), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            $expect(preg_match('~\b(?:common|nav|home|preview|errors|validation)\.[a-z_][a-z0-9_.]*\b~i', $text) !== 1, 'An untranslated key is visible; ' . $details);
+            $expect(preg_match('~\b(?:common|nav|home|discover|auth|errors|validation)\.[a-z_][a-z0-9_.]*\b~i', $text) !== 1, 'An untranslated key is visible; ' . $details);
             if ($expected['locale'] === 'en') {
                 $expect(!str_contains($text, 'Ciemny motyw') && str_contains($text, 'Discover'), 'Shared navigation was not translated to English; ' . $details);
                 foreach (['request-marker', 'Stack trace:', 'Fatal error:', 'Uncaught'] as $diagnostic) {

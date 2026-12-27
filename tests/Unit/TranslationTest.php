@@ -5,7 +5,6 @@ declare(strict_types=1);
 use WorldGraph\Controller\BaseController;
 use WorldGraph\Controller\ErrorController;
 use WorldGraph\Controller\HomeController;
-use WorldGraph\Controller\PreviewController;
 use WorldGraph\Core\I18n\LanguagePreference;
 use WorldGraph\Core\I18n\Translator;
 use WorldGraph\Core\Http\Router;
@@ -103,19 +102,19 @@ $tests = [
     'ordinary local links remain stable without an explicit request preference' => static function () use ($expect): void {
         foreach (['pl', 'en'] as $locale) {
             $translator = new Translator($locale, [], []);
-            $expect($translator->url('/preview/library') === '/preview/library', 'Cookie-backed navigation must retain the ordinary route.');
+            $expect($translator->url('/library') === '/library', 'Cookie-backed navigation must retain the ordinary route.');
             $expect($translator->url('#main') === '#main', 'A fragment must remain a fragment.');
         }
     },
     'explicit language remains in navigation without relying on cookies' => static function () use ($expect): void {
         $translator = new Translator('en', [], [], true);
-        $expect($translator->url('/preview/library') === '/preview/library?lang=en', 'Explicit language was lost from a local route.');
-        $expect($translator->url('/preview/world?tab=about#details') === '/preview/world?tab=about&lang=en#details', 'Query or fragment was not preserved.');
+        $expect($translator->url('/library') === '/library?lang=en', 'Explicit language was lost from a local route.');
+        $expect($translator->url('/account/settings?tab=profile#details') === '/account/settings?tab=profile&lang=en#details', 'Query or fragment was not preserved.');
         $expect($translator->url('#main') === '#main', 'An in-page fragment must not reload the page.');
     },
     'language navigation rejects external paths and header injection' => static function () use ($expectException): void {
         $translator = new Translator('en', [], [], true);
-        foreach (['https://example.com/', '//example.com/', '/\\example.com/', "/preview\r\nLocation: x"] as $path) {
+        foreach (['https://example.com/', '//example.com/', '/\\example.com/', "/login\r\nLocation: x"] as $path) {
             $expectException(static fn () => $translator->url($path));
         }
     },
@@ -140,14 +139,11 @@ $tests = [
         }
         $expect(isset($pl['validation.required'], $en['validation.required']), 'The shared required-field message is missing.');
     },
-    'all existing pages render translated English interfaces' => static function () use ($capture, $expect): void {
+    'home and error pages render translated English interfaces' => static function () use ($capture, $expect): void {
         $previousStatus = http_response_code() ?: 200;
         try {
             $en = new Translator('en');
             $pages = [$capture(static fn () => (new HomeController($en))->index([], []))];
-            foreach (PreviewController::PATHS as $page => $path) {
-                $pages[] = $capture(static fn () => (new PreviewController($en))->show($page));
-            }
             foreach ([400, 404, 405, 500] as $status) {
                 $pages[] = $capture(static fn () => (new ErrorController($en))->show($status));
             }
@@ -156,7 +152,7 @@ $tests = [
                 $expect(str_contains($html, 'id="language-switcher"'), 'The guest language control is missing.');
                 $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $expect(!str_contains($text, 'Ciemny motyw'), 'The shared theme label was not translated.');
-                $expect(preg_match('~\b(?:common|nav|home|preview|errors|validation)\.[a-z_][a-z0-9_.]*\b~i', $text) !== 1, 'An untranslated key is visible.');
+                $expect(preg_match('~\b(?:common|nav|home|discover|auth|errors|validation)\.[a-z_][a-z0-9_.]*\b~i', $text) !== 1, 'An untranslated key is visible.');
             }
         } finally {
             http_response_code($previousStatus);
@@ -182,20 +178,22 @@ $tests = [
             }
         }
     },
-    'translation does not rewrite authored names or world descriptions' => static function () use ($capture, $expect): void {
-        $en = new Translator('en');
-        $home = $capture(static fn () => (new HomeController($en))->index([], []));
-        foreach (['Elara', 'Liora', 'Srebrny Zakon', 'Wieża Świtu', 'Kompas Północy', 'Noc dwóch księżyców'] as $name) {
-            $expect(str_contains($home, $name), 'Authored graph name changed: ' . $name);
+    'home uses a translated title and keeps the selected language on guest actions' => static function () use ($capture, $expect): void {
+        foreach (['pl' => 'Odkrywaj', 'en' => 'Discover'] as $locale => $title) {
+            $translator = new Translator($locale, null, null, true);
+            $home = $capture(static fn () => (new HomeController($translator))->index([], []));
+            $expect(str_contains($home, '<title>' . $title . ' — WorldGraph</title>'), 'Unexpected home page title.');
+            $expect(preg_match('~<main\b[^>]*>(.*?)</main>~s', $home, $main) === 1, 'The main content is missing.');
+            foreach (['/login', '/register'] as $path) {
+                $expect(str_contains($main[1], 'href="' . $path . '?lang=' . $locale . '"'), 'Guest action lost the requested language.');
+            }
         }
-        $world = $capture(static fn () => (new PreviewController($en))->show('world-about'));
-        $expect(str_contains($world, 'Asteria') && str_contains($world, 'Świat dwóch księżyców, zapomnianych przysiąg i historii, które splatają się ze sobą.'), 'World source content was translated.');
     },
     'route registration passes the request translator to page controllers' => static function () use ($capture, $expect): void {
         $router = new Router();
         $register = require dirname(__DIR__, 2) . '/config/routes.php';
         $register($router, new Translator('en'));
-        foreach (['/', '/preview/library', '/preview/world'] as $path) {
+        foreach (['/', '/index.php', '/index.html'] as $path) {
             $route = $router->resolve('GET', $path);
             $html = $capture(static fn () => ($route['handler'])($route['parameters'], $route['query']));
             $expect(str_contains($html, '<html lang="en">'), 'The route lost its request translator: ' . $path);

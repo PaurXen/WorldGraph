@@ -2,25 +2,14 @@
 
 declare(strict_types=1);
 
-$isPreview = $data['isPreview'] ?? false;
-$user = $isPreview ? null : ($data['user'] ?? null);
-if ($isPreview) {
-    $navigationLinks = [
-        '/' => 'common.nav.start',
-        '/preview/discover' => 'common.nav.discover',
-        '/preview/library' => 'common.nav.library',
-        '/preview/world' => 'common.nav.world',
-        '/preview/account/settings' => 'common.nav.account',
-        '/preview' => 'common.nav.previews',
-    ];
-} else {
-    $navigationLinks = ['/' => 'common.nav.discover', '/preview' => 'common.nav.previews'];
-    // Error pages must work without loading an account or opening a database connection.
-    if (!isset($data['status'])) {
-        $navigationLinks += $user === null
-            ? ['/login' => 'auth.login.link', '/register' => 'auth.register.link']
-            : ['/library' => 'common.nav.library'];
-    }
+$user = $data['user'] ?? null;
+$accountLinks = ['/library' => 'common.nav.library', '/account/settings' => 'common.nav.account'];
+$navigationLinks = ['/' => 'common.nav.discover'];
+// Error pages also render when the database or session is unavailable.
+if (!isset($data['status'])) {
+    $navigationLinks += $user === null
+        ? ['/login' => 'auth.login.link', '/register' => 'auth.register.link']
+        : $accountLinks;
 }
 $currentPath = is_string($data['currentPath'] ?? null) ? $data['currentPath'] : null;
 $escapeNavigation = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -46,7 +35,7 @@ $escapeNavigation = static fn (string $text): string => htmlspecialchars($text, 
             </summary>
             <div class="account-menu__panel">
                 <p><bdi><?= $escapeNavigation($user->displayName) ?></bdi></p>
-<?php foreach (['/library' => 'common.nav.library', '/account/settings' => 'common.nav.account'] as $href => $label): ?>
+<?php foreach ($accountLinks as $href => $label): ?>
                 <a href="<?= $escapeNavigation($translator->url($href)) ?>"<?php if ($currentPath === $href): ?> aria-current="page"<?php endif; ?>><?= $escapeNavigation($translator->t($label)) ?></a>
 <?php endforeach; ?>
                 <form action="<?= $escapeNavigation($translator->url('/logout')) ?>" method="post">
