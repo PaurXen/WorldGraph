@@ -91,7 +91,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | # | Kryterium | Status | Istniejący dowód lub brak |
 |---:|---|---|---|
 | 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko, widoki, migracje, ERD i opcjonalne dane demo. |
-| 2 | [Docker](#2-docker) | Do weryfikacji | [Compose](../compose.yaml) i historyczne sprawdzenia w README. |
+| 2 | [Docker](#2-docker) | Do weryfikacji | [Pięć usług Compose](../README.md#weryfikacja-konfiguracji) działa lokalnie. Trwałość danych po odtworzeniu kontenera bazy wymaga osobnego sprawdzenia. |
 | 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | [Rejestracja](../ARCHITECTURE.md#rejestracja--34) łączy kontroler, serwis, domenę i repozytorium PostgreSQL. |
 | 4 | [Routing](#4-routing) | Częściowo | [112 scenariuszy HTTP](../README.md#weryfikacja-konfiguracji) obejmuje także trasy konta. Rzeczywiste adresy światów pozostają do wdrożenia. |
 | 5 | [Obiektowy backend](#5-obiektowy-backend) | Częściowo | [Repozytorium](../src/Repository/UserRepository.php) tworzy obiekty [User](../src/Domain/User/User.php). Zapis koordynuje [RegistrationService](../src/Service/RegistrationService.php). |
@@ -122,9 +122,9 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | 30 | [Tłumaczenia](#30-tłumaczenia) | Częściowo | [Słowniki PHP i wybór PL/EN](../README.md#tłumaczenia-plen) obejmują też pola i błędy rejestracji. |
 | 31 | [Testy jednostkowe](#31-testy-jednostkowe) | Częściowo | [UserTest](../tests/Unit/UserTest.php) i [PasswordPolicyTest](../tests/Unit/PasswordPolicyTest.php) sprawdzają reguły konta. Kolejne moduły będą wymagać własnych testów domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
-| 33 | [PHP Mailer](#33-php-mailer) | TODO | Brak wysyłki e-mail i konfiguracji SMTP aplikacji. |
+| 33 | [PHP Mailer](#33-php-mailer) | Częściowo | [Konfiguracja SMTP i odbiór w Mailpit](../README.md#lokalna-poczta-smtp-i-mailpit--311). Brakuje wspólnego serwisu i wiadomości z procesów konta. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
-| 35 | [Zmienne w .env lub Key Vault](#35-zmienne-w-env-lub-key-vault) | Częściowo | [Szablon środowiska](../.env.example), Compose i ignorowanie .env; [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) odczytuje i waliduje konfigurację bazy. Pozostałe moduły wymagają weryfikacji. |
+| 35 | [Zmienne w .env lub Key Vault](#35-zmienne-w-env-lub-key-vault) | Częściowo | [Compose](../compose.yaml) dostarcza konfigurację bazy i SMTP. [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) i [SmtpConfig](../src/Core/Mail/SmtpConfig.php) walidują zmienne procesu PHP. Pozostałe moduły wymagają weryfikacji. |
 | 36 | [Deploy](#36-deploy) | TODO | Brak wskazanego wdrożenia aplikacji. |
 
 ## Szczegóły kryteriów
@@ -141,6 +141,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Warunek akceptacji:** Środowisko Nginx, PHP i PostgreSQL uruchamia się według README, aplikacja jest osiągalna przez HTTP, usługi mają właściwą gotowość, a odtworzenie kontenera nie niszczy danych wolumenu.
 - **Weryfikacja:** Wykonać polecenia uruchomienia i sprawdzenia z README, ocenić stan usług i połączenie aplikacji z bazą. Nie usuwać danych ani wolumenów w celu testu.
 - **Dowód:** Istnieją [compose.yaml](../compose.yaml), [Dockerfile PHP](../docker/php/Dockerfile), [konfiguracja Nginx](../docker/nginx/default.conf) i [historyczny opis weryfikacji](../README.md#weryfikacja-konfiguracji). Nie uruchamiano środowiska ponownie w 0.10. Docelowo: aktualne wyniki uruchomienia, HTTP i trwałości danych z datą i rewizją.
+- **Aktualizacja 3.11.** [Weryfikacja Compose](../README.md#weryfikacja-konfiguracji) objęła uruchomienie aplikacji bez Mailpit, start pięciu usług, dostęp do panelu na lokalnym interfejsie oraz odbiór SMTP w sieci Compose.
 - **TODO:** 3.11, 3.16, 12.10, 12.12. Bieżące polecenia zawiera README.
 
 ### 3. Architektura aplikacji
@@ -276,6 +277,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Warunek akceptacji:** Poprawne dane logują użytkownika, błędne są odrzucane z bezpiecznym komunikatem, a hasła są weryfikowane na podstawie bezpiecznych skrótów. Powrót po logowaniu prowadzi tylko do dozwolonego adresu wewnętrznego.
 - **Weryfikacja:** Sprawdzić poprawne i błędne dane, nieistniejące konto, powrót do chronionej strony oraz bezpieczne komunikaty bez ujawniania haseł i szczegółów serwera. Po potwierdzeniu adresu sprawdzić logowanie, a po resecie hasła sprawdzić przyjęcie nowego i odrzucenie starego hasła.
 - **Dowód.** [Formularz logowania](../templates/auth/login-form.php) i [LoginService](../src/Service/LoginService.php) obsługują konta z rejestracji oraz dane demo. [Test HTTP](../tests/Integration/LoginHttpTest.php) sprawdza m.in. neutralny komunikat, CSRF, zachowanie spacji w haśle, dozwolony powrót przez rejestrację oraz odrzucenie obcych celów. [Wyniki z 26 grudnia 2026](../README.md#weryfikacja-konfiguracji) nie obejmują potwierdzenia adresu ani resetu hasła.
+- **Aktualizacja 3.10.** [Test rejestracji](../tests/Integration/RegistrationHttpTest.php) sprawdza logowanie po ponownym zgłoszeniu tego samego adresu. Serwer odrzuca hasło z drugiego zgłoszenia, a pierwotne hasło pozwala otworzyć ustawienia właściwego konta.
 - **TODO:** 3.4–3.6, 3.10, 3.13–3.16.
 
 ### 21. Sesja użytkownika
@@ -284,6 +286,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Weryfikacja:** Sprawdzić zmianę identyfikatora po logowaniu, zachowanie między żądaniami, ustawienia cookie i utratę uprawnień po zmianie roli lub wylogowaniu, bez publikowania wartości cookie.
 - **Dowód.** [Test sesji](../tests/Unit/SessionTest.php) sprawdza wygaśnięcie po 2 godzinach bezczynności i 24 godzinach od logowania oraz ustawienia cookie przy symulowanym HTTPS. [Test HTTP](../tests/Integration/LoginHttpTest.php) potwierdza zmianę identyfikatora i CSRF, utrzymanie tożsamości oraz izolację sesji. Zmiany uprawnień wymagają wdrożenia członkostw w światach.
 - **Aktualizacja 3.8.** [Test ustawień](../tests/Integration/AccountSettingsHttpTest.php) potwierdza odnowienie bieżącej sesji i CSRF po zmianie hasła, odrzucenie zapisu z drugiej sesji oraz zachowanie dostępu innego konta.
+- **Aktualizacja 3.10.** [Test HTTP](../tests/Integration/LoginHttpTest.php) potwierdza, że po wylogowaniu poprzednie cookie i token CSRF nie przywracają dostępu, a druga sesja tego samego konta pozostaje aktywna.
 - **TODO:** 3.4–3.8, 3.10, 4.8, 4.15.
 
 ### 22. Uprawnienia użytkowników
@@ -304,7 +307,8 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - **Warunek akceptacji:** Wylogowanie unieważnia sesję i cookie, prowadzi do Odkrywaj oraz odbiera dostęp wymagający zalogowania; publiczny odczyt nadal wynika z prywatności świata.
 - **Weryfikacja:** Po wylogowaniu ponowić chronione żądanie i próbę zapisu, także z wcześniej otwartą stroną; sprawdzić zakończenie sesji bez ujawniania identyfikatorów.
-- **Dowód.** [Wylogowanie](../src/Controller/AuthController.php) wymaga POST i CSRF. [Test HTTP](../tests/Integration/LoginHttpTest.php) sprawdza wygaśnięcie cookie, przekierowanie do `/`, odmowę ponownego użycia sesji i dalsze działanie drugiej sesji konta. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują również powrót w przeglądarce. Do sprawdzenia po wdrożeniu światów pozostaje dostęp publiczny i próba zapisu po wylogowaniu.
+- **Dowód.** [Wylogowanie](../src/Controller/AuthController.php) wymaga POST i CSRF. [Test HTTP](../tests/Integration/LoginHttpTest.php) sprawdza wygaśnięcie cookie, przekierowanie do `/`, odmowę ponownego użycia sesji i dalsze działanie drugiej sesji konta. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują również powrót w przeglądarce.
+- **Aktualizacja 3.10.** [Próby zapisu po wylogowaniu](../README.md#testy-logowania-i-wylogowania--310) potwierdzają przekierowanie do logowania i brak zmian w bazie po wysłaniu wcześniej otwartych formularzy profilu i hasła. Po wdrożeniu światów trzeba osobno sprawdzić publiczny odczyt świata oraz odmowę zmiany jego danych po wylogowaniu.
 - **TODO:** 3.7, 3.10, 12.1.
 
 ### 25. Widoki, wyzwalacze, funkcje lub transakcje
@@ -373,7 +377,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - **Warunek akceptacji:** PHP wysyła wiadomości do potwierdzenia adresu i resetu hasła przez [wspólny serwis pocztowy](../ARCHITECTURE.md#poczta-i-tokeny-konta). Błędy transportu nie ujawniają sekretów ani nie powodują utraty danych. Przed wyborem mechanizmu trzeba potwierdzić, czy prowadzący wymaga konkretnej biblioteki.
 - **Weryfikacja:** W etapie 3 odebrać w Mailpit wiadomości weryfikacyjne, w tym ponownie wysłaną, oraz wiadomość do resetu hasła. Sprawdzić działanie linków, awarię SMTP i ponowienie próby. W etapie 11 powtórzyć test wysyłki dla zaproszenia do świata.
-- **Dowód:** Brak implementacji mailera, SMTP i dowodu wysyłki. Docelowo: kod, konfiguracja bez danych uwierzytelniających oraz bezpieczny zapis wyniku. Ta checklista nie zatwierdza instalacji biblioteki.
+- **Dowód 3.11.** [Próba SMTP z PHP](../README.md#lokalna-poczta-smtp-i-mailpit--311) potwierdziła dostarczenie wiadomości do lokalnego Mailpit. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują porównanie treści i adresów przez API. Wybór biblioteki, wspólny serwis, obsługa awarii i wysyłka z formularzy wymagają dalszych prac.
 - **TODO:** 3.11–3.16, 11.1–11.4, 11.7, 12.9.
 
 ### 34. Upload zdjęcia
@@ -387,7 +391,8 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - **Warunek akceptacji:** Konfiguracja i sekrety są dostarczane przez środowisko lub uzgodniony magazyn, bez wartości zaszytych w kodzie lub historii zmian świata. .env nie jest śledzony, a przykład konfiguracji nie zawiera prawdziwych sekretów.
 - **Weryfikacja:** Sprawdzić nazwy wymaganych zmiennych i ich odczyt przez aplikację, działanie bez wymaganej konfiguracji oraz ignorowanie .env. Nie wyświetlać wartości sekretów ani nie nadpisywać istniejącego pliku.
-- **Dowód:** Istnieją [.env.example](../.env.example), [odwołania do zmiennych w Compose](../compose.yaml) oraz [DatabaseConfig](../src/Core/Database/DatabaseConfig.php), odczytujący pięć `DB_*` ze środowiska procesu. W 3.1 sprawdzono wymagane wartości, typy, port, separację danych logowania od DSN, redakcję hasła w `var_dump` i błędy bez wartości konfiguracji; [wyniki](../README.md#weryfikacja-konfiguracji). `.env` pozostaje ignorowany, nie jest parsowany przez PHP ani zmieniany przez testy. Konfiguracja przyszłych modułów, w tym SMTP, pozostaje do wdrożenia i weryfikacji.
+- **Dowód:** Istnieją [.env.example](../.env.example), [odwołania do zmiennych w Compose](../compose.yaml) oraz [DatabaseConfig](../src/Core/Database/DatabaseConfig.php), odczytujący pięć `DB_*` ze środowiska procesu. W 3.1 sprawdzono wymagane wartości, typy, port, separację danych logowania od DSN, redakcję hasła w `var_dump` i błędy bez wartości konfiguracji; [wyniki](../README.md#weryfikacja-konfiguracji). `.env` pozostaje ignorowany, nie jest parsowany przez PHP ani zmieniany przez testy.
+- **Aktualizacja 3.11.** [Testy SmtpConfig](../tests/Unit/SmtpConfigTest.php) sprawdzają odczyt zmiennych, brak wymaganych ustawień, nieprawidłowe wartości, opcjonalne uwierzytelnianie i ochronę poświadczeń w diagnostyce. W [próbie odbioru](../README.md#lokalna-poczta-smtp-i-mailpit--311) użyto wartości dostarczonych przez Compose bez modyfikacji istniejącego `.env`.
 - **TODO:** 3.1, 3.11–3.12, 3.16, 12.10.
 
 ### 36. Deploy

@@ -4,7 +4,7 @@ Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych 
 
 **Działające strony** obejmują publiczne [Odkrywaj](#strony-i-nawigacja--23), [rejestrację](#rejestracja--34), [logowanie i wylogowanie](#logowanie-i-sesja--3537), bibliotekę i [ustawienia konta](#ustawienia-konta--38). Odkrywaj i biblioteka pokazują puste listy. Tworzenie i publikowanie światów są zaplanowane w kolejnych etapach.
 
-Interfejs korzysta z szablonów PHP, komponentów Sahara, jasnego i ciemnego motywu oraz tłumaczeń PL/EN. Środowisko Docker Compose łączy Nginx, PHP, PostgreSQL i pgAdmin.
+Interfejs korzysta z szablonów PHP, komponentów Sahara, jasnego i ciemnego motywu oraz tłumaczeń PL/EN. Środowisko Docker Compose łączy Nginx, PHP, PostgreSQL, pgAdmin i lokalną skrzynkę [Mailpit](#lokalna-poczta-smtp-i-mailpit--311).
 
 - [Założenia projektu](PROJECT.md)
 - [Plan architektury](ARCHITECTURE.md)
@@ -41,6 +41,8 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Logowanie i sesja — 3.5–3.7](#logowanie-i-sesja--3537)
 - [Ustawienia konta — 3.8](#ustawienia-konta--38)
 - [Ochrona formularzy konta — 3.9](#ochrona-formularzy-konta--39)
+- [Testy logowania i wylogowania — 3.10](#testy-logowania-i-wylogowania--310)
+- [Lokalna poczta SMTP i Mailpit — 3.11](#lokalna-poczta-smtp-i-mailpit--311)
 - [Kontenery i dane](#kontenery-i-dane)
   - [Lokalny pgAdmin](#lokalny-pgadmin)
 - [Przydatne polecenia](#przydatne-polecenia)
@@ -50,13 +52,13 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 
 Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compose obsługującym `up --wait` (v2.20 lub nowszy). PHP i PostgreSQL na hoście nie są potrzebne.
 
-1. W katalogu repozytorium skopiuj konfigurację:
+1. W katalogu repozytorium przygotuj `.env` tylko wtedy, gdy jeszcze go nie ma.
 
    ```powershell
-   Copy-Item .env.example .env
+   if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
    ```
 
-   W Linux/macOS użyj `cp .env.example .env`. Jeśli `.env` już istnieje, zachowaj go zamiast nadpisywać.
+   W Linux/macOS użyj `test -e .env || cp .env.example .env`.
 
 2. Ustaw własne, niepuste `POSTGRES_PASSWORD` w `.env`. Plik jest ignorowany przez Git. `APP_PORT` domyślnie wynosi `8080`; zmień go, jeśli port jest zajęty.
 
@@ -70,7 +72,7 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose ps
    ```
 
-   Domyślnie uruchomią się Nginx, PHP, PostgreSQL oraz [pgAdmin](http://127.0.0.1:5050/). Jeśli chcesz uruchomić samą aplikację z bazą bez przygotowywania pliku hasła panelu, użyj `docker compose up -d --build --wait nginx`. Compose uruchomi również zależne usługi `php` i `db`.
+   Domyślnie uruchomią się Nginx, PHP, PostgreSQL, [pgAdmin](http://127.0.0.1:5050/) i [Mailpit](http://127.0.0.1:8025/). Jeśli port skrzynki jest zajęty, ustaw wolny port w `MAILPIT_WEB_PORT`. Aby uruchomić samą aplikację z bazą, użyj `docker compose up -d --build --wait nginx`. Compose uruchomi zależne usługi `php` i `db` bez obu paneli.
 
 4. Wygeneruj autoloading PHP przy pierwszym uruchomieniu i po zmianie `composer.lock`:
 
@@ -638,6 +640,60 @@ Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) wykonaj pełn
 docker compose exec -T php sh -c 'set -e; for test in tests/Unit/*Test.php tests/Integration/*Test.php; do php "$test"; done'
 ```
 
+## Testy logowania i wylogowania — 3.10
+
+Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) wykonaj oba testy HTTP. Każdy uruchamia osobny serwer PHP i tworzy konta w tymczasowym schemacie PostgreSQL. Testy porównują odpowiedzi serwera ze stanem bazy, ponieważ samo przekierowanie nie potwierdza, że dane pozostały bez zmian.
+
+```sh
+docker compose exec -T php php tests/Integration/RegistrationHttpTest.php
+docker compose exec -T php php tests/Integration/LoginHttpTest.php
+```
+
+- [Rejestracja i duplikat e-maila](tests/Integration/RegistrationHttpTest.php). Ponowna rejestracja tego samego adresu z inną wielkością liter, nazwą i hasłem daje taki sam komunikat jak pierwsza. W bazie pozostaje jedno niezmienione konto. Próba logowania hasłem z drugiego zgłoszenia kończy się odpowiedzią 422. Biblioteka pozostaje niedostępna. Pierwotne hasło pozwala się zalogować i zobaczyć oryginalną nazwę i e-mail w ustawieniach.
+- [Logowanie i wylogowanie](tests/Integration/LoginHttpTest.php). Błędne hasło i nieznany adres dają ten sam komunikat i status 422. Poprawne dane otwierają bibliotekę lub wcześniej wybrane ustawienia. Po wylogowaniu test wysyła formularze zmiany nazwy i hasła z poprzednim cookie i tokenem CSRF. Każda próba kończy się przekierowaniem 303 do logowania i pozostawia dane kont bez zmian. Strona główna pozostaje publiczna, a druga sesja tego samego konta zachowuje dostęp.
+
+## Lokalna poczta SMTP i Mailpit — 3.11
+
+Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) otwórz [Mailpit](http://127.0.0.1:8025/). Panel i API są dostępne bez logowania tylko na lokalnym interfejsie hosta. Serwer SMTP przyjmuje wiadomości pod `mailpit:1025` w sieci Compose. Skrzynka jest tymczasowa. Zatrzymanie Mailpit usuwa wiadomości. Używaj danych testowych.
+
+[Compose](compose.yaml) dostarcza domyślne wartości również dla istniejącego `.env`. Po zmianie ustawień wykonaj `docker compose up -d --wait`. Sprawdź konfigurację przez `docker compose config --quiet`, aby nie wypisać sekretów.
+
+| Zmienna | Domyślnie | Zastosowanie |
+|---|---|---|
+| `MAILPIT_WEB_PORT` | `8025` | Port panelu na komputerze. Zmiana tego portu nie wpływa na SMTP. |
+| `SMTP_HOST`, `SMTP_PORT` | `mailpit`, `1025` | Adres serwera i port używane przez PHP. |
+| `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `noreply@worldgraph.test`, `WorldGraph` | Adres i nazwa nadawcy. |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | oba puste | [SmtpConfig](src/Core/Mail/SmtpConfig.php) dopuszcza pełną parę poświadczeń. Dla lokalnego Mailpit oba pola pozostaw puste. |
+
+**Próba odbioru z PHP.** W PowerShell uruchom poniższy blok w katalogu projektu. Wykorzystuje rozszerzenie cURL z kontenera PHP i wysyła jedną wiadomość wyłącznie do lokalnego Mailpit. Próba kończy się przed wysyłką, jeśli zmieniono adres serwera, port SMTP lub włączono uwierzytelnianie.
+
+```powershell
+@'
+<?php
+require 'vendor/autoload.php';
+$config = WorldGraph\Core\Mail\SmtpConfig::fromEnvironment();
+if ($config->host !== 'mailpit' || $config->port !== 1025 || $config->username() !== null) {
+    exit(1);
+}
+$to = 'inbox@example.invalid';
+$subject = 'WorldGraph 3.11 ' . bin2hex(random_bytes(5));
+$mail = fopen('php://memory', 'w+');
+fwrite($mail, "From: {$config->fromName} <{$config->fromAddress}>\r\nTo: $to\r\nSubject: $subject\r\n\r\nTest SMTP.\r\n");
+rewind($mail);
+$client = curl_init("smtp://{$config->host}:{$config->port}");
+curl_setopt_array($client, [
+    CURLOPT_PROXY => '', CURLOPT_TIMEOUT => 10, CURLOPT_MAIL_FROM => $config->fromAddress,
+    CURLOPT_MAIL_RCPT => [$to], CURLOPT_UPLOAD => true, CURLOPT_INFILE => $mail,
+]);
+if (!curl_exec($client)) {
+    exit(1);
+}
+echo $subject, PHP_EOL;
+'@ | docker compose exec -T php php
+```
+
+W panelu znajdź wypisany temat `WorldGraph 3.11 …` i sprawdź adresata `inbox@example.invalid` oraz treść `Test SMTP.`. Przy problemach sprawdź `docker compose ps mailpit` (oczekiwany stan `healthy`) i uruchom [test konfiguracji](tests/Unit/SmtpConfigTest.php) poleceniem `docker compose exec -T php php tests/Unit/SmtpConfigTest.php`. Rejestracja jeszcze nie wysyła poczty. Wspólny serwis i wiadomości dla kont opisuje [plan 3.12–3.16](ARCHITECTURE.md#poczta-i-tokeny-konta).
+
 ## Kontenery i dane
 
 | Usługa | Przeznaczenie |
@@ -646,6 +702,7 @@ docker compose exec -T php sh -c 'set -e; for test in tests/Unit/*Test.php tests
 | `php` | PHP 8.5-FPM z rozszerzeniem `pdo_pgsql`, Composerem 2 i ustawieniami deweloperskimi. Kod jest montowany z repozytorium, więc jego zmiany nie wymagają przebudowy obrazu. |
 | `db` | PostgreSQL 18; start PHP czeka na gotowość bazy sprawdzaną przez `pg_isready`. |
 | `pgadmin` | Lokalny panel do przeglądania bazy. Startuje domyślnie po uzyskaniu gotowości przez PostgreSQL. |
+| `mailpit` | [Lokalny odbiornik SMTP](#lokalna-poczta-smtp-i-mailpit--311) z panelem i API. Działa bez wolumenu i bez przekazywania poczty do zewnętrznych skrzynek. |
 
 PHP otrzymuje zmienne `DB_HOST=db`, `DB_PORT=5432`, `DB_NAME`, `DB_USER` i `DB_PASSWORD`. Nazwa bazy, użytkownik i hasło pochodzą z `POSTGRES_*` w `.env`. PostgreSQL i PHP-FPM są dostępne w sieci Compose, bez publikowania ich portów na hoście.
 
@@ -886,5 +943,15 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 **Ochrona formularzy konta 3.9, 27 grudnia 2026** — gałąź `data-base`, baza `379ffc4` ze zmianami roboczymi.
 
 - Kontrola składni trzech zmienionych plików PHP zakończyła się pomyślnie. W Dockerze przeszło 17 skryptów testowych, w tym 104 scenariusze routingu HTTP. [Opis sprawdzeń i polecenie do ich powtórzenia](#ochrona-formularzy-konta--39).
+
+**Testy logowania i wylogowania 3.10, 28 grudnia 2026** — gałąź `data-base`, baza `5bd3a81` ze zmianami roboczymi.
+
+- Oba [rozszerzone testy HTTP](#testy-logowania-i-wylogowania--310) przeszły kontrolę składni i zakończyły się powodzeniem. Łącznie w Dockerze przeszło 17 skryptów testowych, w tym 104 scenariusze routingu HTTP.
+
+**Lokalna poczta SMTP 3.11, 28 grudnia 2026** — gałąź `data-base`, baza `5bd3a81` ze zmianami roboczymi.
+
+- `docker compose config --quiet` potwierdziło poprawność konfiguracji. Przed uruchomieniem Mailpit polecenie `docker compose up -d --wait nginx` uruchomiło PHP i Nginx z bazą. Strony `/` i `/login` zwróciły HTTP 200.
+- Po `docker compose up -d --wait` działało pięć usług. Mailpit v1.35.1 osiągnął stan `healthy`. Z jego portów na hoście opublikowany był tylko `127.0.0.1:8025`. Panel zwrócił HTTP 200. [Próba z PHP](#lokalna-poczta-smtp-i-mailpit--311) dostarczyła wiadomość przez SMTP. Lokalne API potwierdziło unikalny temat, nadawcę, adresata oraz treść.
+- Oba nowe pliki PHP przeszły kontrolę składni. W Dockerze przeszło 18 skryptów testowych, w tym 9 scenariuszy konfiguracji SMTP i 104 scenariusze routingu HTTP. Sprawdzenie dotyczyło lokalnej skrzynki. Wysyłka z procesów konta pozostaje do wdrożenia.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).

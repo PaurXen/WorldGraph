@@ -34,7 +34,7 @@
 
 ## Zakładany stos
 - PHP (backend obiektowy), PostgreSQL, HTML/CSS, JavaScript.
-- Lokalne środowisko Docker Compose: Nginx → PHP 8.5-FPM (`pdo_pgsql`) → PostgreSQL 18.
+- Lokalne środowisko Docker Compose obejmuje Nginx, PHP 8.5-FPM (`pdo_pgsql`), PostgreSQL 18, pgAdmin i [Mailpit](#poczta-i-tokeny-konta).
 - Zewnętrzna biblioteka JavaScript do wizualizacji grafu, z własnym modelem danych i backendem; konkretny wybór pozostaje w 7.1.
 
 ## Biblioteka grafowa — ustalenia 0.11
@@ -179,9 +179,13 @@ Brak aktywnego konta lub utrata wersji w trakcie zapisu powoduje przekierowanie 
 
 ## Poczta i tokeny konta
 
+**Konfiguracja 3.11.** [Compose](compose.yaml) uruchamia [Mailpit](https://mailpit.axllent.org/docs/install/docker/) wraz z aplikacją, aby lokalna skrzynka była dostępna podczas zwykłego uruchomienia projektu. PHP zależy przy starcie tylko od bazy, więc można korzystać z działających stron również bez skrzynki. SMTP pozostaje w sieci Compose. Panel i API są publikowane na `127.0.0.1`. Zrezygnowano z trwałego wolumenu, aby wiadomości testowe i przyszłe linki do kont znikały po zatrzymaniu usługi.
+
+[SmtpConfig](src/Core/Mail/SmtpConfig.php) odczytuje zmienne procesu dopiero po wywołaniu `fromEnvironment()`. Jawna tablica zastępuje całe środowisko w [testach](tests/Unit/SmtpConfigTest.php). Klasa sprawdza nazwę hosta lub IP, port 1–65535, adres e-mail, nazwę nadawcy w UTF-8 i kompletność opcjonalnych poświadczeń. Login i hasło są przechowywane w obiektach `SensitiveParameterValue`. Błędy walidacji nie zawierają odrzuconych wartości. [Próba SMTP](README.md#lokalna-poczta-smtp-i-mailpit--311) korzysta z tej konfiguracji niezależnie od formularzy kont.
+
 [Zadania 3.11–3.16](TODO.md#3-baza-danych-i-konta) obejmują pocztę już w MVP, ponieważ potwierdzenie adresu i odzyskanie dostępu wymagają wysyłki wiadomości. Odłożenie SMTP do etapu 11 uniemożliwiłoby sprawdzenie obu procesów przy kończeniu modułu kont. [Zaproszenia do świata](TODO.md#11-zaproszenia-i-cron) wykorzystają ten sam serwis wysyłki.
 
-- **Wysyłka.** Kontroler obsłuży żądanie HTTP. Serwis konta zdecyduje o wystawieniu tokenu i zleci wysyłkę po zatwierdzeniu zapisu w PostgreSQL. Wspólny serwis pocztowy pobierze konfigurację SMTP ze środowiska. Lokalnie wiadomości trafią do Mailpit. Awaria SMTP ma pozostawić konto i dotychczasowe hasło bez zmian oraz umożliwić ponowienie wysyłki.
+- **Plan wysyłki od 3.12.** Kontroler obsłuży żądanie HTTP. Serwis konta zdecyduje o wystawieniu tokenu i zleci wysyłkę po zatwierdzeniu zapisu w PostgreSQL. Wspólny serwis pocztowy skorzysta z `SmtpConfig`. Lokalnie wiadomości trafią do Mailpit. Awaria SMTP ma pozostawić konto i dotychczasowe hasło bez zmian oraz umożliwić ponowienie wysyłki.
 - **Dane konta.** Model będzie rozróżniał adres oczekujący na potwierdzenie i potwierdzony. Repozytorium powiąże skrót losowego tokenu z kontem, przeznaczeniem, terminem ważności i stanem wykorzystania. Link weryfikacyjny potwierdza wyłącznie adres, a link do resetu pozwala wyłącznie ustawić nowe hasło. Model fizyczny, migrację istniejących kont i aktualizację ERD obejmie wdrożenie 3.13–3.15.
 - **Użycie linku.** Otwarcie linku wyświetli formularz. Dopiero zatwierdzenie przez POST z ochroną CSRF ma zużyć token i zapisać zmianę w jednej transakcji. Z dwóch równoczesnych prób użycia tego samego tokenu powiedzie się najwyżej jedna. Po potwierdzeniu adresu lub resecie użytkownik loguje się samodzielnie.
 - **Ochrona danych.** Żądania ponownej wysyłki i resetu mają ograniczoną częstotliwość i jednakową odpowiedź dla znanych i nieznanych adresów. Hasła, pełne linki z tokenami i dane uwierzytelniające SMTP nie mogą trafiać do logów aplikacji ani serwera WWW. Zalecenia dotyczące [odzyskiwania dostępu](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) i [potwierdzania adresu](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html) opisuje OWASP.
@@ -335,4 +339,4 @@ Ukończenie 0.8 oznacza zapisanie i sprawdzenie zatwierdzonych formatów i regu�
 - Na mobile graf powinien mieć alternatywną listę relacji.
 
 ## Status
-[Środowisko Docker Compose](compose.yaml) uruchamia Nginx, PHP-FPM, PostgreSQL oraz lokalny pgAdmin. [Punkt wejścia](public/index.php) obsługuje trasy PHP i błędy. Arkusze, skrypty i fonty z `public/assets/` udostępnia Nginx. Działają [Odkrywaj i nawigacja](#strony-i-nawigacja--23), [rejestracja](#rejestracja--34), [logowanie i sesja](#logowanie-i-sesja--3537), dostęp do pustej biblioteki oraz [ustawienia konta](#ustawienia-konta--38). Narzędzia CLI obsługują migracje i opcjonalne konta demonstracyjne. Zapis danych świata, katalog opublikowanych światów i ich API pozostają do wdrożenia. [Wyniki kontroli](README.md#weryfikacja-konfiguracji) dotyczą wersji opisanych przy poszczególnych testach.
+[Środowisko Docker Compose](compose.yaml) uruchamia Nginx, PHP-FPM, PostgreSQL, pgAdmin oraz Mailpit. [Punkt wejścia](public/index.php) obsługuje trasy PHP i błędy. Arkusze, skrypty i fonty z `public/assets/` udostępnia Nginx. Działają [Odkrywaj i nawigacja](#strony-i-nawigacja--23), [rejestracja](#rejestracja--34), [logowanie i sesja](#logowanie-i-sesja--3537), dostęp do pustej biblioteki oraz [ustawienia konta](#ustawienia-konta--38). Narzędzia CLI obsługują migracje i opcjonalne konta demonstracyjne. Zapis danych świata, katalog opublikowanych światów i ich API pozostają do wdrożenia. [Wyniki kontroli](README.md#weryfikacja-konfiguracji) dotyczą wersji opisanych przy poszczególnych testach.

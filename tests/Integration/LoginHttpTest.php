@@ -152,12 +152,26 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
             $post('/logout', $cookie, $fields, 403);
         }
         checkDatabaseResult($get('/library', $cookie)['status'] === 200, 'failed logout preserves session');
+        $accounts = static fn (): array => $pdo->query('SELECT * FROM users ORDER BY id')->fetchAll();
+        $beforeLogout = $accounts();
         $logout = $post('/logout?lang=en', $cookie, ['csrf_token' => $logoutToken], 303);
         $redirect($logout, '/?lang=en');
         $cookies = $logout['headers']['set-cookie'] ?? [];
         checkDatabaseResult(array_any($cookies, static fn (string $line): bool => str_starts_with($line, 'worldgraph_session=')
             && str_contains(strtolower($line), 'max-age=0') && str_contains(strtolower($line), 'path=/')), 'expired session cookie');
         checkDatabaseResult(!array_any($cookies, static fn (string $line): bool => str_starts_with($line, 'worldgraph_language=')), 'logout preserved language');
+
+        // Submit the previously opened settings forms before any new page request.
+        $newPassword = bin2hex(random_bytes(16));
+        foreach ([
+            'profile' => ['display_name' => 'Changed after logout'],
+            'password' => ['current_password' => $password, 'new_password' => $newPassword, 'password_repeat' => $newPassword],
+        ] as $section => $fields) {
+            $response = $post("/account/settings/$section?lang=en", $cookie, ['csrf_token' => $logoutToken] + $fields, 303);
+            $redirect($response, '/login?lang=en');
+            checkDatabaseResult($accounts() === $beforeLogout, "no $section changes after logout");
+        }
+
         foreach (['/library', '/account/settings'] as $path) {
             $redirect($get($path, $cookie), '/login');
         }
@@ -173,7 +187,7 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
         rewind($log);
         $diagnostics = stream_get_contents($log);
         checkDatabaseResult($diagnostics !== false && $diagnostics !== '', 'isolated HTTP server log captured');
-        foreach ([trim($password), $demoPassword, '$argon2id$', $token, $logoutToken, substr($cookie, strlen('Cookie: worldgraph_session=')), $email] as $secret) {
+        foreach ([trim($password), $newPassword, $demoPassword, '$argon2id$', $token, $logoutToken, substr($cookie, strlen('Cookie: worldgraph_session=')), $email] as $secret) {
             checkDatabaseResult(!str_contains($diagnostics, $secret), 'no credentials, tokens or personal data in server logs');
         }
     });

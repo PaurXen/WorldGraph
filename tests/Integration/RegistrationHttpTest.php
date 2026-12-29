@@ -76,8 +76,26 @@ inTestSchema('Registration HTTP tests', static function (PDO $pdo, string $schem
             'email' => 'ADA@example.INVALID', 'display_name' => 'Another',
             'password' => $replacement, 'password_repeat' => $replacement,
         ] + $valid, 303, $cookie);
-        checkDatabaseResult($duplicate['headers']['location'] === ['/login'] && $duplicate['body'] === '' && $login($cookie) === $first, 'neutral duplicate response');
+        $afterDuplicate = $login($cookie);
+        checkDatabaseResult($duplicate['headers']['location'] === ['/login'] && $duplicate['body'] === '' && $afterDuplicate === $first, 'neutral duplicate response');
         checkDatabaseResult($pdo->query('SELECT * FROM users')->fetchAll() === $accounts, 'duplicate left account unchanged');
+
+        $rejected = $post([
+            'csrf_token' => formToken($afterDuplicate), 'email' => $accounts[0]['email'], 'password' => $replacement,
+        ], 422, $cookie, '/login');
+        checkDatabaseResult(str_contains($rejected['body'], 'Nieprawidłowy adres e-mail lub hasło')
+            && !str_contains($rejected['body'], $replacement), 'duplicate password rejected without disclosure');
+        $library = requestHttp($base, 'GET', '/library', null, [$cookie]);
+        checkDatabaseResult($library['status'] === 303 && $library['headers']['location'] === ['/login'],
+            'duplicate password did not grant access');
+        $signedIn = $post([
+            'csrf_token' => formToken($rejected['body']), 'email' => $accounts[0]['email'], 'password' => $password,
+        ], 303, $cookie, '/login');
+        checkDatabaseResult($signedIn['headers']['location'] === ['/library'], 'original password still works');
+        $settings = requestHttp($base, 'GET', '/account/settings', null, [sessionCookie($signedIn)]);
+        checkDatabaseResult($settings['status'] === 200 && str_contains($settings['body'], 'value="Łucja"')
+            && str_contains($settings['body'], 'Ada@Example.invalid'), 'original profile after duplicate registration');
+
         $again = $post(['csrf_token' => $otherToken, 'email' => 'second@example.invalid'] + $fields, 303, $otherCookie, '/register?lang=en');
         checkDatabaseResult($again['headers']['location'] === ['/login?lang=en'] && $pdo->query('SELECT count(*) FROM users')->fetchColumn() === 2, 'shared display name and language redirect');
     });
