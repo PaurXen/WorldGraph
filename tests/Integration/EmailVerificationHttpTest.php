@@ -146,6 +146,29 @@ inTestSchema('Email verification HTTP tests', static function (PDO $pdo, string 
         checkDatabaseResult(str_contains($get('/verify-email', $other)['body'], $pl['auth.verify.sent'])
             && count(deliveries($outage)) === 1, 'cooldown applies across sessions and email casing');
 
+        // The two failed SMTP attempts still count. Only three of the first five links reach Mailpit.
+        $issued = $pdo->prepare("SELECT count(*) FROM account_tokens
+            WHERE user_id = (SELECT id FROM users WHERE email = :email) AND purpose = 'email_verification'");
+        $extraTokens = [];
+        for ($attempt = 4; $attempt <= 5; ++$attempt) {
+            $ageTokens();
+            $seen = array_column(deliveries($outage), 'ID');
+            checkDatabaseResult($resend($outage) === $notice, 'neutral notice within the hourly limit');
+            $extraTokens[] = deliveredToken($base, $outage, 'pl', $seen);
+        }
+        $ageTokens();
+        checkDatabaseResult($resend($outage) === $notice, 'neutral notice at the hourly limit');
+        $issued->execute(['email' => $outage]);
+        $seen = array_column(deliveries($outage), 'ID');
+        checkDatabaseResult($issued->fetchColumn() === 5 && count($seen) === 3, 'sixth request creates no link or mail');
+        $pdo->prepare("UPDATE account_tokens SET created_at = created_at - interval '1 hour',
+            expires_at = expires_at - interval '1 hour' WHERE id = (SELECT min(id) FROM account_tokens
+                WHERE user_id = (SELECT id FROM users WHERE email = :email))")->execute(['email' => $outage]);
+        checkDatabaseResult($resend($outage) === $notice, 'neutral notice after the oldest link leaves the window');
+        $extraTokens[] = deliveredToken($base, $outage, 'pl', $seen);
+        $issued->execute(['email' => $outage]);
+        checkDatabaseResult($issued->fetchColumn() === 6, 'verification quota released after one hour');
+
         [$handle, $valid] = $open($other, $recovered, 'pl');
         checkDatabaseResult(str_contains($valid, 'name="confirmation" value="' . $handle . '"'), 'link works in another session');
         $expiry = $pdo->prepare("UPDATE account_tokens SET created_at = created_at - interval '25 hours',
@@ -180,6 +203,19 @@ inTestSchema('Email verification HTTP tests', static function (PDO $pdo, string 
 
         [, $invalid] = $open($browser, bin2hex(random_bytes(32)), 'en');
         checkDatabaseResult(str_contains($invalid, $en['auth.verify.invalid']), 'unknown token');
+        $wrong = $get("/reset-password?token=$original&lang=en", $browser);
+        $path = $wrong['headers']['location'][0] ?? '';
+        checkDatabaseResult($wrong['status'] === 303
+            && preg_match('~^/reset-password\?reset=([0-9a-f]{32})&lang=en$~', $path, $match) === 1,
+            'wrong-purpose link also redirects without exposing the secret');
+        $invalidReset = $get($path, $browser);
+        checkDatabaseResult($invalidReset['status'] === 200 && str_contains($invalidReset['body'], $en['auth.reset.invalid'])
+            && !str_contains($invalidReset['body'], 'name="new_password"')
+            && !str_contains($invalidReset['body'], $original), 'verification link cannot open a reset form');
+        $candidate = bin2hex(random_bytes(16));
+        $post('/reset-password?lang=en', $browser, [
+            'csrf_token' => $registerCsrf, 'reset' => $match[1], 'new_password' => $candidate, 'password_repeat' => $candidate,
+        ], 422);
         $head = requestHttp($base, 'HEAD', '/verify-email?token=' . $original, null, [$browser]);
         checkDatabaseResult($head['status'] === 303 && $head['body'] === '' && $pending($email),
             'a link preview cannot activate the account');
@@ -206,13 +242,23 @@ inTestSchema('Email verification HTTP tests', static function (PDO $pdo, string 
             'confirmed account gets the same notice and no further message');
         $signedIn = $post('/login?lang=en', $browser, ['csrf_token' => formToken($verified['body'])] + $credentials,
             '/account/settings?lang=en');
-        checkDatabaseResult($get('/account/settings', sessionCookie($signedIn))['status'] === 200,
+        $cookie = sessionCookie($signedIn);
+        $settings = $get('/account/settings?lang=en', $cookie);
+        checkDatabaseResult($settings['status'] === 200 && str_contains($settings['body'], $email),
             'protected destination available after manual login');
+        $logoutCsrf = formToken($settings['body']);
+        $post('/logout?lang=en', $cookie, ['csrf_token' => $logoutCsrf], '/?lang=en');
+        $denied = $get('/account/settings?lang=en', $cookie);
+        checkDatabaseResult($denied['status'] === 303 && $denied['headers']['location'] === ['/login?lang=en'],
+            'logout revokes the verified account session');
 
         rewind($log);
         $diagnostics = stream_get_contents($log);
         checkDatabaseResult(is_string($diagnostics) && $diagnostics !== '', 'isolated HTTP log captured');
-        foreach ([$original, $replacement, $recovered, $fields['password'], $csrf, $email, $outage] as $private) {
+        foreach ([
+            $original, $replacement, $recovered, ...$extraTokens, $fields['password'], $candidate, '$argon2id$',
+            $csrf, $registerCsrf, $logoutCsrf, substr($cookie, strlen('Cookie: worldgraph_session=')), $email, $outage,
+        ] as $private) {
             checkDatabaseResult(!str_contains($diagnostics, $private), 'no links, credentials or email addresses in server log');
         }
     }, deliverMail: true);

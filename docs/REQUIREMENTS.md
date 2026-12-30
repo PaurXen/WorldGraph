@@ -83,7 +83,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji) zawiera historyczne sprawdzenia infrastruktury z 2 listopada 2026 oraz późniejsze sprawdzenia strony głównej, błędów, komponentów i podglądów. Nie zastępują one aktualnych testów całej aplikacji.
 - Zmieniając status na „Zweryfikowane”, zapisz datę, rewizję, środowisko, scenariusz lub polecenie, oczekiwany i rzeczywisty wynik oraz ograniczenia. Wynik powinien pozwalać powtórzyć sprawdzenie, bez ujawniania haseł, tokenów i danych prywatnych.
 - Folder, plan, sam plik albo deklaracja w dokumentacji nie dowodzą wykonania całego kryterium. Zmiana kodu dotyczącego warunku wymaga ponownego sprawdzenia aktualności dowodu.
-- Podstawowe MVP obejmuje etapy 1–9. W [etapie 3](../TODO.md#3-baza-danych-i-konta) poczta do weryfikacji adresu i resetu hasła będzie pierwszym zastosowaniem PHP Mailer. Kontrola spójności pozostaje w etapie 10, zaproszenia i CRON w etapie 11, a wdrożenie w etapie 12.
+- Podstawowe MVP obejmuje etapy 1–9. W [etapie 3](../TODO.md#3-baza-danych-i-konta) poczta do weryfikacji adresu i resetu hasła korzysta z PHPMailera. Kontrola spójności pozostaje w etapie 10, zaproszenia i CRON w etapie 11, a wdrożenie w etapie 12.
 - Przygotowanie i odhaczenie TODO 0.10 oznacza rozszerzenie tej checklisty. Nie oznacza ukończenia 36 kryteriów ani uruchomienia opisanych scenariuszy.
 
 ## Tabela zbiorcza
@@ -109,12 +109,12 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | 17 | [Responsywność](#17-responsywność) | Częściowo | [Menu](../public/assets/css/navigation.css), [układ strony głównej i biblioteki](../public/assets/css/style.css) i sprawdzenia przy 320–1440 px, również bez JS; [wyniki](../README.md#weryfikacja-konfiguracji). |
 | 18 | [Tryb dark/light mode](#18-tryb-darklight-mode) | Zweryfikowane | [Oba motywy Sahara](../README.md#motywy-sahara--jasny-i-ciemny), dwustanowy przełącznik, zapis i preferencja systemowa. Edge, 2026-12-09, baza `7d1ea87` + zmiany robocze 2.4; [wyniki](../README.md#weryfikacja-konfiguracji). |
 | 19 | [Zgodność z WCAG](#19-zgodność-z-wcag) | Do doprecyzowania | Są elementy dostępności; brak określonej wersji i poziomu oceny. |
-| 20 | [Logowanie](#20-logowanie) | Częściowo | [Potwierdzenie adresu](../tests/Integration/EmailVerificationHttpTest.php) i [logowanie po resecie](../tests/Integration/PasswordResetHttpTest.php) sprawdzono oddzielnie. Pozostaje wspólny przegląd w 3.16. |
+| 20 | [Logowanie](#20-logowanie) | Zweryfikowane | [Testy końcowe kont](../README.md#testy-końcowe-kont--316) z 2026-12-30 potwierdziły logowanie, neutralne odmowy, bezpieczny powrót oraz dostęp po weryfikacji i resecie. |
 | 21 | [Sesja użytkownika](#21-sesja-użytkownika) | Częściowo | [Sesja](../src/Core/Http/Session.php) utrzymuje tożsamość i wygasa. Do sprawdzenia pozostaje zmiana uprawnień w świecie. |
 | 22 | [Uprawnienia użytkowników](#22-uprawnienia-użytkowników) | TODO | [Macierz uprawnień](../PROJECT.md#role-prywatność-i-uprawnienia--ustalenia-07) jest planem. |
 | 23 | [Role użytkowników](#23-role-użytkowników) | TODO | Role są zatwierdzone, lecz niezaimplementowane. |
 | 24 | [Wylogowywanie](#24-wylogowywanie) | Częściowo | [Test HTTP](../tests/Integration/LoginHttpTest.php) potwierdza utratę dostępu do chronionych stron. Brakuje jeszcze rzeczywistych światów i operacji zapisu na nich. |
-| 25 | [Widoki, wyzwalacze, funkcje lub transakcje](#25-widoki-wyzwalacze-funkcje-lub-transakcje) | TODO | Brak mechanizmu użytego przez aplikację. |
+| 25 | [Widoki, wyzwalacze, funkcje lub transakcje](#25-widoki-wyzwalacze-funkcje-lub-transakcje) | Częściowo | [Testy transakcji kont](#25-widoki-wyzwalacze-funkcje-lub-transakcje) obejmują rejestrację i reset hasła. Zapis danych świata wraz z historią pozostaje do sprawdzenia. |
 | 26 | [Akcje na referencjach](#26-akcje-na-referencjach) | Częściowo | [Test](../tests/Integration/SeedTest.php) potwierdza ochronę referencji do konta demo. Relacje świata pozostają do wdrożenia. |
 | 27 | [Security Bingo](#27-security-bingo) | Do doprecyzowania | Brak dokładnej karty Bingo od prowadzącego. |
 | 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php); [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli przyciski i karty. Brak pozostałych modułów aplikacji. |
@@ -122,7 +122,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | 30 | [Tłumaczenia](#30-tłumaczenia) | Częściowo | [Słowniki PHP i wybór PL/EN](../README.md#tłumaczenia-plen) obejmują też pola i błędy rejestracji. |
 | 31 | [Testy jednostkowe](#31-testy-jednostkowe) | Częściowo | [UserTest](../tests/Unit/UserTest.php) i [PasswordPolicyTest](../tests/Unit/PasswordPolicyTest.php) sprawdzają reguły konta. Kolejne moduły będą wymagać własnych testów domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
-| 33 | [PHP Mailer](#33-php-mailer) | Częściowo | [Potwierdzanie adresu](../README.md#potwierdzenie-adresu-i-ponowna-wysyłka--313314) i [reset hasła](../README.md#reset-zapomnianego-hasła--315) korzystają z Mailpit. Pozostają przegląd 3.16 i zaproszenia w etapie 11. |
+| 33 | [PHP Mailer](#33-php-mailer) | Częściowo | [Weryfikacja adresu i reset hasła](../README.md#testy-końcowe-kont--316) sprawdzone z Mailpit, w tym awaria SMTP i ponowienie. Zaproszenia pozostają w etapie 11. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
 | 35 | [Zmienne w .env lub Key Vault](#35-zmienne-w-env-lub-key-vault) | Częściowo | [Compose](../compose.yaml) dostarcza konfigurację bazy i SMTP. [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) i [SmtpConfig](../src/Core/Mail/SmtpConfig.php) walidują zmienne procesu PHP. Pozostałe moduły wymagają weryfikacji. |
 | 36 | [Deploy](#36-deploy) | TODO | Brak wskazanego wdrożenia aplikacji. |
@@ -160,6 +160,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Aktualizacja 3.4.** [Test Nginx i PHP-FPM](../tests/Integration/RoutingHttpTest.php) obejmuje GET i HEAD dla obu tras kont, odrzucenie POST bez CSRF i niedozwolonych metod. [Test rejestracji](../tests/Integration/RegistrationHttpTest.php) sprawdza m.in. odpowiedzi 303, 403, 422 i 500.
 - **Aktualizacja 3.13–3.14.** [113 scenariuszy routingu](../tests/Integration/RoutingHttpTest.php) obejmuje formularz `/verify-email`, POST do potwierdzenia i POST `/verify-email/resend`, niedozwolone metody i odmowę przy braku CSRF.
 - **Aktualizacja 3.15.** [Test routingu](../tests/Integration/RoutingHttpTest.php) obejmuje 124 scenariusze, w tym obie trasy odzyskiwania dostępu, odrzucanie niedozwolonych metod i zgłoszeń bez CSRF.
+- **Aktualizacja 3.16.** [Ponowne uruchomienie](../README.md#weryfikacja-konfiguracji) potwierdziło 124 scenariusze. Dodatkowo bezpośredni POST z poprawnym CSRF i linkiem do innej operacji zwrócił 422 na obu trasach.
 - **TODO:** 1.2–1.7, 1.8–1.9, 2.3, 3.6, 3.13–3.16.
 
 ### 5. Obiektowy backend
@@ -284,6 +285,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Aktualizacja 3.10.** [Test rejestracji](../tests/Integration/RegistrationHttpTest.php) sprawdza logowanie po ponownym zgłoszeniu tego samego adresu. Serwer odrzuca hasło z drugiego zgłoszenia, a pierwotne hasło pozwala otworzyć ustawienia właściwego konta.
 - **Aktualizacja 3.13–3.14.** [Test migracji](../tests/Integration/EmailVerificationRepositoryTest.php) sprawdza odebranie dostępu zwykłym kontom do czasu potwierdzenia i wyjątek dla kont demo. [Test HTTP](../tests/Integration/EmailVerificationHttpTest.php) obejmuje weryfikację, samodzielne logowanie i powrót na poprzednią chronioną stronę.
 - **Aktualizacja 3.15.** [Test resetu](../tests/Integration/PasswordResetHttpTest.php) sprawdza ręczne logowanie nowym hasłem, odrzucenie starego hasła oraz utratę dostępu na dwóch wcześniej zalogowanych urządzeniach.
+- **Weryfikacja 3.16, 2026-12-30.** Na podstawie `2d74d89` ze zmianami roboczymi w lokalnym Docker Compose [testy HTTP](../README.md#testy-końcowe-kont--316) potwierdziły logowanie po weryfikacji adresu i po resecie, odrzucenie błędnego i starego hasła, neutralną odmowę dla nieznanego konta oraz powrót tylko do dozwolonego widoku. [Rejestracja](../tests/Integration/RegistrationHttpTest.php) i [reset](../tests/Integration/PasswordResetHttpTest.php) sprawdziły skróty Argon2id w PostgreSQL. [Wyniki i środowisko](../README.md#weryfikacja-konfiguracji) dotyczą kont lokalnych.
 - **TODO:** 3.4–3.6, 3.10, 3.13–3.16.
 
 ### 21. Sesja użytkownika
@@ -315,14 +317,15 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Weryfikacja:** Po wylogowaniu ponowić chronione żądanie i próbę zapisu, także z wcześniej otwartą stroną; sprawdzić zakończenie sesji bez ujawniania identyfikatorów.
 - **Dowód.** [Wylogowanie](../src/Controller/AuthController.php) wymaga POST i CSRF. [Test HTTP](../tests/Integration/LoginHttpTest.php) sprawdza wygaśnięcie cookie, przekierowanie do `/`, odmowę ponownego użycia sesji i dalsze działanie drugiej sesji konta. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują również powrót w przeglądarce.
 - **Aktualizacja 3.10.** [Próby zapisu po wylogowaniu](../README.md#testy-logowania-i-wylogowania--310) potwierdzają przekierowanie do logowania i brak zmian w bazie po wysłaniu wcześniej otwartych formularzy profilu i hasła. Po wdrożeniu światów trzeba osobno sprawdzić publiczny odczyt świata oraz odmowę zmiany jego danych po wylogowaniu.
-- **TODO:** 3.7, 3.10, 12.1.
+- **Aktualizacja 3.16.** [Test weryfikacji adresu](../tests/Integration/EmailVerificationHttpTest.php) prowadzi to samo konto od rejestracji do wylogowania. Ponowne otwarcie ustawień z poprzednim cookie zwróciło 303 do logowania.
+- **TODO:** 3.7, 3.10, 3.16, 12.1.
 
 ### 25. Widoki, wyzwalacze, funkcje lub transakcje
 
 - **Warunek akceptacji:** Mechanizm z wymienionego w kryterium zestawu jest używany w rzeczywistym przypadku użycia. W WorldGraph planowane transakcje obejmują m.in. utworzenie świata z Twórcą i historią oraz zapis kompletu zmian wydarzenia.
 - **Weryfikacja:** Sprawdzić pomyślny zapis i błąd w trakcie operacji: wynik jest kompletny albo zmiana jest wycofana, a historia nie gubi części operacji. Dla plików ocenić również kontrolę publikacji, poza samą transakcją SQL.
-- **Dowód:** Brak implementacji transakcyjnej operacji aplikacji. Docelowo: kod i wyniki scenariuszy powodzenia/awarii. Nie dodajemy wszystkich czterech mechanizmów na zapas wyłącznie z powodu nazwy kryterium.
-- **TODO:** 4.2, 4.9–4.10, 4.13, 5.8, 9.3.
+- **Dowód 3.16.** [Rejestracja](../src/Service/RegistrationService.php) zapisuje konto i token we wspólnej transakcji. Przy błędzie zapisu tokenu [test rejestracji](../tests/Integration/RegistrationHttpTest.php) potwierdził brak nowego konta. [Reset hasła](../src/Service/PasswordResetService.php) łączy zużycie tokenu i zmianę hasła. Po wymuszonym błędzie zapisu [test resetu](../tests/Integration/PasswordResetHttpTest.php) potwierdził zachowanie poprzednich danych i możliwość ponowienia operacji tym samym linkiem. [Wyniki](../README.md#weryfikacja-konfiguracji) dotyczą modułu kont.
+- **TODO:** 3.13, 3.15–3.16, 4.2, 4.9–4.10, 4.13, 5.8, 9.3.
 
 ### 26. Akcje na referencjach
 
@@ -341,6 +344,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Aktualizacja 3.12.** [Test serwisu](../tests/Unit/MailServiceTest.php) sprawdza odrzucanie niepoprawnych nagłówków, ukrycie treści wiadomości w diagnostyce obiektu i brak szczegółów transportu na wyjściu przy błędzie.
 - **Aktualizacja 3.13–3.14.** [Testy tokenów i blokad](../tests/Integration/EmailVerificationRepositoryTest.php) oraz [scenariusze HTTP](../tests/Integration/EmailVerificationHttpTest.php) obejmują jednorazowość, wygaśnięcie, CSRF, izolację sesji, limity ponownych wysyłek i neutralne komunikaty. [Kontrola logów](../README.md#weryfikacja-konfiguracji) objęła Nginx i PHP-FPM.
 - **Aktualizacja 3.15.** [Testy tokenów resetujących](../tests/Integration/PasswordResetRepositoryTest.php) sprawdzają termin ważności, rozdzielenie przeznaczeń, ograniczenia wysyłki, współbieżność i unieważnienie linków po zmianie hasła. [Kontrola logów](../README.md#weryfikacja-konfiguracji) objęła również trasę resetu.
+- **Aktualizacja 3.16.** [Testy HTTP](../README.md#testy-końcowe-kont--316) potwierdziły odrzucenie zamienionych, błędnych, wygasłych i wykorzystanych linków oraz neutralne odpowiedzi po przekroczeniu limitu. [Próba przez Nginx](../README.md#weryfikacja-konfiguracji) potwierdziła brak znacznika testowego w odpowiedziach oraz logach Nginx i PHP-FPM dla obu tras.
 - **TODO:** 3.9, 3.12–3.16, 4.8, 5.7–5.8, 5.12, 6.6–6.8, 8.6, 12.2, 12.9.
 
 ### 28. Brak replikacji kodu
@@ -373,6 +377,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Dowód:** Istnieją samodzielne skrypty testów [routera](../tests/Unit/RouterTest.php), [kontrolera/renderowania](../tests/Unit/ControllerTest.php) i [komponentów](../tests/Unit/ComponentTest.php), uruchamiane przez PHP CLI bez nowego frameworka. Polecenia i zakres opisują [README — Routing](../README.md#routing), [Kontrolery i widoki](../README.md#kontrolery-i-widoki) oraz [Komponenty interfejsu](../README.md#komponenty-interfejsu), a datowane wyniki [README — Weryfikacja konfiguracji](../README.md#weryfikacja-konfiguracji). 27 listopada 2026 po dodaniu obsługi błędów przeszły 22 scenariusze routera i 40 scenariuszy kontrolera/renderowania bez pominięć. W 2.2, 5 grudnia 2026, przeszły 33 scenariusze komponentów obejmujące kontrakty, kodowanie, semantykę pól, zagnieżdżanie i zachowanie buforów; regresja nadal zaliczyła 40 scenariuszy kontrolera. W 3.3 [UserTest](../tests/Unit/UserTest.php) zaliczył 11 izolowanych scenariuszy poprawnych, błędnych i granicznych dla ID, adresu i nazwy. [Polecenia](../README.md#sprawdzenie-kont-i-migracji) rozdzielają test modelu od integracji z PostgreSQL. Reguły światów pozostają do przetestowania wraz z ich wdrożeniem.
 - **Aktualizacja 2.3 — 2026-12-05:** Przeszło także 27 scenariuszy ówczesnych podglądów, z regresją kontrolerów, komponentów i routera. [Wyniki historyczne](../README.md#weryfikacja-konfiguracji) dotyczą prezentacji i infrastruktury, więc nie zamykają kryterium testów domenowych.
 - **Aktualizacja 3.4.** [Test reguł hasła](../tests/Unit/PasswordPolicyTest.php) obejmuje osiem scenariuszy, w tym długości graniczne, spacje, wielobajtowe znaki i błędne UTF-8.
+- **Aktualizacja 3.16.** [Test tokenu konta](../tests/Unit/AccountTokenTest.php) sprawdził format, odtworzenie skrótu z linku, odrzucenie błędnych typów, długości i znaków oraz ukrycie wartości w diagnostyce. Termin ważności i jednorazowe wykorzystanie sprawdzają osobne [testy integracyjne](../README.md#testy-końcowe-kont--316).
 - **TODO:** 3.16, 10.4, 12.12. Testy reguł powstają wraz z implementacją modułów.
 
 ### 32. CRON
@@ -390,6 +395,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Dowód 3.12.** [MailService](../src/Service/MailService.php) korzysta z [transportu PHPMailer](../src/Core/Mail/PhpMailerTransport.php). [Test integracyjny](../tests/Integration/MailServiceTest.php) potwierdził bezpieczny wynik błędu konfiguracji i połączenia, ponowienie wysyłki oraz odbiór tekstu i HTML przez Mailpit. [Wyniki](../README.md#weryfikacja-konfiguracji) dotyczą serwisu.
 - **Dowód 3.13–3.14.** [Test HTTP z Mailpit](../tests/Integration/EmailVerificationHttpTest.php) potwierdził odbiór wiadomości z linkiem po rejestracji i ponowieniu, działanie linków oraz zachowanie konta i hasła po awarii SMTP. [Instrukcja i wyniki](../README.md#potwierdzenie-adresu-i-ponowna-wysyłka--313314) dotyczą lokalnej skrzynki.
 - **Dowód 3.15.** [Test HTTP z Mailpit](../tests/Integration/PasswordResetHttpTest.php) potwierdził odbiór linku, powiadomienie po zapisie bez hasła i tokenu, zachowanie danych podczas awarii SMTP i wycofanie zużycia linku przy nieudanej aktualizacji hasła. [Instrukcja](../README.md#reset-zapomnianego-hasła--315) opisuje lokalne odzyskiwanie dostępu.
+- **Dowód 3.16.** [Oba testy HTTP](../README.md#testy-końcowe-kont--316) porównały liczbę tokenów w PostgreSQL z wiadomościami w Mailpit. Próby zakończone błędem SMTP wliczały się do limitu. Szósta próba nie wystawiła linku, a po zwolnieniu miejsca wiadomość dotarła. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują wyłącznie lokalny transport poczty.
 - **TODO:** 3.11–3.16, 11.1–11.4, 11.7, 12.9.
 
 ### 34. Upload zdjęcia

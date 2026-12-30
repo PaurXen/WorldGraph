@@ -74,7 +74,8 @@ inTestSchema('Password reset HTTP tests', static function (PDO $pdo, string $sch
         rewind($log);
         $diagnostics = stream_get_contents($log);
         foreach ([$old, $email, $csrf, 'SMTP', 'token='] as $private) {
-            checkDatabaseResult(!str_contains($diagnostics, $private), 'no sensitive diagnostics during SMTP failure');
+            checkDatabaseResult(!str_contains($diagnostics, $private) && !str_contains($notice['body'], $private),
+                'no sensitive diagnostics during SMTP failure');
         }
     });
     checkDatabaseResult($users->findCredentialsByEmail($email) == $before, 'SMTP failure preserved credentials and sessions');
@@ -134,15 +135,18 @@ inTestSchema('Password reset HTTP tests', static function (PDO $pdo, string $sch
         checkDatabaseResult($request(strtoupper($email)) === $notice && $request($email) === $notice, 'eligible and throttled notices');
         $post('/forgot-password', $other, ['email' => $email, 'csrf_token' => $otherCsrf], '/forgot-password');
         $seen = [];
-        $mail = nextResetMessage($email, $en['auth.reset.subject'], $seen);
+        $nextLink = static function () use ($base, $email, $en, &$seen): string {
+            $mail = nextResetMessage($email, $en['auth.reset.subject'], $seen);
+            $pattern = '~' . preg_quote($base, '~') . '/reset-password\?token=([0-9a-f]{64})&lang=en~';
+            checkDatabaseResult(preg_match($pattern, $mail['Text'], $matches) === 1
+                && str_contains(html_entity_decode($mail['HTML'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $matches[0]),
+                'same trusted reset URL in text and HTML');
+            return $matches[1];
+        };
+        $links = [$nextLink()];
         foreach ([$missing, $demo, $pending] as $address) {
             checkDatabaseResult(resetDeliveries($address) === [], 'no mail to ineligible recipients');
         }
-        $pattern = '~' . preg_quote($base, '~') . '/reset-password\?token=([0-9a-f]{64})&lang=en~';
-        checkDatabaseResult(preg_match($pattern, $mail['Text'], $matches) === 1
-            && str_contains(html_entity_decode($mail['HTML'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $matches[0]),
-            'same trusted reset URL in text and HTML');
-        $token = $matches[1];
         $open = static function (#[SensitiveParameter] string $value, string $cookie) use ($get): array {
             $entry = $get("/reset-password?token=$value&lang=en", $cookie);
             $path = $entry['headers']['location'][0] ?? '';
@@ -159,13 +163,53 @@ inTestSchema('Password reset HTTP tests', static function (PDO $pdo, string $sch
         [, $invalid] = $open(bin2hex(random_bytes(32)), $guest);
         checkDatabaseResult(str_contains($invalid, $en['auth.reset.invalid'])
             && !str_contains($invalid, 'name="new_password"'), 'invalid link cannot set a password');
-        $expiredToken = bin2hex(random_bytes(32));
-        $pdo->prepare("INSERT INTO account_tokens (user_id, purpose, token_hash, issued_session_version, created_at, expires_at)
-            VALUES (:id, 'password_reset', :hash, :version, now() - interval '31 minutes', now() - interval '1 minute')")
-            ->execute(['id' => $user->id, 'hash' => hash('sha256', $expiredToken), 'version' => $user->sessionVersion]);
-        [, $expired] = $open($expiredToken, $guest);
+
+        // The failed SMTP delivery and the first received message already occupy two slots.
+        $issued = $pdo->prepare("SELECT count(*) FROM account_tokens WHERE user_id = :id AND purpose = 'password_reset'");
+        $advanceMinute = "UPDATE account_tokens SET created_at = created_at - interval '61 seconds',
+            expires_at = expires_at - interval '61 seconds'";
+        for ($attempt = 3; $attempt <= 5; ++$attempt) {
+            $pdo->exec($advanceMinute);
+            checkDatabaseResult($request($email) === $notice, 'neutral reset notice before hourly limit');
+            $links[] = $nextLink();
+        }
+        $pdo->exec($advanceMinute);
+        checkDatabaseResult($request($email) === $notice, 'neutral reset notice at hourly limit');
+        $issued->execute(['id' => $user->id]);
+        checkDatabaseResult($issued->fetchColumn() === 5 && count(resetDeliveries($email)) === 4,
+            'sixth request creates neither a reset token nor a message even after the cooldown');
+
+        // Leave the form open while the reset link and hourly window expire in the isolated schema.
+        [$stale, $form] = $open($links[0], $guest);
+        checkDatabaseResult(str_contains($form, 'name="new_password"'), 'earlier link still works after a resend');
+        $pdo->exec("UPDATE account_tokens SET created_at = created_at - interval '61 minutes',
+            expires_at = expires_at - interval '61 minutes'");
+        $rejected = $post('/reset-password?lang=en', $guest, [
+            'csrf_token' => formToken($form), 'reset' => $stale, 'new_password' => $new, 'password_repeat' => $new,
+        ], 422);
+        checkDatabaseResult(str_contains($rejected['body'], $en['auth.reset.expired'])
+            && $users->findCredentialsByEmail($email) == $before && count(resetDeliveries($email)) === 4,
+            'expiry between GET and POST prevents the password change and notification');
+        [, $expired] = $open($links[0], $guest);
         checkDatabaseResult(str_contains($expired, $en['auth.reset.expired'])
             && str_contains($expired, 'href="/forgot-password?lang=en"'), 'expired link offers another request');
+
+        checkDatabaseResult($request($email) === $notice, 'neutral notice after hourly limit expires');
+        $token = $nextLink();
+        $links[] = $token;
+        $issued->execute(['id' => $user->id]);
+        checkDatabaseResult($issued->fetchColumn() === 6, 'reset requests resume after the hourly window');
+
+        $wrong = $get("/verify-email?token=$token&lang=en", $guest);
+        $path = $wrong['headers']['location'][0] ?? '';
+        checkDatabaseResult($wrong['status'] === 303
+            && preg_match('~^/verify-email\?confirmation=([0-9a-f]{32})&lang=en$~', $path, $match) === 1,
+            'verification redirect replaces the reset secret');
+        $page = $get($path, $guest);
+        checkDatabaseResult($page['status'] === 200 && str_contains($page['body'], $en['auth.verify.invalid'])
+            && !str_contains($page['body'], 'name="confirmation"') && !str_contains($page['body'], $token),
+            'reset link cannot offer email confirmation');
+        $post('/verify-email', $guest, ['csrf_token' => formToken($page['body']), 'confirmation' => $match[1]], 422);
         $head = requestHttp($base, 'HEAD', "/reset-password?token=$token&lang=en", null, [$guest]);
         [$handle, $reset] = $open($token, $guest);
         [$secondHandle, $second] = $open($token, $other);
@@ -190,9 +234,12 @@ inTestSchema('Password reset HTTP tests', static function (PDO $pdo, string $sch
 
         // Fail the password write in the isolated schema. The same link must still be usable.
         $pdo->exec('ALTER TABLE users ADD CONSTRAINT hold_password_changes CHECK (session_version = 1)');
-        $post('/reset-password?lang=en', $guest, $valid, 500);
+        $failure = $post('/reset-password?lang=en', $guest, $valid, 500);
         $pdo->exec('ALTER TABLE users DROP CONSTRAINT hold_password_changes');
-        checkDatabaseResult($users->findCredentialsByEmail($email) == $before && count(resetDeliveries($email)) === 1,
+        foreach ([$token, $new, $csrf, $email, 'SQLSTATE', 'PDOException', 'hold_password_changes'] as $private) {
+            checkDatabaseResult(!str_contains($failure['body'], $private), 'safe response after a failed password write');
+        }
+        checkDatabaseResult($users->findCredentialsByEmail($email) == $before && count(resetDeliveries($email)) === count($seen),
             'rolled back reset sent no notification');
         $saved = $post('/reset-password?lang=en', $guest, $valid, '/login?lang=en');
         if (isset($saved['headers']['set-cookie'])) {
@@ -216,13 +263,17 @@ inTestSchema('Password reset HTTP tests', static function (PDO $pdo, string $sch
         }
         $post('/reset-password', $other, ['csrf_token' => formToken($second), 'reset' => $secondHandle] + $valid, 422);
         [, $used] = $open($token, $other);
-        checkDatabaseResult(str_contains($used, $en['auth.reset.invalid']) && count(resetDeliveries($email)) === 2,
+        checkDatabaseResult(str_contains($used, $en['auth.reset.invalid']) && count(resetDeliveries($email)) === count($seen),
             'replay cannot notify twice');
         $post('/login', $guest, ['csrf_token' => formToken($login['body']), 'email' => $email, 'password' => $old], 422);
         checkDatabaseResult($get('/library', $signIn($new))['status'] === 200, 'new password grants access');
         rewind($log);
         $logText = stream_get_contents($log);
-        foreach ([$token, $expiredToken, $new, $old, $email, $csrf] as $private) {
+        checkDatabaseResult(is_string($logText) && $logText !== '', 'isolated HTTP log captured');
+        foreach ([
+            ...$links, $new, $old, $email, $csrf, $credentials['password_hash'], $before['password_hash'],
+            substr($firstDevice, strlen('Cookie: worldgraph_session=')), substr($secondDevice, strlen('Cookie: worldgraph_session=')),
+        ] as $private) {
             checkDatabaseResult(!str_contains($logText, $private), 'credentials and reset details absent from logs');
         }
     }, deliverMail: true);

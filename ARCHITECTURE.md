@@ -208,7 +208,7 @@ Brak aktywnego konta lub utrata wersji w trakcie zapisu powoduje przekierowanie 
 4. `POST /reset-password` wymaga powtórzenia nowego hasła zgodnego z [PasswordPolicy](src/Domain/User/PasswordPolicy.php) i różnego od obecnego. Serwis oblicza skrót Argon2id przed założeniem blokady. W jednej transakcji po zablokowaniu konta repozytoria ponownie sprawdzają ważność linku, zapisują `used_at`, zmieniają skrót hasła i zwiększają `session_version`. Błąd zapisu wycofuje całą operację.
 5. [Wiadomości](src/Core/Mail/PasswordResetMessage.php) są wysyłane dopiero po zatwierdzeniu odpowiednich transakcji. Awaria pierwszej wysyłki pozostawia hasło i sesje bez zmian. Awaria powiadomienia po resecie nie cofa zapisanego hasła. Powiadomienie nie zawiera hasła ani linku. Dotychczasowe sesje tracą dostęp przy następnym sprawdzeniu. Użytkownik wraca przez 303 do `/login` i loguje się samodzielnie.
 
-[Testy weryfikacji adresu](README.md#potwierdzenie-adresu-i-ponowna-wysyłka--313314) i [testy odzyskiwania dostępu](README.md#reset-zapomnianego-hasła--315) obejmują odpowiednie zapisy, linki oraz awarie. W 3.16 pozostaje łączny przegląd obu procesów wraz z regresją logowania i wylogowania.
+[Testy końcowe kont](README.md#testy-końcowe-kont--316) obejmują weryfikację adresu, odzyskiwanie dostępu oraz regresję logowania i wylogowania. Oba testy HTTP porównują stan PostgreSQL z wiadomościami w Mailpit. Sprawdzają także odmowę użycia linku do innej operacji, wygaśnięcie podczas wypełniania formularza i ponowienie wysyłki po zwolnieniu miejsca w limicie.
 
 ## Planowany model pojęciowy
 

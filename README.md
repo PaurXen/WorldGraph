@@ -46,6 +46,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Wspólny serwis pocztowy — 3.12](#wspólny-serwis-pocztowy--312)
 - [Potwierdzenie adresu i ponowna wysyłka — 3.13–3.14](#potwierdzenie-adresu-i-ponowna-wysyłka--313314)
 - [Reset zapomnianego hasła — 3.15](#reset-zapomnianego-hasła--315)
+- [Testy końcowe kont — 3.16](#testy-końcowe-kont--316)
 - [Kontenery i dane](#kontenery-i-dane)
   - [Lokalny pgAdmin](#lokalny-pgadmin)
 - [Przydatne polecenia](#przydatne-polecenia)
@@ -770,13 +771,34 @@ Przy aktualizacji działającego środowiska zastosuj [migrację 0004](#migracje
 
 **Gdy brakuje wiadomości**, sprawdź stan Mailpit, potwierdzenie adresu i limit ponowień. Link resetujący można wystawić raz na 60 sekund i najwyżej 5 razy w ciągu ostatniej godziny na konto. Limit jest niezależny od potwierdzania adresu. Próby zakończone awarią SMTP także się liczą. Poprzednie linki resetujące działają do wygaśnięcia lub pierwszej zmiany hasła, również przez ustawienia.
 
-**Testy automatyczne** używają odizolowanych schematów PostgreSQL. [Test HTTP](tests/Integration/PasswordResetHttpTest.php) wysyła testowy link i powiadomienie wyłącznie do Mailpit. Link prowadzi do tymczasowego serwera, który kończy pracę po teście. [Test repozytorium](tests/Integration/PasswordResetRepositoryTest.php) sprawdza też zgodność z poprzednią migracją i niezależność obu rodzajów tokenów.
+**Testy automatyczne** używają odizolowanych schematów PostgreSQL. [Test HTTP](tests/Integration/PasswordResetHttpTest.php) wysyła linki i powiadomienie wyłącznie do Mailpit. Linki prowadzą do tymczasowego serwera, który kończy pracę po teście. [Test repozytorium](tests/Integration/PasswordResetRepositoryTest.php) sprawdza też zgodność z poprzednią migracją i niezależność obu rodzajów tokenów.
 
 ```sh
 docker compose exec -T php php tests/Integration/PasswordResetRepositoryTest.php
 docker compose exec -T php php tests/Integration/PasswordResetHttpTest.php
 docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 ```
+
+## Testy końcowe kont — 3.16
+
+Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) wykonaj w katalogu projektu cały zestaw testów. Polecenie zatrzymuje się przy pierwszym błędzie. Obejmuje też [rejestrację, logowanie i wylogowanie z 3.10](#testy-logowania-i-wylogowania--310).
+
+```sh
+docker compose exec -T php sh -c 'set -e; for test in tests/Unit/*Test.php tests/Integration/*Test.php; do php "$test"; done'
+```
+
+Każdy proces można też sprawdzić oddzielnie. Rozszerzenie dwóch istniejących testów HTTP pozwoliło uniknąć powielania kroków rejestracji i logowania w kolejnym skrypcie.
+
+| Scenariusz | Oczekiwany wynik |
+|---|---|
+| [Weryfikacja adresu](tests/Integration/EmailVerificationHttpTest.php) | Po rejestracji można ponowić wysyłkę. Dopiero potwierdzenie adresu umożliwia logowanie i dostęp do ustawień. Po wylogowaniu poprzednia sesja prowadzi do logowania. |
+| [Reset hasła](tests/Integration/PasswordResetHttpTest.php) | Wygaśnięcie linku między otwarciem a wysłaniem formularza blokuje zapis. Poprawny reset unieważnia poprzednie sesje, stare hasło i użyty link. Nowe hasło otwiera bibliotekę. |
+| Oba rodzaje linków | Użycie linku do innej operacji wyświetla komunikat o nieważnym linku. POST z poprawnym CSRF zwraca 422. Link nadal działa zgodnie z przeznaczeniem. |
+| Limity i awaria SMTP | Do limitu pięciu linków na godzinę wliczają się też próby zakończone błędem SMTP. Kolejne zgłoszenie daje ten sam komunikat bez nowego rekordu i wiadomości. Wysyłka znów działa, gdy najstarsza próba wypada z ostatniej godziny. |
+
+Testy porównują odpowiedzi HTTP z zapisami w tymczasowych schematach PostgreSQL i wiadomościami dla losowych adresów w Mailpit. Upływ czasu symulują przez przesunięcie dat wyłącznie w tych schematach. Awaria SMTP dotyczy osobnego procesu PHP. Pozostałe usługi działają przez cały test.
+
+**Kontrolę logów kontenerów wykonaj oddzielnie.** Dla `/verify-email` i `/reset-password` wyślij GET z losowym znacznikiem testowym w parametrze `token` i nagłówku `Referer`, a następnie POST z tym znacznikiem zamiast prawidłowej wartości `csrf_token`. Użyj wyłącznie sztucznych wartości. Oczekuj odpowiednio 303 i 403. W logach Nginx oraz PHP-FPM z czasu próby sprawdź obecność czterech wpisów w każdej usłudze i brak znacznika. [Wyniki kontroli](#weryfikacja-konfiguracji) obejmują też testy odizolowanych serwerów PHP.
 
 ## Kontenery i dane
 
@@ -1056,5 +1078,11 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 - Przeszła kontrola składni PHP, `nginx -t` i 25 skryptów testowych, w tym 124 scenariusze routingu. [Test HTTP resetu](tests/Integration/PasswordResetHttpTest.php) potwierdził neutralny komunikat, bezpieczeństwo przy awarii SMTP, wysyłkę przez Mailpit, ważność linku po błędzie zapisu, odrzucenie poprzedniego hasła i utratę dostępu w dwóch wcześniejszych sesjach. Powiadomienie o zmianie nie zawierało haseł ani tokenu.
 - Przy żądaniu `/reset-password` z syntetycznym znacznikiem w zapytaniu i nagłówku odsyłającym potwierdzono 303 i brak znacznika w logach Nginx oraz PHP-FPM.
 - W Edge przy szerokościach 320, 390 i 1440 px sprawdzono link z logowania, formularz zgłoszenia, nawigację klawiaturą, fokus po błędzie, neutralny komunikat i obsługę nieważnego linku. Na formularzu ustawienia hasła wygenerowanym przez odizolowany serwer sprawdzono układ PL/EN oraz przejście klawiszem Tab przez oba pola i przycisk. Widoki mieściły się na szerokość ekranu.
+
+**Testy końcowe kont 3.16, 30 grudnia 2026** — gałąź `data-base`, baza `2d74d89` ze zmianami roboczymi. Środowisko lokalne Docker Compose z PHP 8.5.14, PostgreSQL 18.6, Nginx i Mailpit 1.35.1.
+
+- Kontrola składni PHP i `nginx -t` zakończyły się powodzeniem. Przeszedł [pełny zestaw](#testy-końcowe-kont--316) 11 skryptów jednostkowych i 14 integracyjnych, w tym 124 scenariusze routingu. Powtórzono [testy z 3.10](#testy-logowania-i-wylogowania--310). Duplikat rejestracji nie zmienił konta. Błędne hasło i brak konta dały ten sam komunikat. Po zalogowaniu działał powrót do chronionych ustawień, a zewnętrzny adres powrotu został zignorowany. Wylogowanie odebrało dostęp w tej sesji.
+- Oba scenariusze z [3.16](#testy-końcowe-kont--316) dały oczekiwane wyniki. Próby zamiany przeznaczenia linków i zapis po wygaśnięciu zwróciły 422. Przy szóstej próbie w godzinie PostgreSQL nadal zawierał po pięć tokenów dla danego konta i operacji. Po dwóch błędach SMTP przy weryfikacji i jednym przy resecie w Mailpit pozostały odpowiednio trzy i cztery wiadomości. Po zwolnieniu miejsca w limicie oba procesy dostarczyły kolejny link. Błąd zapisu hasła wycofał zużycie linku, a udany reset odebrał dostęp dwóm wcześniejszym sesjom.
+- W próbie przez Nginx obie trasy zwróciły 303 na GET i 403 na POST z błędnym CSRF. Potwierdzono po cztery wpisy w logach Nginx i PHP-FPM. Znacznik testowy z parametrów, nagłówka odsyłającego i formularza nie trafił do odpowiedzi ani do tych logów. Testy poczty obejmowały wyłącznie lokalny Mailpit.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).
