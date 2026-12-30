@@ -68,7 +68,26 @@ $tests = [
     'HEAD /register' => ['status' => 200, ...$emptyPhp],
     'POST /register' => ['status' => 403, 'charset' => 'utf-8'],
     'PUT /register' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
-    'GET /login' => ['status' => 200, 'charset' => 'utf-8', 'guestPage' => true],
+    'GET /verify-email' => ['status' => 200, 'charset' => 'utf-8', 'guestPage' => true,
+        'contains' => ['action="/verify-email/resend"', 'name="csrf_token"', 'name="email"']],
+    'HEAD /verify-email' => ['status' => 200, ...$emptyPhp],
+    'POST /verify-email' => ['status' => 403, 'charset' => 'utf-8'],
+    'PUT /verify-email' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
+    'GET /verify-email/resend' => [...$methodNotAllowed, 'allow' => ['POST']],
+    'HEAD /verify-email/resend' => ['status' => 405, 'allow' => ['POST'], ...$emptyPhp],
+    'POST /verify-email/resend' => ['status' => 403, 'charset' => 'utf-8'],
+    'GET /forgot-password' => ['status' => 200, 'charset' => 'utf-8', 'guestPage' => true,
+        'contains' => ['action="/forgot-password"', 'name="csrf_token"', 'name="email"']],
+    'HEAD /forgot-password' => ['status' => 200, ...$emptyPhp],
+    'POST /forgot-password' => ['status' => 403, 'charset' => 'utf-8'],
+    'PUT /forgot-password' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
+    'GET /reset-password' => ['status' => 200, 'charset' => 'utf-8', 'guestPage' => true,
+        'contains' => ['href="/forgot-password"']],
+    'HEAD /reset-password' => ['status' => 200, ...$emptyPhp],
+    'POST /reset-password' => ['status' => 403, 'charset' => 'utf-8'],
+    'PUT /reset-password' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
+    'GET /login' => ['status' => 200, 'charset' => 'utf-8', 'guestPage' => true,
+        'contains' => ['href="/forgot-password"']],
     'HEAD /login' => ['status' => 200, ...$emptyPhp],
     'POST /login' => ['status' => 403, 'charset' => 'utf-8'],
     'PUT /login' => [...$methodNotAllowed, 'allow' => ['GET', 'HEAD', 'POST']],
@@ -109,6 +128,8 @@ $tests = [
     'GET /src/Controller/AccountController.php' => ['status' => 404],
     'GET /templates/library/index.php' => ['status' => 404],
     'GET /templates/account/overview.php' => ['status' => 404],
+    'GET /templates/mail/verify-email.php' => ['status' => 404],
+    'GET /templates/mail/reset-password.php' => ['status' => 404],
 ];
 
 foreach (['about', 'graph', 'entities', 'events', 'consistency', 'settings'] as $tab) {
@@ -137,7 +158,7 @@ foreach (['/account/settings/profile', '/account/settings/password'] as $path) {
     $tests['POST ' . $path] = ['status' => 303, 'location' => '/login', ...$emptyPhp];
 }
 
-foreach (['/', '/login', '/register'] as $path) {
+foreach (['/', '/login', '/register', '/verify-email', '/forgot-password', '/reset-password'] as $path) {
     $tests['GET ' . $path . '?lang=en'] = [
         'status' => 200, 'locale' => 'en', 'charset' => 'utf-8', 'languageCookie' => 'en',
         'contains' => ['href="/login?lang=en"', 'href="/register?lang=en"'],

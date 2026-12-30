@@ -2,7 +2,7 @@
 
 Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
 
-**Działające strony** obejmują publiczne [Odkrywaj](#strony-i-nawigacja--23), [rejestrację](#rejestracja--34), [logowanie i wylogowanie](#logowanie-i-sesja--3537), bibliotekę i [ustawienia konta](#ustawienia-konta--38). Odkrywaj i biblioteka pokazują puste listy. Tworzenie i publikowanie światów są zaplanowane w kolejnych etapach.
+**Działające strony** obejmują publiczne [Odkrywaj](#strony-i-nawigacja--23), [rejestrację](#rejestracja--34), [potwierdzenie adresu e-mail](#potwierdzenie-adresu-i-ponowna-wysyłka--313314), [reset hasła](#reset-zapomnianego-hasła--315), [logowanie i wylogowanie](#logowanie-i-sesja--3537), bibliotekę i [ustawienia konta](#ustawienia-konta--38). Odkrywaj i biblioteka pokazują puste listy. Tworzenie i publikowanie światów są zaplanowane w kolejnych etapach.
 
 Interfejs korzysta z szablonów PHP, komponentów Sahara, jasnego i ciemnego motywu oraz tłumaczeń PL/EN. Środowisko Docker Compose łączy Nginx, PHP, PostgreSQL, pgAdmin i lokalną skrzynkę [Mailpit](#lokalna-poczta-smtp-i-mailpit--311).
 
@@ -44,6 +44,8 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Testy logowania i wylogowania — 3.10](#testy-logowania-i-wylogowania--310)
 - [Lokalna poczta SMTP i Mailpit — 3.11](#lokalna-poczta-smtp-i-mailpit--311)
 - [Wspólny serwis pocztowy — 3.12](#wspólny-serwis-pocztowy--312)
+- [Potwierdzenie adresu i ponowna wysyłka — 3.13–3.14](#potwierdzenie-adresu-i-ponowna-wysyłka--313314)
+- [Reset zapomnianego hasła — 3.15](#reset-zapomnianego-hasła--315)
 - [Kontenery i dane](#kontenery-i-dane)
   - [Lokalny pgAdmin](#lokalny-pgadmin)
 - [Przydatne polecenia](#przydatne-polecenia)
@@ -141,7 +143,7 @@ Zadanie 1.9 zamyka przegląd pokrycia i potwierdzenie istniejących testów szki
 | Błędny format żądania | Niepoprawne query `/?q=%GG` otrzymuje 400. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 | Odpowiedź na `HEAD` | `HEAD` dla strony oraz błędów 400 i 404 zachowuje właściwy status i zwraca puste ciało. | [RoutingHttpTest.php](tests/Integration/RoutingHttpTest.php) |
 
-Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej, `/register`, `/login`, `/logout`, `/library`, `/account/settings` oraz dwie trasy POST do zapisu [ustawień konta](#ustawienia-konta--38). Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania modułu światów w etapie 4.
+Przykładowa trasa regex dla adresów takich jak `/worlds/42` istnieje tylko w izolowanych testach CLI. Nie jest publiczną trasą działającego modułu światów. W [konfiguracji aplikacji](config/routes.php) istnieją trzy adresy strony głównej, `/register`, `/verify-email`, `/verify-email/resend`, `/forgot-password`, `/reset-password`, `/login`, `/logout`, `/library`, `/account/settings` oraz dwie trasy POST do zapisu [ustawień konta](#ustawienia-konta--38). Dlatego HTTP 404 dla `/worlds/42` potwierdza obsługę nieznanej trasy, a nie sprawdzenie istnienia świata. Kontrola formatu w testowym regex nie dowodzi walidacji zakresu `BIGINT`, istnienia rekordu, izolacji światów ani uprawnień. Te kontrole należą do wdrażania modułu światów w etapie 4.
 
 Przegląd obejmuje także regresję renderowania w [ControllerTest.php](tests/Unit/ControllerTest.php) i odpowiedzi awaryjnych w [ErrorHandlingTest.php](tests/Integration/ErrorHandlingTest.php). Polecenia ich uruchomienia opisują sekcje [Kontrolery i widoki](#kontrolery-i-widoki) oraz [Błędy i logi](#błędy-i-logi).
 
@@ -353,6 +355,9 @@ Otwórz [Odkrywaj](http://localhost:8080/) po uruchomieniu środowiska. Jeśli w
 | [Odkrywaj](templates/home.php) | `/`, `/index.php`, `/index.html` | Dla każdego. Pusta lista publicznych światów, odnośniki do logowania i rejestracji dla gościa oraz przejście do biblioteki po zalogowaniu. |
 | [Logowanie](templates/auth/login-form.php) | `/login` | Formularz dla gościa. Po zalogowaniu użytkownik wraca do dozwolonej strony lub trafia do biblioteki. |
 | [Rejestracja](templates/auth/register-form.php) | `/register` | Formularz dla gościa. Po zgłoszeniu otwiera się ekran logowania. |
+| [Potwierdzenie adresu](templates/auth/verify-email.php) | `/verify-email` | Z linku w wiadomości można zatwierdzić adres. Bez linku formularz pozwala poprosić o nową wiadomość. |
+| [Nie pamiętam hasła](templates/auth/forgot-password.php) | `/forgot-password` | Prośba o link na potwierdzony adres e-mail. |
+| [Ustaw nowe hasło](templates/auth/reset-password.php) | `/reset-password` | Formularz dostępny z ważnego linku. Po zapisie użytkownik wraca do logowania. |
 | [Biblioteka](templates/library/index.php) | `/library` | Wymaga zalogowania. Pokazuje pustą listę światów użytkownika. |
 | [Ustawienia konta](templates/account/overview.php) | `/account/settings` | Wymagają zalogowania. Zmiana własnej nazwy wyświetlanej i hasła. |
 
@@ -450,7 +455,7 @@ $database = new ConnectionProvider(DatabaseConfig::fromEnvironment());
 $pdo = $database->getConnection();
 ```
 
-Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Nie rozpoczyna ani nie zatwierdza transakcji. Repozytoria otrzymują PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Sama rejestracja tras nie otwiera PDO. `HomeController` pobiera dane konta dopiero dla sesji z identyfikatorem użytkownika. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata. [Punkt 3.2](#migracje-i-dane-demonstracyjne--32) ustala procedurę migracji i danych demonstracyjnych. Narzędzia i model konta dodano w [3.3](#konta-i-schemat-bazy--33).
+Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Metoda `transaction()` wykonuje operację zleconą przez serwis na jednym połączeniu, zatwierdza zapis lub wycofuje go po wyjątku. Repozytoria otrzymują PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Sama rejestracja tras nie otwiera PDO. `HomeController` pobiera dane konta dopiero dla sesji z identyfikatorem użytkownika. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata. [Punkt 3.2](#migracje-i-dane-demonstracyjne--32) ustala procedurę migracji i danych demonstracyjnych. Narzędzia i model konta dodano w [3.3](#konta-i-schemat-bazy--33).
 
 Sprawdzenie w istniejącym środowisku Docker Compose:
 
@@ -475,7 +480,9 @@ docker compose exec -T php php bin/migrate.php
 docker compose exec -T php php bin/migrate.php --status
 ```
 
-Na nowej bazie oba pliki, `0001_create_users.sql` i `0002_add_session_version.sql`, mają status `pending`. Opcja `--status` nie tworzy tabel. Po wykonaniu migracji oba pliki mają status `applied`, a ponowne wykonanie polecenia bez opcji zwróci `0 migration(s) applied.`.
+Na nowej bazie `0001_create_users.sql`, `0002_add_session_version.sql`, [0003_email_verification.sql](database/migrations/0003_email_verification.sql) i [0004_password_reset.sql](database/migrations/0004_password_reset.sql) mają status `pending`. Opcja `--status` nie tworzy tabel. Po wykonaniu migracji wszystkie cztery pliki mają status `applied`, a ponowne wykonanie polecenia bez opcji zwróci `0 migration(s) applied.`.
+
+**Przy aktualizacji istniejącej bazy** migracja 0003 zachowuje konta i hasła, unieważnia dotychczasowe sesje zwykłych użytkowników i wymaga [potwierdzenia ich adresów](#potwierdzenie-adresu-i-ponowna-wysyłka--313314). Konta demonstracyjne z zestawu `demo_users` są zwolnione z weryfikacji.
 
 - Umieszczaj pliki SQL w `database/migrations/` w formacie `NNNN_snake_case.sql`, w UTF-8 z zakończeniami LF. [Reguła Git](.gitattributes) utrzymuje te same bajty także na Windows. Numery zaczynają się od `0001` i rosną bez luk. Oba katalogi skryptów pomijają `.gitkeep`.
 - Przed wykonaniem [MigrationRunner](src/Core/Database/MigrationRunner.php) sprawdza cały katalog i porównuje zastosowane pliki z `schema_migrations`. Rejestr zawiera numer, nazwę, SHA-256 zawartości i czas wykonania. Brak lub zmiana wykonanego pliku, duplikat numeru albo luka zatrzymują operację. Przywróć zgodną wersję pliku z repozytorium, a poprawkę zapisz w kolejnej migracji. Nie kasuj wpisów rejestru.
@@ -515,13 +522,14 @@ Polecenia [migrate](bin/migrate.php) i [seed](bin/seed.php) korzystają z [konfi
 
 [User](src/Domain/User/User.php) reprezentuje globalne konto. E-mail jest przycinany na brzegach, sprawdzany przez `FILTER_VALIDATE_EMAIL` i ograniczony do 254 drukowalnych znaków ASCII bez spacji. Zachowujemy pisownię adresu. Wyszukiwanie i unikalny indeks na `lower(email)` ignorują wielkość liter. Nazwa wyświetlana po przycięciu ma 1–100 znaków Unicode bez znaków sterujących i może się powtarzać. Role będą przypisane do członkostw w światach.
 
-[UserRepository](src/Repository/UserRepository.php) otrzymuje PDO w konstruktorze. `create()` przyjmuje adres, nazwę i gotowy hash, po czym zwraca konto z ID i czasem utworzenia w UTC. Zajęty adres powoduje [EmailAlreadyUsed](src/Domain/User/EmailAlreadyUsed.php). `findById()` i `findByEmail()` zwracają konto lub `null` przy braku dopasowania. Żadna z tych operacji nie zwraca hasha w obiekcie użytkownika. Osobny odczyt `findCredentialsByEmail()` zwraca ID, skrót hasła i wersję sesji do logowania. Przy zmianie hasła `passwordHashFor()` odczytuje skrót dla konta i wersji z bieżącej sesji.
+[UserRepository](src/Repository/UserRepository.php) otrzymuje PDO w konstruktorze. `create()` przyjmuje adres, nazwę i gotowy hash, po czym zwraca konto z ID i czasem utworzenia w UTC. Zajęty adres powoduje [EmailAlreadyUsed](src/Domain/User/EmailAlreadyUsed.php). `findById()` i `findByEmail()` zwracają konto lub `null` przy braku dopasowania. Żadna z tych operacji nie zwraca hasha w obiekcie użytkownika. Osobny odczyt `findCredentialsByEmail()` zwraca obiekt konta ze stanem weryfikacji i osobno skrót hasła do logowania. Przy zmianie hasła `passwordHashFor()` odczytuje skrót dla konta i wersji z bieżącej sesji.
 
 ### ERD wdrożonego schematu
 
 ```mermaid
 erDiagram
     users ||..o| demo_seed_records : "ma oznaczenie demo"
+    users ||..o{ account_tokens : "otrzymuje"
     users {
         bigint id PK "GENERATED ALWAYS AS IDENTITY"
         text email "unikalny indeks na lower(email)"
@@ -529,6 +537,17 @@ erDiagram
         text password_hash
         timestamptz created_at
         integer session_version "od 1, rośnie przy zmianie hasła"
+        timestamptz email_verified_at "NULL do potwierdzenia"
+    }
+    account_tokens {
+        bigint id PK "GENERATED ALWAYS AS IDENTITY"
+        bigint user_id FK "ON DELETE CASCADE"
+        text purpose "email_verification lub password_reset"
+        text token_hash UK "SHA-256"
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz used_at "NULL przed użyciem"
+        integer issued_session_version "wymagane tylko dla password_reset"
     }
     demo_seed_records {
         text seed_name PK
@@ -543,7 +562,7 @@ erDiagram
     }
 ```
 
-Wszystkie kolumny są wymagane. Konto może mieć najwyżej jedno oznaczenie demo. Para `seed_name` i `record_key` tworzy złożony klucz główny. Rejestr migracji jest niezależny od kont oraz planowanej historii zmian światów.
+Kolumny `users.email_verified_at` i `account_tokens.used_at` mogą mieć wartość `NULL`. Od migracji 0004 `account_tokens.issued_session_version` ma wartość `NULL` dla weryfikacji e-maila i dodatnią wersję sesji dla resetu hasła. Każdy token należy do jednego konta. Indeks na `(user_id, purpose, created_at)` wspiera kontrolę częstotliwości wysyłki. Konto może mieć najwyżej jedno oznaczenie demo. Para `seed_name` i `record_key` tworzy złożony klucz główny. Rejestr migracji jest niezależny od kont oraz planowanej historii zmian światów.
 
 ### Sprawdzenie kont i migracji
 
@@ -567,10 +586,10 @@ Po [uruchomieniu środowiska i migracji](#uruchomienie-środowiska-lokalnego) wy
 | `GET /register` | Formularz PL/EN z tokenem CSRF w anonimowej sesji. |
 | `POST /register` bez prawidłowego tokenu | 403, komunikat o sesji i formularz do ponowienia próby. |
 | `POST /register` z błędnymi polami | 422, komunikaty przy polach, zachowana nazwa i adres, puste pola haseł. |
-| `POST /register` z poprawnymi danymi | 303 do `/login`. Nowy adres tworzy konto. Zajęty adres pozostawia konto bez zmian. Obie odpowiedzi mają ten sam komunikat po przekierowaniu. |
+| `POST /register` z poprawnymi danymi | 303 do `/login`. Dla nowego adresu powstaje konto oczekujące na potwierdzenie i aplikacja podejmuje próbę wysłania linku. Zajęty adres pozostawia konto bez zmian. Obie odpowiedzi mają ten sam komunikat po przekierowaniu. |
 | `GET /login` | Formularz logowania z jednorazową informacją po zgłoszeniu rejestracji. |
 
-Nazwę i adres sprawdza [model konta](#konta-i-schemat-bazy--33). Hasło musi zawierać 15–128 znaków Unicode. Spacje na początku i końcu są częścią hasła. Oba wpisy muszą się zgadzać. W bazie zapisywany jest wyłącznie skrót Argon2id. Rejestracja nie loguje użytkownika. Do wdrożenia weryfikacji adresu w 3.13 można zalogować się od razu.
+Nazwę i adres sprawdza [model konta](#konta-i-schemat-bazy--33). Hasło musi zawierać 15–128 znaków Unicode. Spacje na początku i końcu są częścią hasła. Oba wpisy muszą się zgadzać. W bazie zapisywany jest wyłącznie skrót Argon2id. Rejestracja nie loguje użytkownika. Logowanie na zwykłe konto wymaga [potwierdzenia adresu](#potwierdzenie-adresu-i-ponowna-wysyłka--313314).
 
 **Sprawdzenie bez tworzenia kont w lokalnej bazie**
 
@@ -588,7 +607,7 @@ docker compose exec -T php php tests/Integration/RoutingHttpTest.php
 
 ## Logowanie i sesja — 3.5–3.7
 
-1. Otwórz [ustawienia konta](http://localhost:8080/account/settings) w prywatnym oknie. Aplikacja powinna skierować Cię do [logowania](http://localhost:8080/login). Możesz przejść przez rejestrację albo użyć istniejącego konta WorldGraph.
+1. Otwórz [ustawienia konta](http://localhost:8080/account/settings) w prywatnym oknie. Aplikacja powinna skierować Cię do [logowania](http://localhost:8080/login). Możesz przejść przez rejestrację albo użyć istniejącego konta WorldGraph. W przypadku konta oczekującego najpierw potwierdź adres, korzystając z linku w Mailpit.
 2. Spróbuj podać błędne hasło. Formularz zachowa e-mail i wyczyści hasło. Nieistniejący adres i niepoprawne hasło powodują taki sam komunikat i status 422. Obecnie liczba prób jest nieograniczona.
 3. Zaloguj się poprawnie. Wrócisz do [ustawień konta](#ustawienia-konta--38). Przy zwykłym logowaniu trafisz do [biblioteki](http://localhost:8080/library). Lista światów należy do 4.3.
 4. Sprawdź odnośnik „Ustawienia konta” w nagłówku. Następnie wybierz ikonę użytkownika. Symbol sylwetki jest taki sam dla każdego konta. Po otwarciu menu sprawdź nazwę użytkownika oraz odnośniki do biblioteki i ustawień konta. Sprawdź Tab, Enter i Escape oraz działanie na telefonie. Bez JavaScriptu menu rozwija natywny element `details`.
@@ -623,11 +642,13 @@ docker compose exec -T php php tests/Unit/SessionTest.php
 
 ## Ochrona formularzy konta — 3.9
 
-Pięć [tras POST](config/routes.php) korzysta ze wspólnego [tokenu CSRF](src/Security/CsrfToken.php) przypisanego do sesji. [AuthController](src/Controller/AuthController.php) i [AccountController](src/Controller/AccountController.php) sprawdzają go przed wykonaniem operacji. Obsługa błędu pozostała w tych klasach, ponieważ odpowiedź zależy od formularza i stanu zalogowania.
+Dziewięć [tras POST](config/routes.php) korzysta ze wspólnego [tokenu CSRF](src/Security/CsrfToken.php) przypisanego do sesji. [AuthController](src/Controller/AuthController.php), [EmailVerificationController](src/Controller/EmailVerificationController.php), [PasswordResetController](src/Controller/PasswordResetController.php) i [AccountController](src/Controller/AccountController.php) sprawdzają go przed wykonaniem operacji. Obsługa błędu pozostała w tych klasach, ponieważ odpowiedź zależy od formularza i stanu zalogowania.
 
 | Operacja | Oczekiwany wynik po odrzuceniu tokenu | Test |
 |---|---|---|
 | `/register`, `/login` dla gościa | 403. Odrzucona rejestracja nie tworzy konta, a odrzucone logowanie nie daje dostępu do biblioteki. | [Rejestracja](tests/Integration/RegistrationHttpTest.php), [logowanie](tests/Integration/LoginHttpTest.php) |
+| `/verify-email`, `/verify-email/resend` dla gościa | 403. Adres pozostaje niepotwierdzony, a próba ponowienia nie tworzy tokenu. | [Weryfikacja adresu](tests/Integration/EmailVerificationHttpTest.php) |
+| `/forgot-password`, `/reset-password` dla gościa | 403. Bez wysłania linku, zużycia tokenu i zmiany hasła. | [Odzyskiwanie dostępu](tests/Integration/PasswordResetHttpTest.php) |
 | `/logout` po zalogowaniu | 403. Bieżąca sesja pozostaje aktywna. | [Wylogowanie](tests/Integration/LoginHttpTest.php) |
 | `/account/settings/profile`, `/account/settings/password` po zalogowaniu | 403. Nazwa, skrót hasła i wersja sesji pozostają bez zmian. Gość otrzymuje przekierowanie 303 do `/login` przed sprawdzeniem tokenu. | [Ustawienia](tests/Integration/AccountSettingsHttpTest.php) |
 
@@ -650,8 +671,8 @@ docker compose exec -T php php tests/Integration/RegistrationHttpTest.php
 docker compose exec -T php php tests/Integration/LoginHttpTest.php
 ```
 
-- [Rejestracja i duplikat e-maila](tests/Integration/RegistrationHttpTest.php). Ponowna rejestracja tego samego adresu z inną wielkością liter, nazwą i hasłem daje taki sam komunikat jak pierwsza. W bazie pozostaje jedno niezmienione konto. Próba logowania hasłem z drugiego zgłoszenia kończy się odpowiedzią 422. Biblioteka pozostaje niedostępna. Pierwotne hasło pozwala się zalogować i zobaczyć oryginalną nazwę i e-mail w ustawieniach.
-- [Logowanie i wylogowanie](tests/Integration/LoginHttpTest.php). Błędne hasło i nieznany adres dają ten sam komunikat i status 422. Poprawne dane otwierają bibliotekę lub wcześniej wybrane ustawienia. Po wylogowaniu test wysyła formularze zmiany nazwy i hasła z poprzednim cookie i tokenem CSRF. Każda próba kończy się przekierowaniem 303 do logowania i pozostawia dane kont bez zmian. Strona główna pozostaje publiczna, a druga sesja tego samego konta zachowuje dostęp.
+- [Rejestracja i duplikat e-maila](tests/Integration/RegistrationHttpTest.php). Ponowna rejestracja tego samego adresu z inną wielkością liter, nazwą i hasłem daje taki sam komunikat jak pierwsza. W bazie pozostaje jedno niezmienione konto. Próba logowania hasłem z drugiego zgłoszenia kończy się odpowiedzią 422. Biblioteka pozostaje niedostępna. Po potwierdzeniu adresu pierwotne hasło pozwala się zalogować i zobaczyć oryginalną nazwę i e-mail w ustawieniach.
+- [Logowanie i wylogowanie](tests/Integration/LoginHttpTest.php). Błędne hasło i nieznany adres dają ten sam komunikat i status 422. Poprawne dane konta dopuszczonego do logowania otwierają bibliotekę lub wcześniej wybrane ustawienia. Po wylogowaniu test wysyła formularze zmiany nazwy i hasła z poprzednim cookie i tokenem CSRF. Każda próba kończy się przekierowaniem 303 do logowania i pozostawia dane kont bez zmian. Strona główna pozostaje publiczna, a druga sesja tego samego konta zachowuje dostęp.
 
 ## Lokalna poczta SMTP i Mailpit — 3.11
 
@@ -710,7 +731,52 @@ docker compose exec -T php php tests/Integration/MailServiceTest.php
 
 [Test integracyjny](tests/Integration/MailServiceTest.php) wymaga lokalnego `mailpit:1025`. Sprawdza błędną konfigurację i niedostępny port, zmieniając ustawienia tylko w procesie testu. Po przywróceniu portu ponawia wysyłkę i sprawdza przez API dokładnie dwie wiadomości z tym samym losowym oznaczeniem. W [Mailpit](http://127.0.0.1:8025/) otwórz „Pierwsza wiadomość …” dla `first@example.invalid` oraz „Druga wiadomość …” dla `second@example.invalid`. Pierwsza zawiera polski tekst, a druga wersje tekstową i HTML.
 
-Formularze konta jeszcze nie wysyłają poczty. Weryfikację adresu i reset hasła opisuje [plan 3.13–3.16](ARCHITECTURE.md#poczta-i-tokeny-konta).
+## Potwierdzenie adresu i ponowna wysyłka — 3.13–3.14
+
+**Masz konto sprzed migracji 0003?** Otwórz [formularz ponownej wysyłki](http://localhost:8080/verify-email) i wpisz dotychczasowy adres. Migracja nie rozsyła wiadomości automatycznie. Hasło pozostaje takie samo. Zwykłe konta, również starsze, wymagają potwierdzenia. Zwolnienie kont demo wynika z ich przypisania w `demo_seed_records`, niezależnie od pisowni adresu.
+
+Po zmianie konfiguracji wykonaj `docker compose up -d --wait` oraz [migracje](#migracje-i-dane-demonstracyjne--32). Domyślna wartość `APP_URL` to `http://localhost` z portem `APP_PORT` (domyślnie 8080). Możesz wskazać własny adres bazowy HTTPS bez ścieżki albo użyć lokalnego HTTP na `localhost` lub `127.0.0.1`. Otwieraj aplikację pod tym samym adresem, aby zachować w przeglądarce cel powrotu po logowaniu. Do testów używaj własnych danych demonstracyjnych. Wszystkie wiadomości odbiera wyłącznie lokalny Mailpit.
+
+1. Załóż konto na [stronie rejestracji](http://localhost:8080/register). Po przekierowaniu na logowanie sprawdź komunikat. Próba logowania poprawnym hasłem przed potwierdzeniem powinna przypomnieć o weryfikacji.
+2. Otwórz [Mailpit](http://127.0.0.1:8025/) i znajdź wiadomość dla tego adresu. Otwórz link. Samo wyświetlenie formularza pozostawia konto w stanie oczekiwania.
+3. Kliknij „Potwierdź adres e-mail”. Aplikacja przekieruje Cię do logowania. Zaloguj się swoim hasłem. W pierwotnej sesji zachowasz dozwolony cel powrotu. W nowej domyślnym celem jest biblioteka.
+4. Po wylogowaniu otwórz wykorzystany link ponownie. Zobaczysz komunikat o nieważnym linku i formularz ponowienia. Potwierdzone konto nie dostanie kolejnej wiadomości.
+
+**Gdy brakuje wiadomości**, sprawdź `docker compose ps mailpit` i użyj odnośnika „Poproś o nowy link weryfikacyjny” na ekranie logowania. Nowy link jest ważny 24 godziny. Wcześniejsze linki działają do własnego terminu ważności lub do pierwszego potwierdzenia konta. Dla jednego konta obowiązuje odstęp 60 sekund i maksymalnie 5 wystawionych linków w ciągu ostatniej godziny. Wlicza się pierwsza rejestracja i próby zakończone awarią SMTP. Ponowienie dla poprawnie sformatowanego adresu zwraca jednakowy komunikat niezależnie od stanu konta, limitu i wyniku wysyłki.
+
+**Testy automatyczne** wykonaj przy działających usługach PHP, PostgreSQL, Nginx i Mailpit.
+
+```sh
+docker compose exec -T php php tests/Unit/AccountTokenTest.php
+docker compose exec -T php php tests/Integration/EmailVerificationRepositoryTest.php
+docker compose exec -T php php tests/Integration/EmailVerificationHttpTest.php
+docker compose exec -T php php tests/Integration/RoutingHttpTest.php
+```
+
+Testy zapisu używają osobnych schematów PostgreSQL. [Test HTTP](tests/Integration/EmailVerificationHttpTest.php) pozostawia w Mailpit oznaczone losowymi adresami wiadomości z odnośnikami do tymczasowego serwera. Po zakończeniu testu serwer przestaje działać. Do ręcznego sprawdzenia użyj linku z własnego zgłoszenia. [Zasady ochrony tokenów](ARCHITECTURE.md#poczta-i-tokeny-konta) obejmują też konfigurację logów Nginx i PHP-FPM.
+
+## Reset zapomnianego hasła — 3.15
+
+Zalogowany użytkownik może nadal [zmienić hasło w ustawieniach](#ustawienia-konta--38), podając dotychczasowe hasło. Odzyskiwanie dostępu bez starego hasła jest dostępne po wylogowaniu na zwykłym koncie z potwierdzonym adresem. Konta demo są wyłączone. W razie potrzeby najpierw [potwierdź swój adres](#potwierdzenie-adresu-i-ponowna-wysyłka--313314).
+
+Przy aktualizacji działającego środowiska zastosuj [migrację 0004](#migracje-i-dane-demonstracyjne--32), sprawdź konfigurację poleceniem `docker compose exec -T nginx nginx -t` i przeładuj ją przez `docker compose exec -T nginx nginx -s reload`. Migracja zachowuje dotychczasowe konta, hasła i linki do potwierdzenia adresu.
+
+**Sprawdzenie ręczne na własnym koncie testowym**
+
+1. Na [stronie logowania](http://localhost:8080/login) wybierz [Nie pamiętam hasła](http://localhost:8080/forgot-password) i podaj adres konta. Dla każdego poprawnie sformatowanego adresu pojawia się ten sam komunikat.
+2. Otwórz [lokalną skrzynkę Mailpit](http://127.0.0.1:8025/). Znajdź wiadomość dla swojego adresu. Wybierz link do ustawienia nowego hasła. Link jest ważny 30 minut. Samo otwarcie go nie zmienia hasła.
+3. Wpisz dwukrotnie nowe hasło, różne od poprzedniego, o długości 15–128 znaków. Spacje na początku i końcu są częścią hasła. Po zapisie sprawdź powiadomienie w Mailpit i zaloguj się nowym hasłem.
+4. Sprawdź odmowę przy starym haśle, po ponownym otwarciu linku oraz po odświeżeniu biblioteki w innej wcześniej zalogowanej sesji.
+
+**Gdy brakuje wiadomości**, sprawdź stan Mailpit, potwierdzenie adresu i limit ponowień. Link resetujący można wystawić raz na 60 sekund i najwyżej 5 razy w ciągu ostatniej godziny na konto. Limit jest niezależny od potwierdzania adresu. Próby zakończone awarią SMTP także się liczą. Poprzednie linki resetujące działają do wygaśnięcia lub pierwszej zmiany hasła, również przez ustawienia.
+
+**Testy automatyczne** używają odizolowanych schematów PostgreSQL. [Test HTTP](tests/Integration/PasswordResetHttpTest.php) wysyła testowy link i powiadomienie wyłącznie do Mailpit. Link prowadzi do tymczasowego serwera, który kończy pracę po teście. [Test repozytorium](tests/Integration/PasswordResetRepositoryTest.php) sprawdza też zgodność z poprzednią migracją i niezależność obu rodzajów tokenów.
+
+```sh
+docker compose exec -T php php tests/Integration/PasswordResetRepositoryTest.php
+docker compose exec -T php php tests/Integration/PasswordResetHttpTest.php
+docker compose exec -T php php tests/Integration/RoutingHttpTest.php
+```
 
 ## Kontenery i dane
 
@@ -976,5 +1042,19 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 
 - Po sprawdzeniu konfiguracji Compose i przebudowaniu obrazu PHP 8.5.14 Composer zainstalował PHPMailer 7.5.3 z `composer.lock`. Przeszły `composer validate --strict` i `composer check-platform-reqs`. W dniu kontroli `composer audit` nie zgłosił znanych podatności.
 - Przeszły kontrole składni ośmiu plików PHP i wszystkie 20 skryptów testowych. [Testy poczty](#wspólny-serwis-pocztowy--312) objęły 10 scenariuszy konfiguracji, 4 scenariusze serwisu i próbę integracyjną z Mailpit. Błędne ustawienia i niedostępny port zwróciły `false` bez wypisania diagnostyki. Po ponowieniu API potwierdziło treść, nadawcę i rozdzielenie odbiorców obu wiadomości.
+
+**Potwierdzenie adresu i ponowna wysyłka 3.13–3.14, 30 grudnia 2026** — gałąź `data-base`, baza `5b2e28f` ze zmianami roboczymi.
+
+- Po sprawdzeniu migracji w izolacji wykonano `bin/migrate.php` w lokalnej bazie. Wszystkie trzy migracje mają status `applied`. W PostgreSQL porównano 21 kolumn czterech tabel, pola opcjonalne, klucze i indeksy z [ERD](#erd-wdrożonego-schematu). Diagram wyrenderowano w odizolowanym Edge za pomocą Mermaid 11.12.2.
+- Przeszły kontrole składni PHP, Compose, Nginx i PHP-FPM oraz 23 skrypty testowe, w tym 113 scenariuszy routingu. [Test rejestracji](tests/Integration/RegistrationHttpTest.php) sprawdził także wycofanie nowego konta przy błędzie zapisu tokenu. [Test PostgreSQL](tests/Integration/EmailVerificationRepositoryTest.php) objął starsze konta, wyjątek demo, wygaśnięcie, oba limity, wycofanie potwierdzenia i rywalizację dwóch połączeń o blokadę konta.
+- [Test HTTP z Mailpit](tests/Integration/EmailVerificationHttpTest.php) sprawdził odmowę przed potwierdzeniem, odbiór obu wersji wiadomości, oddzielne sesje, ochronę CSRF, zachowanie danych po awarii SMTP, ponowienie, nieważne linki, ręczne logowanie i powrót do ustawień. Dodatkowe żądanie z syntetycznym znacznikiem w adresie i nagłówku odsyłającym zwróciło 303. Znacznik nie pojawił się w logach Nginx ani PHP-FPM.
+- W Edge przy 320, 390 i 1440 px sprawdzono logowanie, formularz ponowienia, przejście klawiszem Tab, wysłanie klawiszem Enter, fokus po błędzie, neutralny komunikat i obsługę nieprawidłowego linku. W tych samych rozmiarach sprawdzono też układ formularzy potwierdzenia PL i EN wyrenderowanych przez odizolowany serwer testowy. Widoki mieściły się na szerokość ekranu.
+
+**Reset zapomnianego hasła 3.15, 30 grudnia 2026** — gałąź `data-base`, baza `5b2e28f` ze zmianami roboczymi.
+
+- [Test repozytorium](tests/Integration/PasswordResetRepositoryTest.php) sprawdził migrację z istniejącym linkiem weryfikacyjnym, rozdzielenie przeznaczeń, limit, wygaśnięcie, blokadę konta przy konkurencyjnych próbach i unieważnienie linków po zmianie hasła w ustawieniach. Następnie w lokalnym PostgreSQL zastosowano migrację 0004. Kolejne uruchomienie nie wykryło oczekujących migracji. Porównano 22 kolumny czterech tabel, klucze i indeksy z [ERD](#erd-wdrożonego-schematu) i sprawdzono renderowanie w Mermaid 11.12.2.
+- Przeszła kontrola składni PHP, `nginx -t` i 25 skryptów testowych, w tym 124 scenariusze routingu. [Test HTTP resetu](tests/Integration/PasswordResetHttpTest.php) potwierdził neutralny komunikat, bezpieczeństwo przy awarii SMTP, wysyłkę przez Mailpit, ważność linku po błędzie zapisu, odrzucenie poprzedniego hasła i utratę dostępu w dwóch wcześniejszych sesjach. Powiadomienie o zmianie nie zawierało haseł ani tokenu.
+- Przy żądaniu `/reset-password` z syntetycznym znacznikiem w zapytaniu i nagłówku odsyłającym potwierdzono 303 i brak znacznika w logach Nginx oraz PHP-FPM.
+- W Edge przy szerokościach 320, 390 i 1440 px sprawdzono link z logowania, formularz zgłoszenia, nawigację klawiaturą, fokus po błędzie, neutralny komunikat i obsługę nieważnego linku. Na formularzu ustawienia hasła wygenerowanym przez odizolowany serwer sprawdzono układ PL/EN oraz przejście klawiszem Tab przez oba pola i przycisk. Widoki mieściły się na szerokość ekranu.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).

@@ -20,6 +20,7 @@ inTestSchema('Account settings HTTP tests', static function (PDO $pdo, string $s
         $users = new UserRepository($pdo);
         $owner = $users->create('lena@example.invalid', 'Lena', password_hash($current, PASSWORD_ARGON2ID));
         $other = $users->create('jan@example.invalid', 'Jan', password_hash($otherPassword, PASSWORD_ARGON2ID));
+        $pdo->exec('UPDATE users SET email_verified_at = CURRENT_TIMESTAMP');
         $accounts = static fn (): array => $pdo->query('SELECT * FROM users ORDER BY id')->fetchAll();
         $before = $accounts();
         $secrets = [trim($current), trim($new), $otherPassword, '$argon2id$'];

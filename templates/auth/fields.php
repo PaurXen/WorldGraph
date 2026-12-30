@@ -5,8 +5,15 @@ declare(strict_types=1);
 ?>
     <form class="auth-panel" action="<?= $escape($translator->url('/' . $formId)) ?>" method="post" novalidate>
         <input type="hidden" name="csrf_token" value="<?= $escape($data['token']) ?>">
-<?php if ($data['submitted'] ?? false): ?>
+<?php if ($formId === 'reset-password'): ?>
+        <input type="hidden" name="reset" value="<?= $escape($data['handle']) ?>">
+<?php endif; ?>
+<?php if ($data['passwordReset'] ?? false): ?>
+        <?= $components->render('alert', ['variant' => 'success', 'message' => $translator->t('auth.reset.success')]) ?>
+<?php elseif ($data['submitted'] ?? false): ?>
         <?= $components->render('alert', ['message' => $translator->t('auth.register.submitted')]) ?>
+<?php elseif ($data['verified'] ?? false): ?>
+        <?= $components->render('alert', ['variant' => 'success', 'message' => $translator->t('auth.verify.success')]) ?>
 <?php endif; ?>
 <?php if ($data['message'] !== null): ?>
         <div tabindex="-1" autofocus>

@@ -44,4 +44,11 @@ if ($user->email !== $maxEmail || $user->displayName !== $maxName) {
     exit(1);
 }
 
-echo 'User tests: ' . (count($cases) + 2) . " scenarios passed.\n";
+$verified = new User(3, $valid, 'Ada', $now, 1, emailVerifiedAt: $now);
+$demo = new User(4, $valid, 'Ada', $now, 1, isDemo: true);
+if ($user->canSignIn() || !$verified->canSignIn() || !$demo->canSignIn() || $demo->emailVerifiedAt !== null) {
+    fwrite(STDERR, "User test failed - sign-in requires verification or a demo account.\n");
+    exit(1);
+}
+
+echo 'User tests: ' . (count($cases) + 3) . " scenarios passed.\n";

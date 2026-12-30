@@ -51,6 +51,7 @@ inTestSchema('Seed and CLI tests', static function (PDO $pdo, string $schema): v
     $cli($seed, 1, 'WORLDGRAPH_DEMO_PASSWORD');
     $users = new UserRepository($pdo);
     $other = $users->create('JAN@example.invalid', 'Existing', password_hash($password, PASSWORD_DEFAULT));
+    checkDatabaseResult(!$other->canSignIn(), 'a demo email alone cannot bypass verification');
     $cli($seed, 1, 'unrelated account', true);
     checkDatabaseResult($users->findByEmail('ada@example.invalid') === null, 'partial seed rolled back');
     checkDatabaseResult($users->findById($other->id) == $other, 'unrelated account unchanged');
@@ -58,6 +59,8 @@ inTestSchema('Seed and CLI tests', static function (PDO $pdo, string $schema): v
 
     $pdo->exec("UPDATE users SET email = 'other@example.invalid' WHERE display_name = 'Existing'");
     $cli($seed, 0, '2 added', true);
+    $demo = $users->findByEmail('ada@example.invalid');
+    checkDatabaseResult($demo->canSignIn() && $demo->isDemo && $demo->emailVerifiedAt === null, 'demo exemption after seed');
     $hashes = $pdo->query('SELECT password_hash FROM users JOIN demo_seed_records ON user_id = id')->fetchAll(PDO::FETCH_COLUMN);
     checkDatabaseResult(count(array_unique($hashes)) === 2, 'distinct demo hashes');
     foreach ($hashes as $hash) {
@@ -68,6 +71,7 @@ inTestSchema('Seed and CLI tests', static function (PDO $pdo, string $schema): v
     $update->execute(['hash' => password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT)]);
     $before = $pdo->query('SELECT * FROM users ORDER BY id')->fetchAll();
     $cli($seed, 0, '0 added');
+    checkDatabaseResult($users->findByEmail('new@example.invalid')->canSignIn(), 'demo identity survives email change');
     checkDatabaseResult($before === $pdo->query('SELECT * FROM users ORDER BY id')->fetchAll(), 'seed overwrote edits or duplicated records');
 
     try {

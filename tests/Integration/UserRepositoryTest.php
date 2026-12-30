@@ -16,11 +16,12 @@ inTestSchema('User repository tests', static function (PDO $pdo): void {
     $user = $users->create(' Ada@Example.invalid ', " $name ", $hash);
     checkDatabaseResult($user->id > 0 && $user->displayName === $name && $user->email === 'Ada@Example.invalid', 'create');
     checkDatabaseResult($user->createdAt->getOffset() === 0, 'UTC timestamp');
+    checkDatabaseResult(!$user->isDemo && $user->emailVerifiedAt === null && !$user->canSignIn(), 'new account awaits verification');
     checkDatabaseResult($users->findById($user->id) == $user, 'read by ID');
     checkDatabaseResult($users->findByEmail(' ada@example.INVALID ') == $user, 'case-insensitive lookup');
     checkDatabaseResult(!str_contains(serialize($user), $hash), 'no password hash in account data');
     $credentials = $users->findCredentialsByEmail(' ada@example.INVALID ');
-    checkDatabaseResult($credentials === ['id' => $user->id, 'password_hash' => $hash, 'session_version' => 1], 'versioned credentials lookup');
+    checkDatabaseResult($credentials['user'] == $user && $credentials['password_hash'] === $hash, 'versioned credentials lookup');
     checkDatabaseResult($users->findCredentialsByEmail('missing@example.invalid') === null, 'missing credentials');
     checkDatabaseResult($users->findById(-1) === null && $users->findByEmail('missing@example.invalid') === null, 'missing account');
     $other = $users->create('another@example.invalid', $name, $hash);

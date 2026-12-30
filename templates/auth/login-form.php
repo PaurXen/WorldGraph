@@ -27,9 +27,13 @@ $signedIn = isset($data['user']);
     ];
     require __DIR__ . '/fields.php';
 ?>
-    <p class="auth-links">
-        <?= $escape($translator->t('auth.login.new')) ?>
-        <a href="<?= $escape($translator->url('/register')) ?>"><?= $escape($translator->t('auth.register.link')) ?></a>
-    </p>
+    <div class="auth-links">
+        <p><a href="<?= $escape($translator->url('/forgot-password')) ?>"><?= $escape($translator->t('auth.forgot.link')) ?></a></p>
+        <p><a href="<?= $escape($translator->url('/verify-email')) ?>"><?= $escape($translator->t('auth.verify.link')) ?></a></p>
+        <p>
+            <?= $escape($translator->t('auth.login.new')) ?>
+            <a href="<?= $escape($translator->url('/register')) ?>"><?= $escape($translator->t('auth.register.link')) ?></a>
+        </p>
+    </div>
 <?php endif; ?>
 </section>

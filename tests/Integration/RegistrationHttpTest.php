@@ -59,10 +59,17 @@ inTestSchema('Registration HTTP tests', static function (PDO $pdo, string $schem
         $post(['csrf_token' => $otherToken] + $fields, 403, $cookie);
         $post(['email' => 'bad'] + $valid, 422, $cookie);
         checkDatabaseResult($pdo->query('SELECT count(*) FROM users')->fetchColumn() === 0, 'no invalid writes');
+        // Force just the second write to fail in this isolated schema.
+        $pdo->exec('ALTER TABLE account_tokens ADD CONSTRAINT reject_test_token CHECK (false)');
+        $post($valid, 500, $cookie);
+        checkDatabaseResult($pdo->query('SELECT count(*) FROM users')->fetchColumn() === 0,
+            'token storage failure rolled back the account');
+        $pdo->exec('ALTER TABLE account_tokens DROP CONSTRAINT reject_test_token');
         $created = $post($valid, 303, $cookie);
         checkDatabaseResult($created['headers']['location'] === ['/login'] && $created['body'] === '', 'redirect after registration');
         $accounts = $pdo->query('SELECT * FROM users')->fetchAll();
         checkDatabaseResult(count($accounts) === 1 && $accounts[0]['display_name'] === 'Łucja' && $accounts[0]['email'] === 'Ada@Example.invalid', 'normalized account');
+        checkDatabaseResult($accounts[0]['email_verified_at'] === null, 'registration awaits verification');
         $hash = $accounts[0]['password_hash'];
         checkDatabaseResult(password_get_info($hash)['algoName'] === 'argon2id' && password_verify($password, $hash)
             && !password_verify(trim($password), $hash), 'Argon2id verification with original spaces');
@@ -88,6 +95,8 @@ inTestSchema('Registration HTTP tests', static function (PDO $pdo, string $schem
         $library = requestHttp($base, 'GET', '/library', null, [$cookie]);
         checkDatabaseResult($library['status'] === 303 && $library['headers']['location'] === ['/login'],
             'duplicate password did not grant access');
+        // The end-to-end verification suite exercises the actual link and confirmation.
+        $pdo->exec('UPDATE users SET email_verified_at = CURRENT_TIMESTAMP');
         $signedIn = $post([
             'csrf_token' => formToken($rejected['body']), 'email' => $accounts[0]['email'], 'password' => $password,
         ], 303, $cookie, '/login');

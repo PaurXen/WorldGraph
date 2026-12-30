@@ -8,6 +8,8 @@ use WorldGraph\Controller\HomeController;
 use WorldGraph\Core\I18n\LanguagePreference;
 use WorldGraph\Core\I18n\Translator;
 use WorldGraph\Core\Http\Router;
+use WorldGraph\Core\Mail\PasswordResetMessage;
+use WorldGraph\Core\Mail\VerificationMessage;
 use WorldGraph\Core\View\ComponentRenderer;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -138,6 +140,38 @@ $tests = [
             $expect(preg_match('~</?[a-zA-Z][^>]*>~', $value . $en[$key]) !== 1, 'Catalogs must contain text rather than HTML: ' . $key);
         }
         $expect(isset($pl['validation.required'], $en['validation.required']), 'The shared required-field message is missing.');
+    },
+    'verification mail uses the requested language and preserves one link in each format' => static function () use ($expect): void {
+        foreach (['pl' => '24 godziny', 'en' => '24 hours'] as $locale => $validity) {
+            $url = 'https://worldgraph.example.invalid/verify-email?token=sample&lang=' . $locale;
+            $mail = VerificationMessage::compose(new Translator($locale), $url);
+            $expect(str_contains($mail['subject'], 'WorldGraph'), 'Missing verification subject.');
+            $expect(str_contains($mail['text'], $validity) && str_contains($mail['html'], $validity), 'Incorrect language or lifetime.');
+            $expect(str_contains($mail['html'], '<html lang="' . $locale . '">'), 'The message has the wrong language.');
+            $expect(substr_count($mail['text'], $url) === 1, 'Plain text link missing or changed.');
+            $expect(substr_count($mail['html'], 'href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"') === 1,
+                'HTML link missing or escaped incorrectly.');
+            $expect(!str_contains($mail['html'] . $mail['text'], 'auth.verify.'), 'The verification message contains untranslated keys.');
+        }
+    },
+    'password recovery emails include a reset link only in the initial request' => static function () use ($expect): void {
+        foreach (['pl' => '30 minut', 'en' => '30 minutes'] as $locale => $validity) {
+            $translator = new Translator($locale);
+            $url = 'https://worldgraph.example.invalid/reset-password?token=sample&lang=' . $locale;
+            $request = PasswordResetMessage::request($translator, $url);
+            $changed = PasswordResetMessage::changed($translator);
+            foreach ([$request, $changed] as $message) {
+                $expect(str_contains($message['subject'], 'WorldGraph'), 'Missing password recovery subject.');
+                $expect(str_contains($message['html'], '<html lang="' . $locale . '">'), 'The email has the wrong language.');
+                $expect(!str_contains(implode('', $message), 'auth.reset.'), 'The email contains untranslated keys.');
+            }
+            $expect(str_contains($request['text'], $validity) && str_contains($request['html'], $validity), 'Incorrect link lifetime.');
+            $expect(substr_count($request['text'], $url) === 1, 'Plain text reset link missing or changed.');
+            $expect(substr_count($request['html'], 'href="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"') === 1,
+                'HTML reset link missing or escaped incorrectly.');
+            $expect($request['subject'] !== $changed['subject'] && !str_contains($changed['html'], 'href=')
+                && !str_contains(implode('', $changed), 'token='), 'Password change notification contains a reset link.');
+        }
     },
     'home and error pages render translated English interfaces' => static function () use ($capture, $expect): void {
         $previousStatus = http_response_code() ?: 200;

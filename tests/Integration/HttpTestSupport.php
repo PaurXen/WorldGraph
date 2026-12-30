@@ -6,7 +6,7 @@ declare(strict_types=1);
 function requestHttp(
     string $baseUrl,
     string $method,
-    string $target,
+    #[SensitiveParameter] string $target,
     #[SensitiveParameter] ?string $body = null,
     #[SensitiveParameter] array $extraHeaders = [],
 ): array {

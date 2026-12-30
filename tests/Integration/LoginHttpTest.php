@@ -81,6 +81,12 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
         checkDatabaseResult(preg_match('~<input[^>]*type="password"[^>]*\svalue=~', $wrong['body']) === 0, 'empty password on retry');
         $redirect($get('/library', $guest), '/login');
 
+        $pending = $post('/login?lang=en', $other, $registered, 422);
+        $en = require $root . '/resources/lang/en.php';
+        checkDatabaseResult(str_contains($pending['body'], $en['auth.error.unverified'])
+            && str_contains($pending['body'], 'href="/verify-email?lang=en"'), 'pending login offers verification');
+        $pdo->prepare('UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE email = :email')
+            ->execute(['email' => $email]);
         $signedIn = $post('/login?lang=en', $other, $registered, 303);
         $redirect($signedIn, '/account/settings?lang=en');
         $cookie = sessionCookie($signedIn);
@@ -98,10 +104,11 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
             && str_contains($library['body'], 'href="/?lang=en"'), 'English library empty state and discovery link');
         $logoutToken = formToken($settings['body']);
         checkDatabaseResult($logoutToken !== $registered['csrf_token'], 'login rotated CSRF');
-        foreach (['/login', '/register'] as $path) {
+        foreach (['/login', '/register', '/verify-email'] as $path) {
             $redirect($get($path, $cookie), '/library');
             $redirect($post($path, $cookie, $valid, 303), '/library');
         }
+        $redirect($post('/verify-email/resend', $cookie, $valid, 303), '/library');
         foreach (['/', '/library', '/account/settings'] as $path) {
             $page = $get($path, $cookie);
             checkDatabaseResult($page['status'] === 200 && in_array('no-store', $page['headers']['cache-control'] ?? [], true), 'uncached signed-in page');
@@ -183,6 +190,12 @@ inTestSchema('Login HTTP tests', static function (PDO $pdo, string $schema): voi
         $redirect($post('/logout', $secondCookie, ['csrf_token' => formToken($secondSettings['body'])], 303), '/');
         checkDatabaseResult($get('/library', $demoCookie)['status'] === 200, 'independent demo session');
         $redirect($post('/logout', $demoCookie, ['csrf_token' => formToken($demoSettings['body'])], 303), '/');
+
+        // The guard must also reject a session that still has the current version.
+        [$oldGuest, $oldToken] = openAuthForm($base, '/login');
+        $oldCookie = sessionCookie($post('/login', $oldGuest, ['csrf_token' => $oldToken] + $credentials, 303));
+        $pdo->prepare('UPDATE users SET email_verified_at = NULL WHERE email = :email')->execute(['email' => $email]);
+        $redirect($get('/library', $oldCookie), '/login');
 
         rewind($log);
         $diagnostics = stream_get_contents($log);

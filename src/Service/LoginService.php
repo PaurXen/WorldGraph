@@ -42,6 +42,10 @@ final readonly class LoginService
         if (!$valid || $credentials === null) {
             return ['message' => 'auth.error.credentials', 'errors' => []];
         }
-        return ['userId' => $credentials['id'], 'sessionVersion' => $credentials['session_version']];
+        $user = $credentials['user'];
+        if (!$user->canSignIn()) {
+            return ['message' => 'auth.error.unverified', 'errors' => []];
+        }
+        return ['userId' => $user->id, 'sessionVersion' => $user->sessionVersion];
     }
 }

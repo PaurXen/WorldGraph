@@ -4,19 +4,24 @@ declare(strict_types=1);
 
 namespace WorldGraph\Service;
 
-use Closure;
 use InvalidArgumentException;
+use PDO;
+use RuntimeException;
 use SensitiveParameter;
+use WorldGraph\Core\Database\ConnectionProvider;
+use WorldGraph\Domain\User\AccountToken;
 use WorldGraph\Domain\User\EmailAlreadyUsed;
 use WorldGraph\Domain\User\PasswordPolicy;
 use WorldGraph\Domain\User\User;
+use WorldGraph\Repository\AccountTokenRepository;
 use WorldGraph\Repository\UserRepository;
 
 final readonly class RegistrationService
 {
-    /** @param Closure(): UserRepository $users Open the connection only after validation. */
-    public function __construct(private Closure $users)
-    {
+    public function __construct(
+        private ConnectionProvider $database,
+        private EmailVerificationService $verification,
+    ) {
     }
 
     /** @return array<string, string> Field errors. A duplicate and a new account have the same public outcome. */
@@ -48,11 +53,19 @@ final readonly class RegistrationService
         }
 
         $hash = password_hash($password, PASSWORD_ARGON2ID);
+        $token = AccountToken::generate();
         try {
-            ($this->users)()->create($email, $displayName, $hash);
+            $this->database->transaction(static function (PDO $pdo) use ($email, $displayName, $hash, $token): void {
+                $user = (new UserRepository($pdo))->create($email, $displayName, $hash);
+                if (!(new AccountTokenRepository($pdo))->issue($user->id, $token->digest())) {
+                    throw new RuntimeException('Cannot issue initial verification token.');
+                }
+            });
         } catch (EmailAlreadyUsed) {
             // Do not reveal whether the address was already registered.
+            return [];
         }
+        $this->verification->deliver($email, $token);
         return [];
     }
 }

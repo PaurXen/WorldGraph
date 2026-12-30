@@ -18,6 +18,8 @@ final readonly class User
         string $displayName,
         public DateTimeImmutable $createdAt,
         public int $sessionVersion,
+        public ?DateTimeImmutable $emailVerifiedAt = null,
+        public bool $isDemo = false,
     ) {
         if ($id < 1) {
             throw new InvalidArgumentException('Invalid user ID.');
@@ -28,6 +30,11 @@ final readonly class User
 
         $this->email = self::validateEmail($email);
         $this->displayName = self::validateDisplayName($displayName);
+    }
+
+    public function canSignIn(): bool
+    {
+        return $this->isDemo || $this->emailVerifiedAt !== null;
     }
 
     public static function validateEmail(string $email): string

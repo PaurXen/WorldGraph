@@ -14,6 +14,9 @@ use WorldGraph\Domain\User\User;
 
 final readonly class UserRepository
 {
+    private const string PROFILE = "id, email, display_name, created_at, session_version, email_verified_at,
+        EXISTS (SELECT 1 FROM demo_seed_records WHERE user_id = users.id AND seed_name = 'demo_users') AS is_demo";
+
     public function __construct(private PDO $pdo)
     {
     }
@@ -24,7 +27,7 @@ final readonly class UserRepository
             'INSERT INTO users (email, display_name, password_hash)
              VALUES (:email, :name, :hash)
              ON CONFLICT (lower(email)) DO NOTHING
-             RETURNING id, email, display_name, created_at, session_version'
+             RETURNING ' . self::PROFILE
         );
         $statement->execute([
             'email' => User::validateEmail($email),
@@ -42,7 +45,7 @@ final readonly class UserRepository
 
     public function findById(int $id): ?User
     {
-        $statement = $this->pdo->prepare('SELECT id, email, display_name, created_at, session_version FROM users WHERE id = :id');
+        $statement = $this->pdo->prepare('SELECT ' . self::PROFILE . ' FROM users WHERE id = :id');
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
 
@@ -52,7 +55,7 @@ final readonly class UserRepository
     public function findByEmail(string $email): ?User
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, email, display_name, created_at, session_version FROM users WHERE lower(email) = lower(:email COLLATE "C")'
+            'SELECT ' . self::PROFILE . ' FROM users WHERE lower(email) = lower(:email COLLATE "C")'
         );
         $statement->execute(['email' => User::validateEmail($email)]);
         $row = $statement->fetch();
@@ -60,20 +63,16 @@ final readonly class UserRepository
         return $row === false ? null : self::map($row);
     }
 
-    /** @return array{id: int, password_hash: string, session_version: int}|null */
+    /** @return array{user: User, password_hash: string}|null */
     public function findCredentialsByEmail(string $email): ?array
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, password_hash, session_version FROM users WHERE lower(email) = lower(:email COLLATE "C")'
+            'SELECT ' . self::PROFILE . ', password_hash FROM users WHERE lower(email) = lower(:email COLLATE "C")'
         );
         $statement->execute(['email' => User::validateEmail($email)]);
         $row = $statement->fetch();
 
-        return $row === false ? null : [
-            'id' => (int) $row['id'],
-            'password_hash' => $row['password_hash'],
-            'session_version' => (int) $row['session_version'],
-        ];
+        return $row === false ? null : ['user' => self::map($row), 'password_hash' => $row['password_hash']];
     }
 
     public function updateDisplayName(User $user, string $displayName): bool
@@ -124,12 +123,15 @@ final readonly class UserRepository
 
     private static function map(array $row): User
     {
+        $utc = new DateTimeZone('UTC');
         return new User(
             (int) $row['id'],
             $row['email'],
             $row['display_name'],
-            (new DateTimeImmutable($row['created_at']))->setTimezone(new DateTimeZone('UTC')),
+            (new DateTimeImmutable($row['created_at']))->setTimezone($utc),
             (int) $row['session_version'],
+            $row['email_verified_at'] === null ? null : (new DateTimeImmutable($row['email_verified_at']))->setTimezone($utc),
+            $row['is_demo'],
         );
     }
 }

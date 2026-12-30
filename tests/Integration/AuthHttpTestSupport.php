@@ -8,7 +8,7 @@ use WorldGraph\Core\Database\DatabaseConfig;
 require __DIR__ . '/DatabaseTestSupport.php';
 require __DIR__ . '/HttpTestSupport.php';
 
-function withAuthServer(string $schema, Closure $test): void
+function withAuthServer(string $schema, Closure $test, bool $deliverMail = false): void
 {
     $root = dirname(__DIR__, 2);
     // Both the probe and the isolated HTTP process must use only this suite's schema.
@@ -23,9 +23,11 @@ function withAuthServer(string $schema, Closure $test): void
     $base = 'http://' . $address;
     $log = tmpfile();
     checkDatabaseResult(is_resource($log), 'capture HTTP server log');
+    // Account mail tests explicitly opt into local delivery. Keep links on this isolated server.
+    $environment = ['APP_URL' => $base, 'SMTP_PORT' => $deliverMail ? '1025' : '1'] + getenv();
     $server = proc_open([PHP_BINARY, '-d', 'display_errors=0', '-S', $address, '-t', 'public', 'public/index.php'], [
         0 => ['pipe', 'r'], 1 => $log, 2 => ['redirect', 1],
-    ], $pipes, $root);
+    ], $pipes, $root, $environment);
     checkDatabaseResult(is_resource($server), 'start isolated HTTP server');
     fclose($pipes[0]);
     try {

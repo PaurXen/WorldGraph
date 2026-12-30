@@ -19,7 +19,9 @@ services:
       dockerfile: docker/php/Dockerfile
     volumes:
       - .:/var/www/html
+      - ./docker/php/zz-worldgraph.conf:/usr/local/etc/php-fpm.d/zz-worldgraph.conf:ro
     environment:
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-worldgraph}

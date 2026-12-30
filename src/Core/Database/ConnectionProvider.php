@@ -4,26 +4,29 @@ declare(strict_types=1);
 
 namespace WorldGraph\Core\Database;
 
+use Closure;
 use PDO;
 use PDOException;
 use RuntimeException;
+use Throwable;
 
 final class ConnectionProvider
 {
     private ?PDO $connection = null;
 
-    public function __construct(private readonly DatabaseConfig $config)
+    public function __construct(private readonly ?DatabaseConfig $config = null)
     {
     }
 
     public function getConnection(): PDO
     {
         if ($this->connection === null) {
+            $config = $this->config ?? DatabaseConfig::fromEnvironment();
             try {
                 $this->connection = new PDO(
-                    $this->config->dsn(),
-                    $this->config->username(),
-                    $this->config->password(),
+                    $config->dsn(),
+                    $config->username(),
+                    $config->password(),
                     [
                         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -38,5 +41,22 @@ final class ConnectionProvider
         }
 
         return $this->connection;
+    }
+
+    /** @param Closure(PDO): mixed $operation */
+    public function transaction(Closure $operation): mixed
+    {
+        $pdo = $this->getConnection();
+        $pdo->beginTransaction();
+        try {
+            $result = $operation($pdo);
+            $pdo->commit();
+            return $result;
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $error;
+        }
     }
 }

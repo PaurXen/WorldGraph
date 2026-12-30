@@ -73,10 +73,12 @@ final class AuthController extends BaseController
             return;
         }
         $submitted = $_SESSION['registration_submitted'] ?? false;
+        $verified = $_SESSION['email_verified'] ?? false;
+        $passwordReset = $_SESSION['password_reset'] ?? false;
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-            unset($_SESSION['registration_submitted']);
+            unset($_SESSION['registration_submitted'], $_SESSION['email_verified'], $_SESSION['password_reset']);
         }
-        $this->loginForm(submitted: $submitted);
+        $this->loginForm(submitted: $submitted, verified: $verified, passwordReset: $passwordReset);
     }
 
     public function login(#[SensitiveParameter] array $post): void
@@ -121,6 +123,8 @@ final class AuthController extends BaseController
         array $errors = [],
         ?string $message = null,
         bool $submitted = false,
+        bool $verified = false,
+        bool $passwordReset = false,
         ?User $user = null,
     ): void {
         $this->render('auth/login-form', [
@@ -130,6 +134,8 @@ final class AuthController extends BaseController
             'title' => $this->translator->t($user === null ? 'auth.login.title' : 'auth.logout') . ' — WorldGraph',
             'description' => $this->translator->t($user === null ? 'auth.login.description' : 'auth.error.csrf'),
             'submitted' => $submitted,
+            'verified' => $verified,
+            'passwordReset' => $passwordReset,
             'user' => $user,
             'token' => CsrfToken::current(),
             'email' => $email,
