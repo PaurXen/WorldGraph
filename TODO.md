@@ -102,32 +102,31 @@ Materiały koncepcyjne Sahara light/dark, ich ograniczenia i ustalenia do realiz
 
 ## 3. Baza danych i konta
 
-Zależność: etap 2.
+**Etap ukończony.** Zależność od etapu 2 jest spełniona. [Wyniki testów końcowych](README.md#weryfikacja-konfiguracji) obejmują PostgreSQL i lokalny Mailpit.
 
-- [x] 3.1 Dodaj połączenie PDO konfigurowane przez zmienne środowiskowe. `DatabaseConfig` waliduje pięć zmiennych `DB_*`, a `ConnectionProvider` tworzy nietrwałe PDO przy pierwszym użyciu i współdzieli je w swojej instancji. Sprawdzono 13 scenariuszy konfiguracji, 11 rzeczywistego połączenia i 118 regresji HTTP; Composer potwierdza wymagane rozszerzenia. Wyświetlenie strony głównej bez sesji nie wymaga połączenia z bazą. Migracje i tabele wdrożono w 3.3. [Opis](README.md#połączenie-postgresql--31) i [wyniki z 2026-12-18](README.md#weryfikacja-konfiguracji).
-- [x] 3.2 Ustal i udokumentuj uruchamianie migracji oraz danych demonstracyjnych. [Procedura](README.md#migracje-i-dane-demonstracyjne--32) i [odpowiedzialności](ARCHITECTURE.md#migracje-i-dane-demonstracyjne--32) określają numerację plików, rejestr wykonania, transakcje, obsługę błędów i osobne, bezpiecznie ponawiane seedy. Sprawdzono spójność, odnośniki oraz diff. Implementacja należy do 3.3.
-- [x] 3.3 Dodaj tabelę użytkowników, model i repozytorium. [Migracja](database/migrations/0001_create_users.sql) wymusza unikalność e-maila bez rozróżniania wielkości liter. Wdrożono [model i repozytorium PDO](ARCHITECTURE.md#model-i-repozytorium-konta--33), [narzędzia CLI i dane demo](README.md#migracje-i-dane-demonstracyjne--32) oraz rejestry wykonania i pochodzenia kont. Sprawdzono [ERD](README.md#erd-wdrożonego-schematu), 11 scenariuszy modelu i testy integracyjne w izolacji. [Wyniki z 2026-12-22](README.md#weryfikacja-konfiguracji).
-- [x] 3.4 Dodaj rejestrację z walidacją serwerową, hashowaniem hasła i bezpiecznymi komunikatami. [Formularz PHP](README.md#rejestracja--34) korzysta z CSRF, Argon2id i PostgreSQL. Poprawne zgłoszenie oraz duplikat e-maila prowadzą przez 303 do `/login`. [Wyniki z 2026-12-22](README.md#weryfikacja-konfiguracji) obejmują testy HTTP w izolacji, Nginx i kontrolę interfejsu. Od 3.13 nowa rejestracja uruchamia wysyłkę linku weryfikacyjnego.
-- **3.5–3.7 Logowanie, dostęp i wylogowanie.** [Test HTTP](tests/Integration/LoginHttpTest.php) sprawdza dostęp przed zalogowaniem, w trakcie sesji i po wylogowaniu. [Instrukcja](README.md#logowanie-i-sesja--3537) i [wyniki z 26 grudnia 2026](README.md#weryfikacja-konfiguracji).
-  - [x] 3.5 Dodaj logowanie, regenerację identyfikatora sesji i właściwe ustawienia cookie. Wdrożono [menu konta](PROJECT.md#wspólna-nawigacja-i-widok-projektu) oraz wygaśnięcie sesji po 2 godzinach bezczynności lub 24 godzinach od logowania. Liczba prób logowania pozostaje nieograniczona.
-  - [x] 3.6 Chroń bibliotekę i ustawienia konta. [AuthGuard](src/Security/AuthGuard.php) pozwala wrócić po logowaniu do ustawień lub domyślnie do `/library`. Strona główna jest publiczna. Dostęp do rzeczywistych światów zależny od prywatności i uprawnień należy do 4.4 i 8.4.
-  - [x] 3.7 Dodaj wylogowanie przez POST z CSRF. Sprawdzono unieważnienie bieżącej sesji i cookie, powrót do strony głównej, brak dostępu przez stare cookie i zachowanie innych sesji tego samego konta.
-- [x] 3.8 [Ustawienia konta](README.md#ustawienia-konta--38) pozwalają osobno zmienić nazwę i hasło. Zmiana hasła wymaga obecnego hasła i unieważnia inne sesje. [Test HTTP](tests/Integration/AccountSettingsHttpTest.php) sprawdza oba formularze, izolację kont i sesje na dwóch urządzeniach. Odzyskiwanie dostępu przez e-mail opisuje punkt 3.15.
-- [x] 3.9 [Ochrona formularzy konta](README.md#ochrona-formularzy-konta--39). Zweryfikowano CSRF we wszystkich pięciu operacjach POST, kodowanie tekstu i atrybutów HTML oraz parametryzację siedmiu zapytań w [UserRepository](src/Repository/UserRepository.php). [Wyniki testów z 27 grudnia 2026](README.md#weryfikacja-konfiguracji).
-- [x] 3.10 [Testy logowania i wylogowania](README.md#testy-logowania-i-wylogowania--310) potwierdziły obsługę poprawnych i błędnych danych oraz zachowanie pierwotnego konta i hasła po próbie ponownej rejestracji tego samego adresu. Po wylogowaniu użytkownik traci dostęp do biblioteki i ustawień w tej sesji, także przy próbie zmiany nazwy lub hasła. [Wyniki z 28 grudnia 2026](README.md#weryfikacja-konfiguracji).
-- [x] 3.11 [Lokalna poczta SMTP i Mailpit](README.md#lokalna-poczta-smtp-i-mailpit--311). [SmtpConfig](src/Core/Mail/SmtpConfig.php) odczytuje i sprawdza konfigurację ze środowiska. Potwierdzono odbiór wiadomości testowej z PHP oraz start aplikacji bez skrzynki. [Wyniki z 28 grudnia 2026](README.md#weryfikacja-konfiguracji).
-- [x] 3.12 [Wspólny serwis pocztowy](README.md#wspólny-serwis-pocztowy--312) wysyła wiadomości przez PHPMailer poza kontrolerami. Przy awarii zwraca `false` bez szczegółów SMTP i bez zapisu do bazy. [Test z Mailpit](tests/Integration/MailServiceTest.php) potwierdził ponowienie wysyłki, odbiór tekstu i HTML. [Kryterium 33](docs/REQUIREMENTS.md#33-php-mailer) pozostaje częściowo zrealizowane.
-- [x] 3.13 [Weryfikacja po rejestracji](README.md#potwierdzenie-adresu-i-ponowna-wysyłka--313314) jest wymagana dla wszystkich zwykłych kont, także sprzed [migracji 0003](database/migrations/0003_email_verification.sql). Dotychczasowe sesje zwykłych kont tracą dostęp. Konta demo są zwolnione z weryfikacji. Link działa przez 24 godziny. Dopiero POST z CSRF potwierdza adres i umożliwia samodzielne logowanie. [Test procesu](tests/Integration/EmailVerificationHttpTest.php).
-- [x] 3.14 [Ponowna wysyłka](ARCHITECTURE.md#poczta-i-tokeny-konta) z ekranu logowania i potwierdzania adresu daje jednakową odpowiedź dla poprawnego formatu e-maila bez ujawniania stanu konta. [Testy limitów](tests/Integration/EmailVerificationRepositoryTest.php) potwierdziły minimalny odstęp 60 sekund i maksymalnie 5 wystawionych linków w ciągu godziny na konto. [Wyniki 3.13–3.14](README.md#weryfikacja-konfiguracji).
-- [x] 3.15 [Reset zapomnianego hasła](README.md#reset-zapomnianego-hasła--315) dla potwierdzonych kont zwykłych korzysta z jednorazowego linku ważnego 30 minut, oddzielnych limitów i neutralnego komunikatu. Po zapisie użytkownik otrzymuje powiadomienie i wraca do logowania. Zmiana hasła unieważnia wcześniejsze linki resetujące. Reset kończy dostęp wszystkich poprzednich sesji. [Testy HTTP](tests/Integration/PasswordResetHttpTest.php) i [wyniki](README.md#weryfikacja-konfiguracji).
-- [x] 3.16 [Testy końcowe kont](README.md#testy-końcowe-kont--316) potwierdziły oba procesy przez HTTP z PostgreSQL i Mailpit. Odrzucono tokeny błędne, wygasłe, wykorzystane i przeznaczone do innej operacji. Sprawdzono ponowną wysyłkę, limity, awarię SMTP oraz ochronę danych w odpowiedziach i logach. Powtórzono testy z 3.10. [Wyniki z 30 grudnia 2026](README.md#weryfikacja-konfiguracji).
+- [x] 3.1 [Połączenie PDO](README.md#połączenie-postgresql--31) z konfiguracją `DB_*` i otwarciem przy pierwszym użyciu.
+- [x] 3.2 [Procedura migracji i danych demonstracyjnych](README.md#migracje-i-dane-demonstracyjne--32), w tym bezpieczne ponawianie poleceń.
+- [x] 3.3 [Model konta, repozytorium i ERD](README.md#konta-i-schemat-bazy--33) oraz polecenia CLI do migracji i tworzenia kont demo.
+- [x] 3.4 [Rejestracja](README.md#rejestracja--34) z walidacją po stronie serwera, Argon2id i ochroną przed nadpisaniem konta.
+- [x] 3.5 [Logowanie i sesja](README.md#logowanie-i-sesja--3537) z regeneracją identyfikatora oraz menu konta. Liczba prób logowania pozostaje nieograniczona.
+- [x] 3.6 [Ochrona biblioteki i ustawień](src/Security/AuthGuard.php) z powrotem po zalogowaniu. Odkrywaj pozostaje publiczne.
+- [x] 3.7 [Wylogowanie](tests/Integration/LoginHttpTest.php) przez POST z CSRF. Kończy tylko bieżącą sesję.
+- [x] 3.8 [Ustawienia konta](README.md#ustawienia-konta--38) z osobną zmianą nazwy i hasła. Zmiana hasła wymaga obecnego hasła i kończy pozostałe sesje.
+- [x] 3.9 [Ochrona formularzy konta](README.md#ochrona-formularzy-konta--39) przez CSRF, kodowanie HTML i parametryzowane zapytania.
+- [x] 3.10 [Testy rejestracji, logowania i wylogowania](README.md#testy-logowania-i-wylogowania--310), w tym duplikat adresu oraz próba zapisu po wylogowaniu.
+- [x] 3.11 [Lokalna poczta SMTP i Mailpit](README.md#lokalna-poczta-smtp-i-mailpit--311).
+- [x] 3.12 [Wspólny serwis pocztowy](README.md#wspólny-serwis-pocztowy--312) z PHPMailerem i obsługą awarii SMTP.
+- [x] 3.13 [Potwierdzenie adresu](README.md#potwierdzenie-adresu-i-ponowna-wysyłka--313314) wymagane przed logowaniem na zwykłe konto. Link jest ważny 24 godziny. Konta demo są zwolnione z weryfikacji.
+- [x] 3.14 [Ponowna wysyłka](ARCHITECTURE.md#poczta-i-tokeny-konta) z neutralną odpowiedzią i limitem jednego linku na minutę oraz pięciu na godzinę na konto.
+- [x] 3.15 [Reset hasła](README.md#reset-zapomnianego-hasła--315) przez jednorazowy link ważny 30 minut z odrębnym limitem wysyłki. Reset kończy wszystkie wcześniejsze sesje.
+- [x] 3.16 [Testy końcowe kont](README.md#testy-końcowe-kont--316) obejmujące reguły tokenów, limity, awarie, odpowiedzi, logi i ponowienie testów z 3.10.
 
-**Warunek ukończenia etapu 3** obejmuje dwa sprawdzone scenariusze na danych PostgreSQL. Wiadomości w lokalnym demo trafiają do Mailpit.
+**Sprawdzone scenariusze**
 
-1. Rejestracja → potwierdzenie adresu z wiadomości → logowanie → chroniony widok → wylogowanie. Można ponownie uzyskać link do potwierdzenia adresu.
+1. Rejestracja → ponowna wysyłka → potwierdzenie adresu z wiadomości → logowanie → chroniony widok → wylogowanie → odmowa dostępu.
 2. Zgłoszenie zapomnianego hasła → link z wiadomości → ustawienie nowego hasła → logowanie nowym hasłem. Stare hasło i ponownie użyty link są odrzucane.
 
-Zobacz [mapę stron](PROJECT.md#mapa-stron) oraz [plan obsługi poczty i tokenów](ARCHITECTURE.md#poczta-i-tokeny-konta).
+[Mapa stron](PROJECT.md#mapa-stron) rozróżnia ekrany kont od planowanych widoków światów. Dostęp do światów według członkostwa i prywatności obejmują punkty 4.4 i 8.4.
 
 ## 4. Biblioteka i światy
 

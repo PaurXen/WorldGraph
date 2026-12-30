@@ -1,6 +1,6 @@
 # WorldGraph
 
-Szkielet repozytorium aplikacji do organizacji i analizy spójności fikcyjnych światów.
+WorldGraph to aplikacja do porządkowania wiedzy o fikcyjnych światach i planowania fabuły.
 
 **Działające strony** obejmują publiczne [Odkrywaj](#strony-i-nawigacja--23), [rejestrację](#rejestracja--34), [potwierdzenie adresu e-mail](#potwierdzenie-adresu-i-ponowna-wysyłka--313314), [reset hasła](#reset-zapomnianego-hasła--315), [logowanie i wylogowanie](#logowanie-i-sesja--3537), bibliotekę i [ustawienia konta](#ustawienia-konta--38). Odkrywaj i biblioteka pokazują puste listy. Tworzenie i publikowanie światów są zaplanowane w kolejnych etapach.
 
@@ -15,7 +15,7 @@ Interfejs korzysta z szablonów PHP, komponentów Sahara, jasnego i ciemnego mot
 - [Lista 36 kryteriów zaliczenia](docs/REQUIREMENTS.md)
 - [Otwórz Odkrywaj](http://localhost:8080/) po uruchomieniu środowiska lokalnego.
 
-Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach wskazuje **planowaną organizację kodu**; działające fragmenty opisano poniżej.
+**Stan po etapie 3** — [uruchomienie lokalne](#uruchomienie-środowiska-lokalnego) · [konta i ERD](#konta-i-schemat-bazy--33) · [testy](#testy-końcowe-kont--316) · [wyniki](#weryfikacja-konfiguracji)
 
 ## Spis treści
 
@@ -76,7 +76,9 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
    docker compose ps
    ```
 
-   Domyślnie uruchomią się Nginx, PHP, PostgreSQL, [pgAdmin](http://127.0.0.1:5050/) i [Mailpit](http://127.0.0.1:8025/). Jeśli port skrzynki jest zajęty, ustaw wolny port w `MAILPIT_WEB_PORT`. Aby uruchomić samą aplikację z bazą, użyj `docker compose up -d --build --wait nginx`. Compose uruchomi zależne usługi `php` i `db` bez obu paneli.
+   Domyślnie uruchomią się Nginx, PHP, PostgreSQL, [pgAdmin](http://127.0.0.1:5050/) i [Mailpit](http://127.0.0.1:8025/). Jeśli port skrzynki jest zajęty, ustaw wolny port w `MAILPIT_WEB_PORT`.
+
+   **Wiadomości z weryfikacją i resetem hasła trafiają tylko do Mailpit.** Jeśli chcesz pominąć pgAdmin, uruchom `docker compose up -d --build --wait nginx mailpit`. Uruchomienie samej usługi `nginx` włącza też PHP i bazę. Przy wyłączonym Mailpit użytkownik nie otrzyma linku do potwierdzenia adresu.
 
 4. Zainstaluj zależności PHP i wygeneruj autoloading przy pierwszym uruchomieniu oraz po zmianie `composer.lock`.
 
@@ -108,7 +110,7 @@ Własna klasa zapewnia wymagane dopasowania metod, ścieżek i parametrów bez i
 - Metody rozróżniają wielkość liter. `HEAD` korzysta z jawnej trasy `HEAD` albo z `GET`; funkcja obsługi jest wykonywana, a warstwa HTTP pomija ciało odpowiedzi. `OPTIONS` wymaga jawnej rejestracji i obecnie nie ma takiej trasy.
 - Nieprawidłowy format żądania daje wynik 400, brak dopasowania 404, a niedozwolona metoda 405 z listą dozwolonych metod, uwzględniającą `HEAD` przy `GET`. Punkt wejścia kieruje te wyniki do `ErrorController`, zachowuje status i `Allow` przy 405 oraz pomija ciało odpowiedzi na `HEAD`. Obsługę awarii opisuje sekcja [Błędy i logi](#błędy-i-logi).
 
-Przekazywanie tras przez Nginx, dodane w zadaniu 1.4, zachowuje bezpośrednią obsługę istniejących plików i kieruje pozostałe adresy do routera PHP. Osobna reguła `location = /` przekazuje `/` do `index.php` przez wewnętrzne `rewrite`, zachowując metodę i query. Dla innych adresów `try_files` obsługuje istniejący plik lub katalog, a przy ich braku przekazuje żądanie do `/index.php$is_args$args`. Oryginalne `REQUEST_URI`, metoda i query są przekazywane przez FastCGI; adres w przeglądarce pozostaje bez zmian. `OPTIONS /` dociera teraz do PHP i otrzymuje 405 z `Allow: GET, HEAD`.
+[Nginx](docker/nginx/default.conf) obsługuje pliki statyczne, przekazuje `/` do `index.php` przez wewnętrzne `rewrite`, a pozostałe ścieżki bez pliku przez `try_files`. Trasy `/verify-email` i `/reset-password` kieruje bezpośrednio do punktu wejścia PHP, aby [chronić linki w logach](ARCHITECTURE.md#poczta-i-tokeny-konta). FastCGI zachowuje oryginalną metodę, adres i parametry. `OPTIONS /` dociera do routera i otrzymuje 405 z `Allow: GET, HEAD`.
 
 Ten podział pozwala Nginx udostępniać zasoby statyczne bez wykonywania PHP, a routerowi rozstrzygać adresy aplikacji. Nie przekazuje wszystkich plików przez kontroler PHP ani nie wymaga przekierowania przeglądarki. Połączenie obu warstw sprawdzają opisane niżej testy HTTP.
 
@@ -430,9 +432,7 @@ docker compose exec php composer dump-autoload
 
 ## Połączenie PostgreSQL — 3.1
 
-Kod połączenia rozdzielono na [DatabaseConfig](src/Core/Database/DatabaseConfig.php) i [ConnectionProvider](src/Core/Database/ConnectionProvider.php). Konfigurację można sprawdzać bez uruchamiania bazy, a dostawca połączenia tworzy PDO dopiero przy pierwszym `getConnection()`. Kolejne wywołania tego samego obiektu zwracają to samo PDO; osobne obiekty nie korzystają z globalnego Singletona. Wybrano ten podział zamiast jednej klasy łączącej odczyt środowiska i zarządzanie połączeniem, aby oddzielnie testować oba zachowania.
-
-`DatabaseConfig::fromEnvironment()` odczytuje poniższe zmienne procesu PHP. Compose dostarcza je do kontenera; kod PHP nie parsuje `.env` i nie wymaga dodatkowego pakietu do jego odczytu.
+[DatabaseConfig](src/Core/Database/DatabaseConfig.php) odczytuje zmienne procesu przekazane przez Compose. PHP nie parsuje `.env`. [ConnectionProvider](src/Core/Database/ConnectionProvider.php) otwiera połączenie przy pierwszym `getConnection()` i współdzieli je w obrębie jednej instancji. Dzięki temu strona główna gościa działa bez zapytania do bazy.
 
 | Zmienna PHP | Źródło w obecnym Compose |
 |---|---|
@@ -442,21 +442,7 @@ Kod połączenia rozdzielono na [DatabaseConfig](src/Core/Database/DatabaseConfi
 | `DB_USER` | `POSTGRES_USER` z konfiguracji środowiska. |
 | `DB_PASSWORD` | `POSTGRES_PASSWORD` z konfiguracji środowiska. |
 
-Wszystkie pięć wartości musi być tekstem i być obecne. Port ma zakres 1–65535; pozostałe wymagane dane nie mogą być puste. Hasło jest zachowywane dokładnie, bez przycinania spacji. Niedozwolone są NUL, a w hoście i nazwie bazy również znaki sterujące, średnik i znak równości, ze względu na ograniczenia parametrów DSN. DSN cytuje host i nazwę bazy oraz ustawia UTF-8. Nazwa użytkownika i hasło trafiają do PDO jako osobne argumenty, poza DSN. Diagnostyczny podgląd konfiguracji ukrywa hasło.
-
-Opcjonalna tablica w `fromEnvironment($values)` jest kompletną konfiguracją dla danego wywołania: brakujące klucze nie są uzupełniane ze środowiska procesu. Pozwala to odizolować testy konfiguracji od lokalnych ustawień. Brak lub błąd danych powoduje `InvalidArgumentException` bez ich wartości. Niepowodzenie otwarcia PDO powoduje `RuntimeException` z ogólnym komunikatem `Database connection failed.`, bez dołączenia pierwotnego wyjątku sterownika i jego szczegółów.
-
-Przykład użycia w przyszłej operacji korzystającej z bazy, po podłączeniu autoloadera:
-
-```php
-use WorldGraph\Core\Database\DatabaseConfig;
-use WorldGraph\Core\Database\ConnectionProvider;
-
-$database = new ConnectionProvider(DatabaseConfig::fromEnvironment());
-$pdo = $database->getConnection();
-```
-
-Provider tworzy połączenie nietrwałe, ustawia zgłaszanie błędów przez wyjątki, domyślne `FETCH_ASSOC`, natywne przygotowanie zapytań i limit połączenia `PDO::ATTR_TIMEOUT => 5`. Metoda `transaction()` wykonuje operację zleconą przez serwis na jednym połączeniu, zatwierdza zapis lub wycofuje go po wyjątku. Repozytoria otrzymują PDO jawnie, tak aby operacja zapisu mogła używać wspólnej transakcji. Pobranie połączenia należy wykonać dopiero w obsłudze operacji rzeczywiście używającej bazy. Sama rejestracja tras nie otwiera PDO. `HomeController` pobiera dane konta dopiero dla sesji z identyfikatorem użytkownika. 3.1 nie dodaje publicznej trasy sprawdzania bazy, tabel, migracji, kont ani zapisu danych świata. [Punkt 3.2](#migracje-i-dane-demonstracyjne--32) ustala procedurę migracji i danych demonstracyjnych. Narzędzia i model konta dodano w [3.3](#konta-i-schemat-bazy--33).
+Port musi należeć do zakresu 1–65535. Wszystkie wartości są wymagane. Hasło jest przekazywane bez przycinania spacji. [Opis połączenia](ARCHITECTURE.md#połączenie-postgresql--31) wyjaśnia walidację, sposób przekazania poświadczeń i wspólne transakcje.
 
 Sprawdzenie w istniejącym środowisku Docker Compose:
 
@@ -469,7 +455,7 @@ Oczekiwane wyniki: `Database configuration tests: 13 scenarios passed.` i `Datab
 
 ## Migracje i dane demonstracyjne — 3.2
 
-W 3.2 ustalono procedurę, a w 3.3 wdrożono dwa ręczne polecenia PHP. [Migracja](database/migrations/0001_create_users.sql) tworzy tabele aplikacji. Opcjonalny [seed](database/seeds/0001_demo_users.php) dodaje przykładowe konta. Uruchomienie kontenera i otwarcie strony nie wykonują żadnej z tych operacji. Dodanie kont demonstracyjnych nie tworzy światów w bibliotece ani w Odkrywaj.
+[Migracje](database/migrations) tworzą i aktualizują schemat bazy. Opcjonalny [seed](database/seeds/0001_demo_users.php) dodaje przykładowe konta. Oba polecenia uruchamia się ręcznie. Start kontenera i otwarcie strony nie modyfikują schematu.
 
 ### Konwencja migracji
 
@@ -485,7 +471,7 @@ Na nowej bazie `0001_create_users.sql`, `0002_add_session_version.sql`, [0003_em
 
 **Przy aktualizacji istniejącej bazy** migracja 0003 zachowuje konta i hasła, unieważnia dotychczasowe sesje zwykłych użytkowników i wymaga [potwierdzenia ich adresów](#potwierdzenie-adresu-i-ponowna-wysyłka--313314). Konta demonstracyjne z zestawu `demo_users` są zwolnione z weryfikacji.
 
-- Umieszczaj pliki SQL w `database/migrations/` w formacie `NNNN_snake_case.sql`, w UTF-8 z zakończeniami LF. [Reguła Git](.gitattributes) utrzymuje te same bajty także na Windows. Numery zaczynają się od `0001` i rosną bez luk. Oba katalogi skryptów pomijają `.gitkeep`.
+- Umieszczaj pliki SQL w `database/migrations/` w formacie `NNNN_snake_case.sql`, w UTF-8 z zakończeniami LF. [Reguła Git](.gitattributes) utrzymuje te same bajty także na Windows. Numery zaczynają się od `0001` i rosną bez luk.
 - Przed wykonaniem [MigrationRunner](src/Core/Database/MigrationRunner.php) sprawdza cały katalog i porównuje zastosowane pliki z `schema_migrations`. Rejestr zawiera numer, nazwę, SHA-256 zawartości i czas wykonania. Brak lub zmiana wykonanego pliku, duplikat numeru albo luka zatrzymują operację. Przywróć zgodną wersję pliku z repozytorium, a poprawkę zapisz w kolejnej migracji. Nie kasuj wpisów rejestru.
 - Każdy oczekujący plik i jego wpis w rejestrze trafiają do jednej transakcji. Pierwsza tworzy też sam rejestr. W plikach używaj tylko poleceń dozwolonych w transakcji, bez własnych `BEGIN`, `COMMIT` i `ROLLBACK`. Błąd wycofuje bieżący plik i zatrzymuje dalsze wykonanie. Wcześniejsze zatwierdzone zmiany pozostają.
 - Po błędzie sprawdź `--status`, usuń przyczynę i ponów polecenie. Gdy trwa inna migracja lub seed, zaczekaj na zakończenie operacji. Aktualizacja nie wymaga resetowania bazy ani usuwania danych czy wolumenu. Pusty katalog migracji jest poprawny tylko wtedy, gdy nie zarejestrowano wykonanych migracji.
@@ -657,11 +643,7 @@ Serwer odrzuca żądania bez tokenu, z pustą wartością, z tablicą lub z toke
 
 Przegląd [repozytorium kont](src/Repository/UserRepository.php) objął siedem zapytań. Wszystkie przekazują wartości przez `prepare()` i `execute()`. [Test połączenia](tests/Integration/DatabaseConnectionTest.php) sprawdza wyłączenie emulacji zapytań PDO, a [test repozytorium](tests/Integration/UserRepositoryTest.php) sprawdza m.in. zachowanie apostrofu i cudzysłowu w nazwie po zapisie oraz izolację kont.
 
-Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) wykonaj pełny zestaw testów. Testy zapisu tworzą tymczasowe schematy PostgreSQL. Pętla kończy się przy pierwszym błędzie.
-
-```sh
-docker compose exec -T php sh -c 'set -e; for test in tests/Unit/*Test.php tests/Integration/*Test.php; do php "$test"; done'
-```
+[Pełny zestaw testów](#testy-końcowe-kont--316) obejmuje wszystkie powyższe formularze.
 
 ## Testy logowania i wylogowania — 3.10
 
@@ -687,42 +669,15 @@ Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) otwórz [Mail
 | `SMTP_HOST`, `SMTP_PORT` | `mailpit`, `1025` | Adres serwera i port używane przez PHP. |
 | `SMTP_TIMEOUT` | `5` | Czas oczekiwania na połączenie i odpowiedzi SMTP w pełnych sekundach od 1 do 60. Cała wysyłka może trwać dłużej. |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `noreply@worldgraph.test`, `WorldGraph` | Adres i nazwa nadawcy. |
-| `SMTP_USERNAME`, `SMTP_PASSWORD` | oba puste | [SmtpConfig](src/Core/Mail/SmtpConfig.php) dopuszcza pełną parę poświadczeń. Dla lokalnego Mailpit oba pola pozostaw puste. |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | oba puste | Lokalny transport przyjmuje wyłącznie połączenia z `mailpit` bez poświadczeń. Podanie danych zewnętrznej skrzynki uniemożliwia wysyłkę. |
 
-**Próba odbioru z PHP.** W PowerShell uruchom poniższy blok w katalogu projektu. Wykorzystuje rozszerzenie cURL z kontenera PHP i wysyła jedną wiadomość wyłącznie do lokalnego Mailpit. Próba kończy się przed wysyłką, jeśli zmieniono adres serwera, port SMTP lub włączono uwierzytelnianie.
-
-```powershell
-@'
-<?php
-require 'vendor/autoload.php';
-$config = WorldGraph\Core\Mail\SmtpConfig::fromEnvironment();
-if ($config->host !== 'mailpit' || $config->port !== 1025 || $config->username() !== null) {
-    exit(1);
-}
-$to = 'inbox@example.invalid';
-$subject = 'WorldGraph 3.11 ' . bin2hex(random_bytes(5));
-$mail = fopen('php://memory', 'w+');
-fwrite($mail, "From: {$config->fromName} <{$config->fromAddress}>\r\nTo: $to\r\nSubject: $subject\r\n\r\nTest SMTP.\r\n");
-rewind($mail);
-$client = curl_init("smtp://{$config->host}:{$config->port}");
-curl_setopt_array($client, [
-    CURLOPT_PROXY => '', CURLOPT_TIMEOUT => 10, CURLOPT_MAIL_FROM => $config->fromAddress,
-    CURLOPT_MAIL_RCPT => [$to], CURLOPT_UPLOAD => true, CURLOPT_INFILE => $mail,
-]);
-if (!curl_exec($client)) {
-    exit(1);
-}
-echo $subject, PHP_EOL;
-'@ | docker compose exec -T php php
-```
-
-W panelu znajdź wypisany temat `WorldGraph 3.11 …` i sprawdź adresata `inbox@example.invalid` oraz treść `Test SMTP.`. Przy problemach sprawdź `docker compose ps mailpit` (oczekiwany stan `healthy`) i uruchom [test konfiguracji](tests/Unit/SmtpConfigTest.php) poleceniem `docker compose exec -T php php tests/Unit/SmtpConfigTest.php`.
+**Gdy brakuje wiadomości**, sprawdź `docker compose ps mailpit`. Po osiągnięciu stanu `healthy` wykonaj [test dostarczenia przez PHPMailer](#wspólny-serwis-pocztowy--312). Test wysyła wiadomości przez ten sam serwis co aplikacja i potwierdza ich odbiór przez API Mailpit.
 
 ## Wspólny serwis pocztowy — 3.12
 
 [MailService](src/Service/MailService.php) przyjmuje adres jednego odbiorcy, temat, treść tekstową i opcjonalnie HTML. [Transport PHPMailer](src/Core/Mail/PhpMailerTransport.php) wysyła wiadomości w UTF-8 tylko do hosta `mailpit` bez uwierzytelniania. Każde wywołanie wykonuje najwyżej jedną próbę. Wynik `true` potwierdza przyjęcie przez SMTP. Przy błędnych danych, błędnej konfiguracji lub awarii serwis zwraca `false` bez szczegółów SMTP. O ponowieniu decyduje kod wywołujący.
 
-Po aktualizacji z 3.11 przebuduj obraz PHP i zainstaluj zależności według [instrukcji uruchomienia](#uruchomienie-środowiska-lokalnego). Przy działających usługach `php` i `mailpit` wykonaj w katalogu projektu trzy testy.
+Po [uruchomieniu środowiska i instalacji zależności](#uruchomienie-środowiska-lokalnego) wykonaj w katalogu projektu trzy testy.
 
 ```sh
 docker compose exec -T php php tests/Unit/SmtpConfigTest.php
@@ -760,7 +715,7 @@ Testy zapisu używają osobnych schematów PostgreSQL. [Test HTTP](tests/Integra
 
 Zalogowany użytkownik może nadal [zmienić hasło w ustawieniach](#ustawienia-konta--38), podając dotychczasowe hasło. Odzyskiwanie dostępu bez starego hasła jest dostępne po wylogowaniu na zwykłym koncie z potwierdzonym adresem. Konta demo są wyłączone. W razie potrzeby najpierw [potwierdź swój adres](#potwierdzenie-adresu-i-ponowna-wysyłka--313314).
 
-Przy aktualizacji działającego środowiska zastosuj [migrację 0004](#migracje-i-dane-demonstracyjne--32), sprawdź konfigurację poleceniem `docker compose exec -T nginx nginx -t` i przeładuj ją przez `docker compose exec -T nginx nginx -s reload`. Migracja zachowuje dotychczasowe konta, hasła i linki do potwierdzenia adresu.
+Jeśli aktualizujesz starszą instalację, wykonaj [migracje](#migracje-i-dane-demonstracyjne--32) i [przeładuj zmienioną konfigurację Nginx](#przydatne-polecenia). Migracja 0004 zachowuje konta, hasła i linki do potwierdzenia adresu.
 
 **Sprawdzenie ręczne na własnym koncie testowym**
 
@@ -822,12 +777,12 @@ Panel uruchamia się razem z aplikacją, aby po zwykłym `docker compose up` mo�
 
 1. Jeśli panel był zatrzymany, przygotuj [plik hasła](#uruchomienie-środowiska-lokalnego) i wykonaj `docker compose up -d --wait pgadmin`. Pierwszy start może potrwać kilka minut.
 2. Sprawdź stan panelu przez `docker compose ps pgadmin`. Po uruchomieniu powinien mieć status `healthy`.
-3. Otwórz [pgAdmin](http://127.0.0.1:5050/) i zaloguj się adresem `admin@worldgraph.example.com` oraz hasłem z `.env.pgadmin-password`.
+3. Otwórz [pgAdmin](http://127.0.0.1:5050/). Przy pierwszym logowaniu użyj `PGADMIN_DEFAULT_EMAIL` (domyślnie `admin@worldgraph.example.com`) oraz hasła z `.env.pgadmin-password`. Później obowiązują dane zapisane w panelu.
 4. Rozwiń **Servers → WorldGraph**. Gdy pgAdmin poprosi o hasło do PostgreSQL, użyj wartości `POSTGRES_PASSWORD` z `.env`. Połączenie z `db:5432` jest już zdefiniowane w [servers.json](docker/pgadmin/servers.json). Jeśli używasz własnych wartości `POSTGRES_DB` lub `POSTGRES_USER`, dostosuj **Maintenance database** i **Username** w **Properties → Connection** serwera.
 5. Po [wykonaniu migracji](#migracje-i-dane-demonstracyjne--32) znajdziesz konta w **Databases → worldgraph → Schemas → public → Tables → users**. Aby sprawdzić wynik rejestracji bez wyświetlania skrótów haseł, zaznacz bazę `worldgraph`, otwórz **Query Tool** i wykonaj zapytanie odczytujące dane.
 
    ```sql
-   SELECT id, display_name, email, created_at FROM public.users ORDER BY id;
+   SELECT id, display_name, email, email_verified_at, created_at FROM public.users ORDER BY id;
    ```
 
 Panel zatrzymasz poleceniem `docker compose stop pgadmin`. Wolumen `pgadmin_data` przechowuje konto panelu i ustawienia serwerów. W `.env` możesz zmienić port przez `PGADMIN_PORT` oraz ustawić początkowy adres logowania przez `PGADMIN_DEFAULT_EMAIL`. Konto i wpis serwera powstają przy pierwszym uruchomieniu z pustym wolumenem. Późniejsza zmiana pliku hasła nie resetuje hasła istniejącego konta.
@@ -850,7 +805,10 @@ Po zmianie `Dockerfile` uruchom ponownie `docker compose up -d --build --wait`. 
 
 ## Weryfikacja konfiguracji
 
-Poniższe wyniki dotyczą wersji z podanych dat. Testy dawnych makiet i grafu demonstracyjnego dokumentują wcześniejsze prace. Bieżące adresy oraz polecenia sprawdzające opisuje sekcja [Strony i nawigacja](#strony-i-nawigacja--23).
+[Testy końcowe kont](#testy-końcowe-kont--316) opisują bieżącą procedurę. Poniżej zachowano daty, rewizje i zakres wcześniejszych kontroli. Wyniki dawnych makiet dotyczą wyłącznie wersji, w których te widoki były dostępne.
+
+<details>
+<summary>Historia kontroli środowiska, szkieletu PHP i interfejsu — etapy 1–2</summary>
 
 Konfigurację infrastruktury zweryfikowano lokalnie 2 listopada 2026, przed dodaniem strony startowej:
 
@@ -1001,6 +959,11 @@ Weryfikacja dotyczy obecnego interfejsu w Edge. Nie wdraża walidacji biznesowej
 
 Kontrola zamyka zakres 2.7 dla obecnego interfejsu oraz brakującą weryfikację prezentacji 2.6. Szerokości mobilne sprawdzono w Edge na komputerze; nie wykonano próby na fizycznym telefonie, w innych przeglądarkach ani z czytnikiem ekranu. Nie sprawdzono jeszcze nieistniejących procesów kont, edycji danych i grafu. Wersja, poziom i zakres formalnej oceny WCAG wymagają potwierdzenia; ten raport nie jest deklaracją pełnej zgodności całej aplikacji. Kontrole należy powtarzać przy nowych modułach, a końcową ocenę przewiduje 12.4.
 
+</details>
+
+<details>
+<summary>Historia połączenia z bazą, migracji, kont i poczty — 3.1–3.15</summary>
+
 18 grudnia 2026 zweryfikowano połączenie PostgreSQL z 3.1 na gałęzi `data-base`, na bazie `a2777a3` wraz ze zmianami roboczymi:
 
 - Składnia obu nowych klas i obu skryptów testów PHP przeszła. `composer validate --strict`, `composer check-platform-reqs` i instalacja z locka zakończyły się poprawnie. Composer wymaga teraz także istniejących w obrazie `ext-pdo` i `ext-pdo_pgsql`; nie dodano pakietów zewnętrznych. Odtworzono lokalny autoloader w ignorowanym `vendor/`.
@@ -1079,10 +1042,14 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 - Przy żądaniu `/reset-password` z syntetycznym znacznikiem w zapytaniu i nagłówku odsyłającym potwierdzono 303 i brak znacznika w logach Nginx oraz PHP-FPM.
 - W Edge przy szerokościach 320, 390 i 1440 px sprawdzono link z logowania, formularz zgłoszenia, nawigację klawiaturą, fokus po błędzie, neutralny komunikat i obsługę nieważnego linku. Na formularzu ustawienia hasła wygenerowanym przez odizolowany serwer sprawdzono układ PL/EN oraz przejście klawiszem Tab przez oba pola i przycisk. Widoki mieściły się na szerokość ekranu.
 
+</details>
+
 **Testy końcowe kont 3.16, 30 grudnia 2026** — gałąź `data-base`, baza `2d74d89` ze zmianami roboczymi. Środowisko lokalne Docker Compose z PHP 8.5.14, PostgreSQL 18.6, Nginx i Mailpit 1.35.1.
 
 - Kontrola składni PHP i `nginx -t` zakończyły się powodzeniem. Przeszedł [pełny zestaw](#testy-końcowe-kont--316) 11 skryptów jednostkowych i 14 integracyjnych, w tym 124 scenariusze routingu. Powtórzono [testy z 3.10](#testy-logowania-i-wylogowania--310). Duplikat rejestracji nie zmienił konta. Błędne hasło i brak konta dały ten sam komunikat. Po zalogowaniu działał powrót do chronionych ustawień, a zewnętrzny adres powrotu został zignorowany. Wylogowanie odebrało dostęp w tej sesji.
 - Oba scenariusze z [3.16](#testy-końcowe-kont--316) dały oczekiwane wyniki. Próby zamiany przeznaczenia linków i zapis po wygaśnięciu zwróciły 422. Przy szóstej próbie w godzinie PostgreSQL nadal zawierał po pięć tokenów dla danego konta i operacji. Po dwóch błędach SMTP przy weryfikacji i jednym przy resecie w Mailpit pozostały odpowiednio trzy i cztery wiadomości. Po zwolnieniu miejsca w limicie oba procesy dostarczyły kolejny link. Błąd zapisu hasła wycofał zużycie linku, a udany reset odebrał dostęp dwóm wcześniejszym sesjom.
 - W próbie przez Nginx obie trasy zwróciły 303 na GET i 403 na POST z błędnym CSRF. Potwierdzono po cztery wpisy w logach Nginx i PHP-FPM. Znacznik testowy z parametrów, nagłówka odsyłającego i formularza nie trafił do odpowiedzi ani do tych logów. Testy poczty obejmowały wyłącznie lokalny Mailpit.
+
+**Przegląd gałęzi `data-base`, 30 grudnia 2026.** Po porządkach na bazie `ea78053` ponownie przeszło 25 skryptów testowych. W osobnym schemacie PostgreSQL z 10 tys. sztucznych kont i 50 tys. tokenów sprawdzono plany czterech zapytań odczytu przez `EXPLAIN ANALYZE`. Wyszukanie adresu i konta korzystało z indeksów `users_email_unique` i `users_pkey`, odczyt tokenu z `account_tokens_token_hash_key`, a sprawdzenie limitu godzinnego z `account_tokens_recent`. Próba dotyczyła użycia indeksów. Nie mierzono przepustowości przy równoczesnych żądaniach.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).

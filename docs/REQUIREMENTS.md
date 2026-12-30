@@ -47,29 +47,9 @@
 
 ## Zasady statusów i dowodów
 
-Przegląd dokumentacyjny: **2026-11-13**.
+**Stan po etapie 3, 30 grudnia 2026.** Działają konta, potwierdzanie adresu, odzyskiwanie hasła, sesje i chronione ustawienia. [Testy końcowe kont](../README.md#testy-końcowe-kont--316) korzystają z PostgreSQL i lokalnego Mailpit. [Dziennik weryfikacji](../README.md#weryfikacja-konfiguracji) zawiera daty, rewizje i zakres historycznych sprawdzeń. Testy wycofanych makiet nie potwierdzają działania przyszłych modułów światów.
 
-Aktualizacja opisów implementacji dotyczących TODO 1.3–1.9: **2026-11-27**. Datowane wyniki 1.3–1.5 dotyczą stanu sprzed migracji do layoutu; wyniki kolejnych weryfikacji opisuje [README](../README.md#weryfikacja-konfiguracji).
-
-Aktualizacja opisów TODO 2.1: **2026-12-05**, na podstawie weryfikacji tokenów i widoków z 2026-12-02. Statusy kryteriów design i dark/light pozostają odpowiednio „Częściowo” i „TODO”.
-
-Aktualizacja dowodów HTML, designu, współdzielenia i testów po TODO 2.2: **2026-12-05**. Komponenty prezentacji oraz ich testy nie zmieniają statusów kryteriów całej aplikacji; zakres i ograniczenia sprawdzeń opisuje [README](../README.md#weryfikacja-konfiguracji).
-
-Aktualizacja po TODO 2.3: **2026-12-05**. Dodano dowody dla podglądów stron, routingu i nawigacji mobilnej/desktopowej. JavaScript zmienia status z „TODO” na „Częściowo” na podstawie sprawdzonych interakcji menu i zakładek; pozostałe statusy pozostają bez zmian. [Wyniki i ograniczenia](../README.md#weryfikacja-konfiguracji) dotyczą podglądów, bez backendu modułów.
-
-Aktualizacja po TODO 2.4: **2026-12-09**, gałąź `Interface`, baza `7d1ea87` wraz ze zmianami roboczymi motywów. Kryterium 18 zweryfikowano dla obecnego wspólnego interfejsu w Edge: dwa motywy, wybór przed CSS, zapis, preferencja systemowa i scenariusze odmowy zapisu. [Wyniki i instrukcja powtórzenia](../README.md#motywy-sahara--jasny-i-ciemny) nie stanowią audytu WCAG ani przyznania punktów; kolejne moduły wymagają regresji obu motywów.
-
-Aktualizacja po TODO 2.5: **2026-12-09**, gałąź `Interface`, baza `d1fe900` wraz ze zmianami roboczymi tłumaczeń. Istniejący interfejs i błędy są renderowane w PL/EN ze słowników PHP; wybór jest dostępny bez konta i JS. Kryterium 30 zmienia status z „TODO” na „Częściowo”: przeszły testy mechanizmu i odpowiedzi, ale rzeczywiste formularze oraz ich walidacje powstaną w kolejnych modułach. [Opis i polecenia weryfikacji](../README.md#tłumaczenia-plen) rozróżniają tłumaczenie prezentacji od wdrożenia operacji biznesowych.
-
-Aktualizacja zakresu TODO 2.6: **2026-12-09**, gałąź `Interface`, baza `5e0a89c` wraz ze zmianami roboczymi wzorców stanów. [Statyczne przykłady](../README.md#stany-interfejsu--26) służyły ocenie prezentacji pustej listy, ładowania, powodzenia i błędu w wycofanym katalogu podglądów. Nie dowodzą działania Fetch, zapisu, kont ani autoryzacji; statusy kryteriów pozostają bez zmian. Wyniki sprawdzeń należy odczytywać z [README](../README.md#weryfikacja-konfiguracji).
-
-Aktualizacja kontroli TODO 2.7: **2026-12-11**, gałąź `Interface`, baza `03ff5e3` wraz z poprawkami interfejsu. Sprawdzono obecne ekrany i uzupełniono kontrolę wizualną galerii 2.6. Poprawiono zawijanie długich treści, widoczność zakładki świata z fokusem oraz nazwy przełącznika języka. [Instrukcja](../README.md#kontrola-dostępności--27) i [datowane wyniki](../README.md#weryfikacja-konfiguracji) podają zakres, dowody i ograniczenia. Statusy kryteriów całej aplikacji pozostają bez zmian; formalny zakres oceny WCAG nadal wymaga potwierdzenia.
-
-Aktualizacja połączenia z bazą z TODO 3.1: **2026-12-18**, gałąź `data-base`, baza `a2777a3` wraz ze zmianami roboczymi. Powstały [konfiguracja](../src/Core/Database/DatabaseConfig.php), [dostawca PDO](../src/Core/Database/ConnectionProvider.php) oraz testy walidacji i rzeczywistego połączenia. [Polecenia i wyniki](../README.md#połączenie-postgresql--31) obejmują opóźnione otwarcie, zapytania z parametrami i bezpieczne błędy. Statusy kryteriów całej aplikacji pozostają bez zmian; 3.1 nie wdraża tabel, migracji, kont ani operacji na danych świata.
-
-Aktualizacja procedury z TODO 3.2: **2026-12-18**. [Migracje i dane demonstracyjne](../README.md#migracje-i-dane-demonstracyjne--32) mają ustalone zasady numeracji, rejestru wykonania, transakcji, obsługi błędów i bezpiecznego ponawiania. Na tym etapie powstała wyłącznie dokumentacja. Wdrożenie i testy zaplanowano na 3.3. Statusy kryteriów pozostają bez zmian, a dokumentacja nie jest dowodem działania migracji, zapisu danych ani eksportu bazy.
-
-Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` ze zmianami roboczymi 3.2 i 3.3. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują migrację, dane demonstracyjne w odizolowanym schemacie, model, repozytorium i ERD. Zweryfikowano diagram obecnych tabel. Kryteria 5, 26 i 31 mają częściowe pokrycie. Nadal brakuje procesów kont w HTTP, relacji światów i sprawdzenia trwałości danych kont po odtworzeniu kontenera.
+Poniższa tabela pokazuje stan całego projektu. Szczegóły każdego kryterium zawierają warunek akceptacji, sposób weryfikacji, dowody oraz numery powiązanych zadań w [TODO](../TODO.md).
 
 | Status | Znaczenie |
 |---|---|
@@ -91,19 +71,19 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | # | Kryterium | Status | Istniejący dowód lub brak |
 |---:|---|---|---|
 | 1 | [Dokumentacja w README.md](#1-dokumentacja-w-readmemd) | Częściowo | [README](../README.md) opisuje środowisko, widoki, migracje, ERD i opcjonalne dane demo. |
-| 2 | [Docker](#2-docker) | Do weryfikacji | [Pięć usług Compose](../README.md#weryfikacja-konfiguracji) działa lokalnie. Trwałość danych po odtworzeniu kontenera bazy wymaga osobnego sprawdzenia. |
+| 2 | [Docker](#2-docker) | Do weryfikacji | [Pięć usług Compose](../README.md#weryfikacja-konfiguracji) działa lokalnie. Pozostaje próba trwałości danych po odtworzeniu kontenera bazy. |
 | 3 | [Architektura aplikacji](#3-architektura-aplikacji) | Częściowo | [Rejestracja](../ARCHITECTURE.md#rejestracja--34) łączy kontroler, serwis, domenę i repozytorium PostgreSQL. |
 | 4 | [Routing](#4-routing) | Częściowo | [124 scenariusze HTTP](../README.md#weryfikacja-konfiguracji) obejmują także trasy konta. Rzeczywiste adresy światów pozostają do wdrożenia. |
 | 5 | [Obiektowy backend](#5-obiektowy-backend) | Częściowo | [Repozytorium](../src/Repository/UserRepository.php) tworzy obiekty [User](../src/Domain/User/User.php). Zapis koordynuje [RegistrationService](../src/Service/RegistrationService.php). |
 | 6 | [Diagram ERD w Mermaid](#6-diagram-erd-w-mermaid) | Zweryfikowane | [ERD czterech wdrożonych tabel](../README.md#erd-wdrożonego-schematu) porównany z PostgreSQL i wyrenderowany 2026-12-30. |
 | 7 | [Git](#7-git) | Częściowo | Repozytorium i historia istnieją; [zasady Git](../AGENTS.md#git-i-ochrona-zmian). |
-| 8 | [Realizacja tematu](#8-realizacja-tematu) | Częściowo | [Zakres produktu](../PROJECT.md) i demonstracja, bez funkcji aplikacji. |
+| 8 | [Realizacja tematu](#8-realizacja-tematu) | Częściowo | Działa [moduł kont](../README.md#testy-końcowe-kont--316). Biblioteka i Odkrywaj pokazują puste listy. Zapis świata, graf i współpraca pozostają w planie. |
 | 9 | [HTML](#9-html) | Częściowo | [Layout PHP](../templates/layouts/main.php), [nawigacja](../README.md#strony-i-nawigacja--23) i [komponenty pól](../templates/components/form-field.php) z etykietami w [formularzu rejestracji](../templates/auth/register-form.php). |
 | 10 | [PostgreSQL](#10-postgresql) | Częściowo | [Migracje i seedy](../README.md#migracje-i-dane-demonstracyjne--32), zapis i odczyt kont. Do sprawdzenia trwałość danych po odtworzeniu kontenera. |
 | 11 | [Złożoność bazy danych](#11-złożoność-bazy-danych) | Do doprecyzowania | Jest schemat kont. Brak szczegółowego progu prowadzącego i tabel światów. |
 | 12 | [Eksport bazy do pliku .sql](#12-eksport-bazy-do-pliku-sql) | TODO | Brak eksportu bazy aplikacji. |
 | 13 | [PHP](#13-php) | Częściowo | Istnieją [punkt wejścia PHP](../public/index.php), [router](../src/Core/Http/Router.php), [kontroler](../src/Controller/HomeController.php), [renderowanie widoków](../src/Controller/BaseController.php) i [obsługa rejestracji](../src/Controller/AuthController.php). |
-| 14 | [JavaScript](#14-javascript) | Częściowo | [Nawigacja JS](../public/assets/js/navigation.js) i [motywy](../public/assets/js/theme.js): menu, fokus, zakładki oraz zapamiętywanie wyglądu; [wyniki kontroli](../README.md#weryfikacja-konfiguracji). Kryterium 14 oznacza JavaScript. |
+| 14 | [JavaScript](#14-javascript) | Częściowo | [Nawigacja](../public/assets/js/navigation.js) obsługuje menu, klawiaturę i fokus. [Skrypt motywów](../public/assets/js/theme.js) zapamiętuje wygląd. [Wyniki kontroli](../README.md#weryfikacja-konfiguracji) dotyczą istniejących ekranów. |
 | 15 | [Fetch API (AJAX)](#15-fetch-api-ajax) | TODO | Brak działającego Fetch i endpointów aplikacji. |
 | 16 | [Design](#16-design) | Częściowo | [Działające widoki](../README.md#strony-i-nawigacja--23), wspólne komponenty i [tokeny obu motywów Sahara](../public/assets/css/tokens.css); status prototypu w TODO 0.5 to `[?]`. |
 | 17 | [Responsywność](#17-responsywność) | Częściowo | [Menu](../public/assets/css/navigation.css), [układ strony głównej i biblioteki](../public/assets/css/style.css) i sprawdzenia przy 320–1440 px, również bez JS; [wyniki](../README.md#weryfikacja-konfiguracji). |
@@ -120,7 +100,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | 28 | [Brak replikacji kodu](#28-brak-replikacji-kodu) | Częściowo | [BaseController](../src/Controller/BaseController.php) składa widok ze [wspólnym layoutem](../templates/layouts/main.php); [ComponentRenderer](../src/Core/View/ComponentRenderer.php) współdzieli przyciski i karty. Brak pozostałych modułów aplikacji. |
 | 29 | [Czystość i przejrzystość kodu](#29-czystość-i-przejrzystość-kodu) | Częściowo | Istnieją typowane [router](../src/Core/Http/Router.php) i [kontrolery](../src/Controller/BaseController.php), osobna konfiguracja tras, pliki statyczne i [zasady warstw](../AGENTS.md#granice-warstw). |
 | 30 | [Tłumaczenia](#30-tłumaczenia) | Częściowo | [Słowniki PHP i wybór PL/EN](../README.md#tłumaczenia-plen) obejmują też pola i błędy rejestracji. |
-| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | Częściowo | [UserTest](../tests/Unit/UserTest.php) i [PasswordPolicyTest](../tests/Unit/PasswordPolicyTest.php) sprawdzają reguły konta. Kolejne moduły będą wymagać własnych testów domenowych. |
+| 31 | [Testy jednostkowe](#31-testy-jednostkowe) | Częściowo | [Konto](../tests/Unit/UserTest.php), [hasła](../tests/Unit/PasswordPolicyTest.php) i [tokeny](../tests/Unit/AccountTokenTest.php) mają testy reguł. Kolejne moduły będą wymagać własnych testów domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
 | 33 | [PHP Mailer](#33-php-mailer) | Częściowo | [Weryfikacja adresu i reset hasła](../README.md#testy-końcowe-kont--316) sprawdzone z Mailpit, w tym awaria SMTP i ponowienie. Zaproszenia pozostają w etapie 11. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
@@ -133,15 +113,14 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - **Warunek akceptacji:** README pozwala uruchomić aktualny projekt z czystego klonu i opisuje funkcje, ograniczenia, konfigurację, architekturę, routing, weryfikację i bezpieczne dane demonstracyjne; docelowo zawiera ERD oraz wymagane zrzuty widoków.
 - **Weryfikacja:** Przejść instrukcję z czystego klonu i porównać opis z rzeczywistym zachowaniem oraz zawartością repozytorium.
-- **Dowód:** Istnieje [README](../README.md) z uruchomieniem oraz opisem routingu, kontrolerów, layoutu i szablonów aplikacji. W 3.3 doszły instrukcje uruchamiania migracji, opcjonalnych danych demo i testów oraz ERD. Brak kompletnej dokumentacji działającej aplikacji. Docelowo: uzupełniony README oraz zapis wyniku odtworzenia środowiska z datą i rewizją.
+- **Dowód.** [README](../README.md) opisuje start lokalny, konfigurację, migracje, [ERD](../README.md#erd-wdrożonego-schematu), konta demonstracyjne i [uruchomienie testów](../README.md#testy-końcowe-kont--316). Pozostają zrzuty gotowych widoków, opis kolejnych modułów oraz końcowa próba odtworzenia środowiska z czystego klonu.
 - **TODO:** 12.6, 12.8, 12.9, 12.12; aktualizacje na bieżąco.
 
 ### 2. Docker
 
 - **Warunek akceptacji:** Środowisko Nginx, PHP i PostgreSQL uruchamia się według README, aplikacja jest osiągalna przez HTTP, usługi mają właściwą gotowość, a odtworzenie kontenera nie niszczy danych wolumenu.
 - **Weryfikacja:** Wykonać polecenia uruchomienia i sprawdzenia z README, ocenić stan usług i połączenie aplikacji z bazą. Nie usuwać danych ani wolumenów w celu testu.
-- **Dowód:** Istnieją [compose.yaml](../compose.yaml), [Dockerfile PHP](../docker/php/Dockerfile), [konfiguracja Nginx](../docker/nginx/default.conf) i [historyczny opis weryfikacji](../README.md#weryfikacja-konfiguracji). Nie uruchamiano środowiska ponownie w 0.10. Docelowo: aktualne wyniki uruchomienia, HTTP i trwałości danych z datą i rewizją.
-- **Aktualizacja 3.11.** [Weryfikacja Compose](../README.md#weryfikacja-konfiguracji) objęła uruchomienie aplikacji bez Mailpit, start pięciu usług, dostęp do panelu na lokalnym interfejsie oraz odbiór SMTP w sieci Compose.
+- **Dowód.** [Compose](../compose.yaml), [obraz PHP](../docker/php/Dockerfile) i [Nginx](../docker/nginx/default.conf) obsługują pięć usług lokalnych. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują testy HTTP, połączenie z PostgreSQL, odbiór SMTP i uruchomienie aplikacji bez Mailpit. Do weryfikacji pozostaje zachowanie danych po odtworzeniu kontenera bazy.
 - **TODO:** 3.11, 3.16, 12.10, 12.12. Bieżące polecenia zawiera README.
 
 ### 3. Architektura aplikacji
@@ -340,7 +319,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Weryfikacja:** Po uzyskaniu karty przypisać jej punkty do kodu i testów. Sprawdzić właściwe dla projektu przypadki, m.in. autoryzację, izolację, CSRF, XSS, SQL Injection, sesje, Markdown i uploady. Dla kont sprawdzić jednorazowość, przeznaczenie i ważność tokenów, limity wysyłki, neutralne odpowiedzi i brak sekretów w logach.
 - **Dowód:** Istnieją [reguły bezpieczeństwa pracy](../AGENTS.md), ochrona plików w [Nginx](../docker/nginx/default.conf) oraz [obsługa błędów aplikacji](../public/index.php) z ogólnym komunikatem 500 i [konfiguracją ukrywającą diagnostykę PHP](../docker/php/conf.d/errors.ini). Zakres i weryfikację opisują [README — Błędy i logi](../README.md#błędy-i-logi). Brak źródłowej karty Bingo i kompletnego raportu. Do uzupełnienia: karta oraz przypisanie implementacji i dowodów jej punktom; te zabezpieczenia nie potwierdzają całego kryterium.
 - **Aktualizacja 3.4.** [Test rejestracji](../tests/Integration/RegistrationHttpTest.php) sprawdza odrzucenie obcego lub brakującego tokenu CSRF, kodowanie danych formularza, bezpieczną obsługę duplikatu i weryfikację skrótu Argon2id.
-- **Aktualizacja 3.9.** [Weryfikacja pięciu formularzy konta](../README.md#ochrona-formularzy-konta--39) obejmuje odrzucenie nieprawidłowego tokenu CSRF, zachowanie danych i sesji po odmowie oraz kodowanie tekstu i atrybutów HTML. Pełna ocena wymaga karty prowadzącego.
+- **Formularze konta.** [Ochrona dziewięciu tras POST](../README.md#ochrona-formularzy-konta--39) obejmuje odrzucanie nieprawidłowego tokenu CSRF, zachowanie danych i sesji po odmowie oraz kodowanie tekstu i atrybutów HTML. Pełna ocena wymaga karty prowadzącego.
 - **Aktualizacja 3.12.** [Test serwisu](../tests/Unit/MailServiceTest.php) sprawdza odrzucanie niepoprawnych nagłówków, ukrycie treści wiadomości w diagnostyce obiektu i brak szczegółów transportu na wyjściu przy błędzie.
 - **Aktualizacja 3.13–3.14.** [Testy tokenów i blokad](../tests/Integration/EmailVerificationRepositoryTest.php) oraz [scenariusze HTTP](../tests/Integration/EmailVerificationHttpTest.php) obejmują jednorazowość, wygaśnięcie, CSRF, izolację sesji, limity ponownych wysyłek i neutralne komunikaty. [Kontrola logów](../README.md#weryfikacja-konfiguracji) objęła Nginx i PHP-FPM.
 - **Aktualizacja 3.15.** [Testy tokenów resetujących](../tests/Integration/PasswordResetRepositoryTest.php) sprawdzają termin ważności, rozdzielenie przeznaczeń, ograniczenia wysyłki, współbieżność i unieważnienie linków po zmianie hasła. [Kontrola logów](../README.md#weryfikacja-konfiguracji) objęła również trasę resetu.

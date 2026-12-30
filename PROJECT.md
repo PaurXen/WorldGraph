@@ -258,11 +258,11 @@ Weryfikacja przyszłej implementacji w [etapach 4–6 TODO](TODO.md#4-biblioteka
 
 ## Strony i nawigacja
 
-Ustalenia punktu 0.3 obejmują siedem głównych stron i pomocniczy ekran tworzenia świata. Ustalenia 0.7 dodają pomocniczy widok historii. Etap 3 rozszerza mapę o ekrany potwierdzania adresu e-mail i odzyskiwania dostępu. Adresy poniżej określają plan nawigacji do wykorzystania przy implementacji routingu i poszczególnych modułów.
+Mapa łączy działające ekrany z planem produktu. Po etapie 3 dostępne są [strony konta oraz puste widoki Odkrywaj i biblioteki](README.md#strony-i-nawigacja--23). Tworzenie świata, zakładki projektu, współpraca i historia zmian należą do kolejnych etapów.
 
 ### Mapa stron
 
-| Strona | Planowany adres | Cel, zawartość i główne działania | Dostęp |
+| Strona | Adres | Cel, zawartość i główne działania | Dostęp |
 |---|---|---|---|
 | **Odkrywaj — strona główna** | `/` | Katalog publicznych światów: okładka, tytuł, autor, opis i tagi; wyszukiwanie, filtrowanie, sortowanie i stronicowanie. Wybranie świata otwiera jego projekt. | Każdy, również bez konta; katalog zawiera wyłącznie opublikowane światy. |
 | **Logowanie** | `/login` | Formularz logowania, komunikaty walidacji i odnośniki do rejestracji, ponownej wysyłki linku weryfikacyjnego oraz opcji „Nie pamiętam hasła”. Po zalogowaniu przejście do biblioteki lub wcześniej żądanej strony. | Osoba niezalogowana. Zalogowany użytkownik przechodzi do biblioteki. |
@@ -487,7 +487,7 @@ Wspólne wzorce obejmują pustą listę, ładowanie, powodzenie i błąd. Odkryw
 
 Komunikat nie powinien samoczynnie przenosić fokusu. W rzeczywistym przepływie dobierz pilność ogłoszenia do sytuacji, a `aria-busy` ustawiaj tylko na aktualizowanym obszarze i usuwaj po zakończeniu. Wzorce prezentacji nie zmieniają zasad autoryzacji ani izolacji światów; połączenie ich z pobieraniem, zapisem i walidacją należy do odpowiednich modułów. Kontrakt i sposób sprawdzenia opisuje [README — Stany interfejsu](README.md#stany-interfejsu--26).
 
-Etap 2 przygotował wspólne elementy interfejsu. Kolejne etapy obejmują konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównywać oba motywy i widok mobilny ze wskazanymi materiałami oraz powtarzać [kontrole dostępności z 2.7](README.md#kontrola-dostępności--27). Kontrola interfejsu nie potwierdza dostępności przyszłych procesów biznesowych; końcową ocenę gotowej aplikacji przewiduje 12.4.
+Etap 2 przygotował wspólne elementy interfejsu. Etap 3 dodał działające formularze konta, menu użytkownika i ochronę biblioteki. Kolejne etapy obejmują światy (4), karty (5), relacje (6), grafy (7), publikację w Odkrywaj (8) i wydarzenia (9). Przy implementacji należy porównywać oba motywy i widok mobilny ze wskazanymi materiałami oraz powtarzać [kontrole dostępności z 2.7](README.md#kontrola-dostępności--27). Końcową ocenę dostępności przewiduje punkt 12.4.
 
 ## Realizacja na WdPAI
 
