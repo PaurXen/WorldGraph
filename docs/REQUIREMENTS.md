@@ -122,7 +122,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 | 30 | [Tłumaczenia](#30-tłumaczenia) | Częściowo | [Słowniki PHP i wybór PL/EN](../README.md#tłumaczenia-plen) obejmują też pola i błędy rejestracji. |
 | 31 | [Testy jednostkowe](#31-testy-jednostkowe) | Częściowo | [UserTest](../tests/Unit/UserTest.php) i [PasswordPolicyTest](../tests/Unit/PasswordPolicyTest.php) sprawdzają reguły konta. Kolejne moduły będą wymagać własnych testów domenowych. |
 | 32 | [CRON](#32-cron) | TODO | Brak zadania i potwierdzonego harmonogramu. |
-| 33 | [PHP Mailer](#33-php-mailer) | Częściowo | [Konfiguracja SMTP i odbiór w Mailpit](../README.md#lokalna-poczta-smtp-i-mailpit--311). Brakuje wspólnego serwisu i wiadomości z procesów konta. |
+| 33 | [PHP Mailer](#33-php-mailer) | Częściowo | [Serwis PHPMailer i testy z Mailpit](../README.md#wspólny-serwis-pocztowy--312) obejmują awarię i ponowienie wysyłki. Pozostają wiadomości do potwierdzenia adresu i resetu hasła. |
 | 34 | [Upload zdjęcia](#34-upload-zdjęcia) | TODO | Brak formularza i obsługi uploadu ilustracji. |
 | 35 | [Zmienne w .env lub Key Vault](#35-zmienne-w-env-lub-key-vault) | Częściowo | [Compose](../compose.yaml) dostarcza konfigurację bazy i SMTP. [DatabaseConfig](../src/Core/Database/DatabaseConfig.php) i [SmtpConfig](../src/Core/Mail/SmtpConfig.php) walidują zmienne procesu PHP. Pozostałe moduły wymagają weryfikacji. |
 | 36 | [Deploy](#36-deploy) | TODO | Brak wskazanego wdrożenia aplikacji. |
@@ -332,6 +332,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Dowód:** Istnieją [reguły bezpieczeństwa pracy](../AGENTS.md), ochrona plików w [Nginx](../docker/nginx/default.conf) oraz [obsługa błędów aplikacji](../public/index.php) z ogólnym komunikatem 500 i [konfiguracją ukrywającą diagnostykę PHP](../docker/php/conf.d/errors.ini). Zakres i weryfikację opisują [README — Błędy i logi](../README.md#błędy-i-logi). Brak źródłowej karty Bingo i kompletnego raportu. Do uzupełnienia: karta oraz przypisanie implementacji i dowodów jej punktom; te zabezpieczenia nie potwierdzają całego kryterium.
 - **Aktualizacja 3.4.** [Test rejestracji](../tests/Integration/RegistrationHttpTest.php) sprawdza odrzucenie obcego lub brakującego tokenu CSRF, kodowanie danych formularza, bezpieczną obsługę duplikatu i weryfikację skrótu Argon2id.
 - **Aktualizacja 3.9.** [Weryfikacja pięciu formularzy konta](../README.md#ochrona-formularzy-konta--39) obejmuje odrzucenie nieprawidłowego tokenu CSRF, zachowanie danych i sesji po odmowie oraz kodowanie tekstu i atrybutów HTML. Pełna ocena wymaga karty prowadzącego.
+- **Aktualizacja 3.12.** [Test serwisu](../tests/Unit/MailServiceTest.php) sprawdza odrzucanie niepoprawnych nagłówków, ukrycie treści wiadomości w diagnostyce obiektu i brak szczegółów transportu na wyjściu przy błędzie.
 - **TODO:** 3.9, 3.12–3.16, 4.8, 5.7–5.8, 5.12, 6.6–6.8, 8.6, 12.2, 12.9.
 
 ### 28. Brak replikacji kodu
@@ -375,9 +376,10 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 ### 33. PHP Mailer
 
-- **Warunek akceptacji:** PHP wysyła wiadomości do potwierdzenia adresu i resetu hasła przez [wspólny serwis pocztowy](../ARCHITECTURE.md#poczta-i-tokeny-konta). Błędy transportu nie ujawniają sekretów ani nie powodują utraty danych. Przed wyborem mechanizmu trzeba potwierdzić, czy prowadzący wymaga konkretnej biblioteki.
+- **Warunek akceptacji:** PHP wysyła wiadomości do potwierdzenia adresu i resetu hasła przez [wspólny serwis pocztowy](../ARCHITECTURE.md#poczta-i-tokeny-konta). Błędy transportu nie ujawniają sekretów ani nie powodują utraty danych. Dopuszczalna jest dowolna biblioteka pocztowa PHP.
 - **Weryfikacja:** W etapie 3 odebrać w Mailpit wiadomości weryfikacyjne, w tym ponownie wysłaną, oraz wiadomość do resetu hasła. Sprawdzić działanie linków, awarię SMTP i ponowienie próby. W etapie 11 powtórzyć test wysyłki dla zaproszenia do świata.
-- **Dowód 3.11.** [Próba SMTP z PHP](../README.md#lokalna-poczta-smtp-i-mailpit--311) potwierdziła dostarczenie wiadomości do lokalnego Mailpit. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują porównanie treści i adresów przez API. Wybór biblioteki, wspólny serwis, obsługa awarii i wysyłka z formularzy wymagają dalszych prac.
+- **Dowód 3.11.** [Próba SMTP z PHP](../README.md#lokalna-poczta-smtp-i-mailpit--311) potwierdziła dostarczenie wiadomości do lokalnego Mailpit. [Wyniki](../README.md#weryfikacja-konfiguracji) obejmują porównanie treści i adresów przez API.
+- **Dowód 3.12.** [MailService](../src/Service/MailService.php) korzysta z [transportu PHPMailer](../src/Core/Mail/PhpMailerTransport.php). [Test integracyjny](../tests/Integration/MailServiceTest.php) potwierdził bezpieczny wynik błędu konfiguracji i połączenia, ponowienie wysyłki oraz odbiór tekstu i HTML przez Mailpit. [Wyniki](../README.md#weryfikacja-konfiguracji) dotyczą serwisu. Zachowanie danych konta przy awarii trzeba sprawdzić w 3.16 po integracji z formularzami.
 - **TODO:** 3.11–3.16, 11.1–11.4, 11.7, 12.9.
 
 ### 34. Upload zdjęcia
@@ -393,6 +395,7 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 - **Weryfikacja:** Sprawdzić nazwy wymaganych zmiennych i ich odczyt przez aplikację, działanie bez wymaganej konfiguracji oraz ignorowanie .env. Nie wyświetlać wartości sekretów ani nie nadpisywać istniejącego pliku.
 - **Dowód:** Istnieją [.env.example](../.env.example), [odwołania do zmiennych w Compose](../compose.yaml) oraz [DatabaseConfig](../src/Core/Database/DatabaseConfig.php), odczytujący pięć `DB_*` ze środowiska procesu. W 3.1 sprawdzono wymagane wartości, typy, port, separację danych logowania od DSN, redakcję hasła w `var_dump` i błędy bez wartości konfiguracji; [wyniki](../README.md#weryfikacja-konfiguracji). `.env` pozostaje ignorowany, nie jest parsowany przez PHP ani zmieniany przez testy.
 - **Aktualizacja 3.11.** [Testy SmtpConfig](../tests/Unit/SmtpConfigTest.php) sprawdzają odczyt zmiennych, brak wymaganych ustawień, nieprawidłowe wartości, opcjonalne uwierzytelnianie i ochronę poświadczeń w diagnostyce. W [próbie odbioru](../README.md#lokalna-poczta-smtp-i-mailpit--311) użyto wartości dostarczonych przez Compose bez modyfikacji istniejącego `.env`.
+- **Aktualizacja 3.12.** [Test konfiguracji SMTP](../tests/Unit/SmtpConfigTest.php) potwierdził domyślny limit 5 sekund, odczyt `SMTP_TIMEOUT` z procesu i walidację zakresu 1–60 sekund.
 - **TODO:** 3.1, 3.11–3.12, 3.16, 12.10.
 
 ### 36. Deploy
@@ -406,5 +409,6 @@ Aktualizacja po TODO 3.3 z **2026-12-22**, gałąź `data-base`, baza `bed2b63` 
 
 - Lista obejmuje 36 kryteriów z nazwami, numeracją i punktacją zachowanymi w tym dokumencie. Źródłem wymagań przedmiotu są [materiały prowadzącego](https://ii.pk.edu.pl/~awidlak/subject/16), uzupełnione [odnośnikami w TODO](../TODO.md#źródła). Przegląd dokumentacyjny z 2026-11-13 nie obejmował pełnego odczytu oficjalnej rubryki. Dlatego warunki akceptacji WorldGraph służą planowaniu i weryfikacji projektu, a nie ustalaniu własnych oficjalnych progów ani potwierdzeniu punktów.
 - Przed oceną #11 potwierdzić dokładny próg złożoności bazy; przed #19 wersję, poziom i zakres WCAG; przed #27 właściwą kartę Security Bingo. Robocze warunki WorldGraph są jawnie oznaczone i nie zastępują tych materiałów.
-- Przed wyborem mechanizmu w #33 potwierdzić, czy „PHP Mailer” wymaga konkretnej biblioteki; wybór i instalacja zależności należą do implementacji poczty. Dla grafów przyjęto [zewnętrzną bibliotekę JavaScript wyłącznie do wizualizacji i interakcji](../ARCHITECTURE.md#biblioteka-grafowa--ustalenia-011), z własnym modelem, backendem i integracją Fetch. Informację o zgodzie prowadzącego odnotowano na podstawie oświadczenia autora projektu z 2026-11-13, bez niezależnej weryfikacji tej zgody. Konkretna biblioteka nadal wymaga wyboru i sprawdzenia w TODO 7.1; samo dopuszczenie biblioteki nie potwierdza implementacji ani spełnienia kryterium JavaScript, Fetch lub grafów.
+- Zgodnie z informacją autora projektu z 29 grudnia 2026 prowadzący dopuszcza w [kryterium 33](#33-php-mailer) dowolną bibliotekę pocztową PHP. W WorldGraph wybrano [PHPMailer](../composer.json) ze względu na obsługę SMTP i wiadomości zawierających wersję tekstową oraz HTML.
+- Dla grafów przyjęto [zewnętrzną bibliotekę JavaScript wyłącznie do wizualizacji i interakcji](../ARCHITECTURE.md#biblioteka-grafowa--ustalenia-011), z własnym modelem, backendem i integracją Fetch. Informację o zgodzie prowadzącego odnotowano na podstawie oświadczenia autora projektu z 2026-11-13, bez niezależnej weryfikacji tej zgody. Konkretna biblioteka nadal wymaga wyboru i sprawdzenia w TODO 7.1; samo dopuszczenie biblioteki nie potwierdza implementacji ani spełnienia kryterium JavaScript, Fetch lub grafów.
 - Zakres produktu i aktualne role, prywatność, formaty, usuwanie oraz historia: [PROJECT.md](../PROJECT.md). Model i odpowiedzialności: [ARCHITECTURE.md](../ARCHITECTURE.md). Sposób pracy i weryfikacji: [AGENTS.md](../AGENTS.md).

@@ -43,6 +43,7 @@ Większość katalogów w `src/`, `database/`, `tests/` i pozostałych miejscach
 - [Ochrona formularzy konta — 3.9](#ochrona-formularzy-konta--39)
 - [Testy logowania i wylogowania — 3.10](#testy-logowania-i-wylogowania--310)
 - [Lokalna poczta SMTP i Mailpit — 3.11](#lokalna-poczta-smtp-i-mailpit--311)
+- [Wspólny serwis pocztowy — 3.12](#wspólny-serwis-pocztowy--312)
 - [Kontenery i dane](#kontenery-i-dane)
   - [Lokalny pgAdmin](#lokalny-pgadmin)
 - [Przydatne polecenia](#przydatne-polecenia)
@@ -74,7 +75,7 @@ Wymagania: Docker Desktop uruchomiony w trybie kontenerów Linux, z Docker Compo
 
    Domyślnie uruchomią się Nginx, PHP, PostgreSQL, [pgAdmin](http://127.0.0.1:5050/) i [Mailpit](http://127.0.0.1:8025/). Jeśli port skrzynki jest zajęty, ustaw wolny port w `MAILPIT_WEB_PORT`. Aby uruchomić samą aplikację z bazą, użyj `docker compose up -d --build --wait nginx`. Compose uruchomi zależne usługi `php` i `db` bez obu paneli.
 
-4. Wygeneruj autoloading PHP przy pierwszym uruchomieniu i po zmianie `composer.lock`:
+4. Zainstaluj zależności PHP i wygeneruj autoloading przy pierwszym uruchomieniu oraz po zmianie `composer.lock`.
 
    ```sh
    docker compose exec php composer install --no-interaction
@@ -406,7 +407,7 @@ Skrypt uruchamia kopię rzeczywistego punktu wejścia na osobnym serwerze PHP do
 
 ## Composer i ładowanie klas PHP
 
-Composer jest dostępny w istniejącym kontenerze `php`; nie wymaga instalacji PHP ani Composera na hoście. Konfiguracja w `composer.json` wymaga PHP `^8.5` oraz rozszerzeń `pdo` i `pdo_pgsql`, instalowanych w istniejącym obrazie PHP. Nie dodaje zewnętrznych bibliotek.
+Composer jest dostępny w kontenerze `php`. [Konfiguracja](composer.json) wymaga PHP `^8.5`, rozszerzeń `pdo` i `pdo_pgsql` oraz biblioteki [PHPMailer](https://github.com/PHPMailer/PHPMailer) do obsługi SMTP i wiadomości wieloczęściowych. Obraz PHP zawiera `unzip`, którego Composer używa do rozpakowania pobranego pakietu.
 
 Autoloading PSR-4 mapuje przestrzeń nazw `WorldGraph\` na katalog `src/`. Klasa routera znajduje się w `src/Core/Http/Router.php`, a `WorldGraph\Controller\HomeController` w `src/Controller/HomeController.php`. Wielkość liter nazw katalogów, plików i klas musi się zgadzać. Kolejne klasy będą dodawane wraz z odpowiednimi modułami.
 
@@ -662,6 +663,7 @@ Po [uruchomieniu środowiska](#uruchomienie-środowiska-lokalnego) otwórz [Mail
 |---|---|---|
 | `MAILPIT_WEB_PORT` | `8025` | Port panelu na komputerze. Zmiana tego portu nie wpływa na SMTP. |
 | `SMTP_HOST`, `SMTP_PORT` | `mailpit`, `1025` | Adres serwera i port używane przez PHP. |
+| `SMTP_TIMEOUT` | `5` | Czas oczekiwania na połączenie i odpowiedzi SMTP w pełnych sekundach od 1 do 60. Cała wysyłka może trwać dłużej. |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | `noreply@worldgraph.test`, `WorldGraph` | Adres i nazwa nadawcy. |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | oba puste | [SmtpConfig](src/Core/Mail/SmtpConfig.php) dopuszcza pełną parę poświadczeń. Dla lokalnego Mailpit oba pola pozostaw puste. |
 
@@ -692,7 +694,23 @@ echo $subject, PHP_EOL;
 '@ | docker compose exec -T php php
 ```
 
-W panelu znajdź wypisany temat `WorldGraph 3.11 …` i sprawdź adresata `inbox@example.invalid` oraz treść `Test SMTP.`. Przy problemach sprawdź `docker compose ps mailpit` (oczekiwany stan `healthy`) i uruchom [test konfiguracji](tests/Unit/SmtpConfigTest.php) poleceniem `docker compose exec -T php php tests/Unit/SmtpConfigTest.php`. Rejestracja jeszcze nie wysyła poczty. Wspólny serwis i wiadomości dla kont opisuje [plan 3.12–3.16](ARCHITECTURE.md#poczta-i-tokeny-konta).
+W panelu znajdź wypisany temat `WorldGraph 3.11 …` i sprawdź adresata `inbox@example.invalid` oraz treść `Test SMTP.`. Przy problemach sprawdź `docker compose ps mailpit` (oczekiwany stan `healthy`) i uruchom [test konfiguracji](tests/Unit/SmtpConfigTest.php) poleceniem `docker compose exec -T php php tests/Unit/SmtpConfigTest.php`.
+
+## Wspólny serwis pocztowy — 3.12
+
+[MailService](src/Service/MailService.php) przyjmuje adres jednego odbiorcy, temat, treść tekstową i opcjonalnie HTML. [Transport PHPMailer](src/Core/Mail/PhpMailerTransport.php) wysyła wiadomości w UTF-8 tylko do hosta `mailpit` bez uwierzytelniania. Każde wywołanie wykonuje najwyżej jedną próbę. Wynik `true` potwierdza przyjęcie przez SMTP. Przy błędnych danych, błędnej konfiguracji lub awarii serwis zwraca `false` bez szczegółów SMTP. O ponowieniu decyduje kod wywołujący.
+
+Po aktualizacji z 3.11 przebuduj obraz PHP i zainstaluj zależności według [instrukcji uruchomienia](#uruchomienie-środowiska-lokalnego). Przy działających usługach `php` i `mailpit` wykonaj w katalogu projektu trzy testy.
+
+```sh
+docker compose exec -T php php tests/Unit/SmtpConfigTest.php
+docker compose exec -T php php tests/Unit/MailServiceTest.php
+docker compose exec -T php php tests/Integration/MailServiceTest.php
+```
+
+[Test integracyjny](tests/Integration/MailServiceTest.php) wymaga lokalnego `mailpit:1025`. Sprawdza błędną konfigurację i niedostępny port, zmieniając ustawienia tylko w procesie testu. Po przywróceniu portu ponawia wysyłkę i sprawdza przez API dokładnie dwie wiadomości z tym samym losowym oznaczeniem. W [Mailpit](http://127.0.0.1:8025/) otwórz „Pierwsza wiadomość …” dla `first@example.invalid` oraz „Druga wiadomość …” dla `second@example.invalid`. Pierwsza zawiera polski tekst, a druga wersje tekstową i HTML.
+
+Formularze konta jeszcze nie wysyłają poczty. Weryfikację adresu i reset hasła opisuje [plan 3.13–3.16](ARCHITECTURE.md#poczta-i-tokeny-konta).
 
 ## Kontenery i dane
 
@@ -953,5 +971,10 @@ Weryfikacja 3.1 dotyczy infrastruktury połączenia i odczytów testowych. Tabel
 - `docker compose config --quiet` potwierdziło poprawność konfiguracji. Przed uruchomieniem Mailpit polecenie `docker compose up -d --wait nginx` uruchomiło PHP i Nginx z bazą. Strony `/` i `/login` zwróciły HTTP 200.
 - Po `docker compose up -d --wait` działało pięć usług. Mailpit v1.35.1 osiągnął stan `healthy`. Z jego portów na hoście opublikowany był tylko `127.0.0.1:8025`. Panel zwrócił HTTP 200. [Próba z PHP](#lokalna-poczta-smtp-i-mailpit--311) dostarczyła wiadomość przez SMTP. Lokalne API potwierdziło unikalny temat, nadawcę, adresata oraz treść.
 - Oba nowe pliki PHP przeszły kontrolę składni. W Dockerze przeszło 18 skryptów testowych, w tym 9 scenariuszy konfiguracji SMTP i 104 scenariusze routingu HTTP. Sprawdzenie dotyczyło lokalnej skrzynki. Wysyłka z procesów konta pozostaje do wdrożenia.
+
+**Wspólny serwis pocztowy 3.12, 29 grudnia 2026** — gałąź `data-base`, baza `95d1b7b` ze zmianami roboczymi.
+
+- Po sprawdzeniu konfiguracji Compose i przebudowaniu obrazu PHP 8.5.14 Composer zainstalował PHPMailer 7.5.3 z `composer.lock`. Przeszły `composer validate --strict` i `composer check-platform-reqs`. W dniu kontroli `composer audit` nie zgłosił znanych podatności.
+- Przeszły kontrole składni ośmiu plików PHP i wszystkie 20 skryptów testowych. [Testy poczty](#wspólny-serwis-pocztowy--312) objęły 10 scenariuszy konfiguracji, 4 scenariusze serwisu i próbę integracyjną z Mailpit. Błędne ustawienia i niedostępny port zwróciły `false` bez wypisania diagnostyki. Po ponowieniu API potwierdziło treść, nadawcę i rozdzielenie odbiorców obu wiadomości.
 
 Dokumentacja użytych mechanizmów: [kolejność uruchamiania Compose](https://docs.docker.com/compose/how-tos/startup-order/), [oficjalny obraz PHP](https://hub.docker.com/_/php), [oficjalny obraz PostgreSQL i wolumeny](https://hub.docker.com/_/postgres), [preferencja motywu systemowego](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme), [localStorage i odmowa dostępu](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage), [cookie w PHP](https://www.php.net/manual/en/function.setcookie.php), [PDO PostgreSQL DSN](https://www.php.net/manual/en/ref.pdo-pgsql.connection.php).

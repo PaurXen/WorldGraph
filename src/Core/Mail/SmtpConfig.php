@@ -13,6 +13,7 @@ final readonly class SmtpConfig
     private function __construct(
         public string $host,
         public int $port,
+        public int $timeout,
         public string $fromAddress,
         public string $fromName,
         private ?SensitiveParameterValue $username,
@@ -24,6 +25,7 @@ final readonly class SmtpConfig
     {
         $host = self::setting($environment, 'SMTP_HOST');
         $port = self::setting($environment, 'SMTP_PORT');
+        $timeout = self::setting($environment, 'SMTP_TIMEOUT', '5');
         $address = self::setting($environment, 'MAIL_FROM_ADDRESS');
         $name = self::setting($environment, 'MAIL_FROM_NAME');
         $username = self::setting($environment, 'SMTP_USERNAME');
@@ -36,6 +38,9 @@ final readonly class SmtpConfig
         }
         if (preg_match('~^[0-9]{1,5}$~D', $port) !== 1 || (int) $port < 1 || (int) $port > 65535) {
             throw new InvalidArgumentException('Invalid SMTP_PORT.');
+        }
+        if (preg_match('~^[0-9]{1,2}$~D', $timeout) !== 1 || (int) $timeout < 1 || (int) $timeout > 60) {
+            throw new InvalidArgumentException('Invalid SMTP_TIMEOUT.');
         }
         if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
             throw new InvalidArgumentException('Invalid MAIL_FROM_ADDRESS.');
@@ -50,6 +55,7 @@ final readonly class SmtpConfig
         return new self(
             $host,
             (int) $port,
+            (int) $timeout,
             $address,
             $name,
             $username === '' ? null : new SensitiveParameterValue($username),
@@ -67,12 +73,18 @@ final readonly class SmtpConfig
         return $this->password?->getValue();
     }
 
-    private static function setting(#[SensitiveParameter] ?array $environment, string $key): string
-    {
+    private static function setting(
+        #[SensitiveParameter] ?array $environment,
+        string $key,
+        string $default = '',
+    ): string {
         if ($environment === null) {
-            $value = (string) getenv($key);
+            $value = getenv($key);
+            if ($value === false) {
+                $value = $default;
+            }
         } else {
-            $value = array_key_exists($key, $environment) ? $environment[$key] : '';
+            $value = array_key_exists($key, $environment) ? $environment[$key] : $default;
         }
         if (!is_string($value) || preg_match('~[\x00-\x1f\x7f]~', $value) === 1) {
             throw new InvalidArgumentException('Invalid SMTP setting: ' . $key . '.');

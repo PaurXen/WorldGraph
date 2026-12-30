@@ -68,6 +68,16 @@ $tests = [
             $expectInvalid(['SMTP_PORT' => $port] + $local);
         }
     },
+    'SMTP timeout defaults to five seconds and accepts bounded whole seconds' => static function () use ($local, $expect, $expectInvalid): void {
+        $expect(SmtpConfig::fromEnvironment($local)->timeout === 5, 'Unexpected default timeout.');
+        foreach (['1', '60'] as $seconds) {
+            $config = SmtpConfig::fromEnvironment(['SMTP_TIMEOUT' => $seconds] + $local);
+            $expect($config->timeout === (int) $seconds, 'Configured timeout changed.');
+        }
+        foreach ([null, false, 5, '', '0', '-1', '0.5', '61', ' 5', '1e2'] as $timeout) {
+            $expectInvalid(['SMTP_TIMEOUT' => $timeout] + $local);
+        }
+    },
     'sender fields must be suitable for mail headers' => static function () use ($local, $expectInvalid): void {
         foreach (['invalid', 'a@example.test,b@example.test', "a@example.test\r\n"] as $address) {
             $expectInvalid(['MAIL_FROM_ADDRESS' => $address] + $local);
@@ -105,13 +115,14 @@ $tests = [
     'process settings are read only when no array is supplied' => static function () use ($local, $credentials, $expect, $expectInvalid): void {
         $previous = [];
         try {
-            foreach ($local + $credentials as $key => $value) {
+            foreach ($local + $credentials + ['SMTP_TIMEOUT' => '3'] as $key => $value) {
                 $previous[$key] = getenv($key);
                 $expect(putenv($key . '=' . $value), 'Could not set a private process fixture.');
             }
             $config = SmtpConfig::fromEnvironment();
             $expect($config->host === 'mailpit' && $config->port === 1025 && $config->fromName === $local['MAIL_FROM_NAME']
                 && $config->fromAddress === $local['MAIL_FROM_ADDRESS'], 'Process settings were not read.');
+            $expect($config->timeout === 3 && SmtpConfig::fromEnvironment($local)->timeout === 5, 'Timeout leaked between settings sources.');
             $expect($config->username() === $credentials['SMTP_USERNAME'] && $config->password() === $credentials['SMTP_PASSWORD'], 'Process credentials missing.');
             $expect(SmtpConfig::fromEnvironment($local)->username() === null, 'Explicit settings inherited process credentials.');
             $expectInvalid([]);
