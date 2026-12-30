@@ -70,7 +70,7 @@ Narzędzie jest przeznaczone dla autorów, pisarzy, twórców RPG, scenarzystów
 
 Pierwsza użyteczna wersja to encyklopedia świata z kilkoma widokami grafów, współpracą, publikacją oraz wydarzeniami i chronologią. Obejmuje zakres funkcjonalny etapów 1–9 TODO. Kamień milowy A po etapie 8 pozostaje etapem pośrednim; ukończenie podstawowego MVP wymaga także realizacji etapu 9. Kontrola spójności z etapu 10 należy do extended MVP.
 
-1. **Konta i dostęp:** rejestracja, logowanie, sesja, wylogowanie i ustawienia konta; role Twórcy, Właściciela, Redaktora, Czytelnika i Custom w określonym świecie oraz dostęp Gościa wynikający z prywatności.
+1. **Konta i dostęp.** Użytkownik może się zarejestrować, potwierdzić adres e-mail, ponownie poprosić o link, zalogować się, zarządzać ustawieniami konta i zakończyć sesję. Po zapomnieniu hasła może ustawić nowe przez link z wiadomości. W każdym świecie obowiązują role Twórcy, Właściciela, Redaktora, Czytelnika i Custom oraz dostęp Gościa wynikający z prywatności.
 2. **Światy:** biblioteka własnych i udostępnionych projektów, tworzenie świata, opis jego założeń, edycja, usuwanie wyłącznie przez Twórcę, zarządzanie dostępem istniejących użytkowników i przekazywanie roli Twórcy.
 3. **Karty elementów świata:** postacie, miejsca, frakcje, rasy/gatunki i artefakty; tworzenie, przeglądanie, edycja i usuwanie, opisy, aliasy, cele, tagi oraz ilustracje. Wspólny format określa zatwierdzona sekcja 0.8.
 4. **Relacje:** tworzenie, przeglądanie, edycja i usuwanie opisanych powiązań między kartami tego samego świata. Rodzaje i zasady relacji określa zatwierdzona sekcja 0.8.
@@ -258,19 +258,22 @@ Weryfikacja przyszłej implementacji w [etapach 4–6 TODO](TODO.md#4-biblioteka
 
 ## Strony i nawigacja
 
-Ustalenia punktu 0.3 obejmują siedem głównych stron i pomocniczy ekran tworzenia świata. Ustalenia 0.7 dodają pomocniczy widok historii. Adresy poniżej określają plan nawigacji do wykorzystania przy implementacji routingu i poszczególnych modułów.
+Mapa łączy działające ekrany z planem produktu. Po etapie 3 dostępne są [strony konta oraz puste widoki Odkrywaj i biblioteki](README.md#strony-i-nawigacja--23). Tworzenie świata, zakładki projektu, współpraca i historia zmian należą do kolejnych etapów.
 
 ### Mapa stron
 
-| Strona | Planowany adres | Cel, zawartość i główne działania | Dostęp |
+| Strona | Adres | Cel, zawartość i główne działania | Dostęp |
 |---|---|---|---|
 | **Odkrywaj — strona główna** | `/` | Katalog publicznych światów: okładka, tytuł, autor, opis i tagi; wyszukiwanie, filtrowanie, sortowanie i stronicowanie. Wybranie świata otwiera jego projekt. | Każdy, również bez konta; katalog zawiera wyłącznie opublikowane światy. |
-| **Logowanie** | `/login` | Formularz logowania, komunikaty walidacji i odnośnik do rejestracji. Po powodzeniu przejście do biblioteki lub wcześniej żądanej strony zgodnie z zasadami powrotu poniżej. | Osoba niezalogowana; zalogowany użytkownik przechodzi do biblioteki. |
-| **Rejestracja** | `/register` | Formularz utworzenia konta, komunikaty walidacji i odnośnik do logowania. Po utworzeniu konta przejście do logowania. | Osoba niezalogowana; zalogowany użytkownik przechodzi do biblioteki. |
+| **Logowanie** | `/login` | Formularz logowania, komunikaty walidacji i odnośniki do rejestracji, ponownej wysyłki linku weryfikacyjnego oraz opcji „Nie pamiętam hasła”. Po zalogowaniu przejście do biblioteki lub wcześniej żądanej strony. | Osoba niezalogowana. Zalogowany użytkownik przechodzi do biblioteki. |
+| **Rejestracja** | `/register` | Formularz utworzenia konta, komunikaty walidacji i odnośnik do logowania. Po rejestracji aplikacja wysyła link weryfikacyjny i kieruje do ekranu logowania z informacją o sprawdzeniu skrzynki. | Osoba niezalogowana. Zalogowany użytkownik przechodzi do biblioteki. |
+| **Potwierdzenie adresu e-mail** | `/verify-email` | Link z wiadomości otwiera formularz. Przycisk potwierdza adres i prowadzi do logowania. Bez linku można poprosić o nową wiadomość. | Osoba niezalogowana. Potwierdzenie wymaga ważnego linku. |
+| **Nie pamiętam hasła** | `/forgot-password` | Prośba o link do ustawienia nowego hasła. Odpowiedź nie ujawnia, czy konto istnieje. | Osoba niezalogowana. Link otrzymują wyłącznie zwykłe konta z potwierdzonym adresem. |
+| **Ustawienie nowego hasła** | `/reset-password` | Formularz nowego hasła i jego powtórzenia. Po zapisie użytkownik wraca do logowania. | Osoba niezalogowana z ważnym linkiem do resetu hasła. |
 | **Biblioteka** | `/library` | Własne i udostępnione światy z informacją o roli użytkownika. Otwieranie projektu i przycisk „Utwórz świat”. Pusta biblioteka zachęca do utworzenia pierwszego świata. | Zalogowany użytkownik; widzi tylko światy własne i te, do których otrzymał dostęp. |
 | **Otwarty projekt** | `/worlds/{id}` | Domyślnie otwiera „O świecie”, czyli wstęp/README świata. Wspólny nagłówek i zakładki prowadzą do grafów, kart, wydarzeń oraz placeholdera Spójność. Działania wynikają z macierzy 0.7. | Publiczny: odczyt bieżącej treści dla każdego. Ograniczony: Gość widzi tylko „O świecie”. Prywatny: wymagane członkostwo i odpowiednie uprawnienia. |
 | **Ustawienia projektu** | `/worlds/{id}/settings` | Podstawowe informacje, ustawienia prywatności i zarządzanie członkami według parametrów 0.7. Usunięcie świata i przekazanie roli Twórcy są osobnymi chronionymi operacjami. Powrót do projektu. | Twórca, Właściciele oraz Custom z `settings.read`; każda operacja wymaga własnego uprawnienia. |
-| **Ustawienia konta** | `/account/settings` | Osobna strona zmiany nazwy wyświetlanej i hasła po weryfikacji obecnego hasła; komunikaty walidacji i wyniku zapisu. Powrót do biblioteki. | Zalogowany użytkownik, wyłącznie dla własnego konta. |
+| **Ustawienia konta** | `/account/settings` | Dwa osobne formularze. Nazwę wyświetlaną można zmienić bez hasła. Zmiana hasła wymaga obecnego hasła i powtórzenia nowego, po czym pozostałe sesje tracą dostęp. E-mail jest tylko do odczytu. Strona pokazuje błędy i wynik zapisu oraz umożliwia powrót do biblioteki. | Zalogowany użytkownik, wyłącznie dla własnego konta. |
 | **Tworzenie świata — ekran pomocniczy** | `/worlds/new` | Osobny formularz otwierany z biblioteki. Po zapisaniu powstaje prywatny świat należący do twórcy i otwiera się jego projekt; anulowanie prowadzi do biblioteki. | Zalogowany użytkownik. |
 | **Historia — ekran pomocniczy** | `/worlds/{id}/history` | Zestawy zmian z autorem i czasem, lista zmienionych danych i plików, odczyt oraz porównanie wersji. Odnośnik z nagłówka projektu, bez dodawania szóstej zakładki. | `history.read` oraz aktualne uprawnienia do przeglądanych danych; domyślnie Twórca, Właściciele i Redaktorzy. |
 
@@ -278,23 +281,30 @@ Ustalenia punktu 0.3 obejmują siedem głównych stron i pomocniczy ekran tworze
 
 ### Wspólna nawigacja i widok projektu
 
-- Logo WorldGraph prowadzi do Odkrywaj. W MVP Odkrywaj pełni rolę strony głównej; obecny szablon demonstracyjny jest punktem wyjścia do późniejszej implementacji.
-- Osoba niezalogowana ma w głównej nawigacji odnośniki „Odkrywaj”, „Zaloguj się” i „Zarejestruj się”.
-- Zalogowany użytkownik ma odnośniki „Odkrywaj”, „Biblioteka” i „Ustawienia konta” oraz akcję „Wyloguj”. Wylogowanie kończy sesję i prowadzi do Odkrywaj; nie wymaga osobnej strony.
+- Logo WorldGraph prowadzi na stronę główną „Odkrywaj”. Do czasu uruchomienia listy publicznych światów strona pokazuje pusty stan i udostępnia przejście do rejestracji, logowania lub własnej biblioteki.
+- Osoba niezalogowana ma w głównej nawigacji odnośniki „Odkrywaj”, „Zaloguj się” i „Zarejestruj się”. Może czytać publiczny świat także po wejściu bezpośrednio na adres jego zakładki.
+- Zalogowany użytkownik ma w głównej nawigacji trzy zakładki „Odkrywaj”, „Biblioteka” (`/library`) i „Ustawienia konta” (`/account/settings`). Ikona użytkownika otwiera dodatkowe menu z odnośnikami do biblioteki i ustawień oraz akcją „Wyloguj się”. Oba menu są dostępne z klawiatury i na telefonie.
+- Wylogowanie kończy sesję i prowadzi do Odkrywaj. Użytkownik zachowuje dostęp do treści widocznych bez konta.
 - Wszystkie trzy stany prywatności korzystają ze wspólnego widoku projektu pod tym samym adresem. Zakres danych i dostępne działania wynikają z prywatności oraz roli lub Custom w tym świecie.
 - Ustawienia projektu są osobną stroną dostępną zgodnie z `settings.read`; jej działania wymagają odpowiadających im uprawnień. Redaktorzy edytują treść w widokach projektu. Czytelnicy oraz zalogowani Goście publicznego świata mogą komentować bez prawa zmieniania treści świata.
 - Biblioteka i Odkrywaj prowadzą do tego samego projektu. Z projektu można przejść do Odkrywaj, a po zalogowaniu również do biblioteki.
 
 ### Podstawowe przejścia
 
-1. **Pierwsze użycie:** Odkrywaj → rejestracja → logowanie → biblioteka → tworzenie świata → prywatny projekt.
+1. **Pierwsze użycie.** Odkrywaj → rejestracja → potwierdzenie adresu e-mail z wiadomości → logowanie → biblioteka → tworzenie świata → prywatny projekt.
 2. **Powrót do pracy:** logowanie → biblioteka → własny lub udostępniony projekt → przeglądanie albo edycja zgodnie z rolą.
 3. **Prywatność:** projekt → ustawienia projektu → wybór `public`, `restricted` albo `private` przez uprawnioną osobę. Publiczny świat pojawia się w Odkrywaj; ograniczony udostępnia Gościowi tylko wstęp, a prywatny wymaga odpowiednio nadanego dostępu.
 4. **Przeglądanie przez Gościa:** Odkrywaj lub bezpośredni adres publicznego świata → odczyt projektu → opcjonalne logowanie i komentarz. Bezpośredni adres ograniczonego świata otwiera tylko „O świecie”.
 5. **Współpraca:** uprawniony zarządzający nadaje istniejącemu użytkownikowi rolę lub Custom; świat pojawia się w jego bibliotece. Tylko Twórca może nadać `owner`. Zaproszenia e-mail pozostają rozszerzeniem po MVP.
 6. **Historia:** uprawniona osoba otwiera historię z nagłówka, wybiera zestaw zmian i porównuje wersje dostępnych jej danych lub plików. Edycja treści dopisuje nowy zestaw zmian.
+7. **Brak wiadomości lub wygasły link.** Na ekranie logowania lub potwierdzenia adresu użytkownik może poprosić o nowy link weryfikacyjny bez ponownej rejestracji.
+8. **Zapomniane hasło.** Logowanie → „Nie pamiętam hasła” → podanie adresu → link z wiadomości → ustawienie nowego hasła → logowanie. Zmiana hasła w ustawieniach konta nadal wymaga podania obecnego hasła.
 
-Po zwykłym logowaniu użytkownik trafia do biblioteki. Jeśli logowanie zostało wywołane próbą otwarcia strony wymagającej konta, po powodzeniu wraca do tej strony, o ile adres jest bezpieczną ścieżką wewnątrz aplikacji i użytkownik ma wymagane uprawnienia. Cel powrotu należy zachować również przy przejściu przez rejestrację; przy niepoprawnym lub niedostępnym celu powrót prowadzi do biblioteki.
+**Warunek logowania od 3.13.** Wszystkie zwykłe konta, w tym założone przed wprowadzeniem weryfikacji, wymagają potwierdzenia adresu. Dotychczasowe sesje zwykłych kont tracą dostęp. Konta demonstracyjne z zestawu danych testowych zachowują możliwość logowania. [Link i ponowna wysyłka](ARCHITECTURE.md#poczta-i-tokeny-konta) są dostępne bez logowania. Link jest ważny 24 godziny i służy wyłącznie do potwierdzenia adresu.
+
+**Odzyskiwanie dostępu od 3.15.** Konto z niepotwierdzonym adresem wymaga najpierw weryfikacji. Konta demonstracyjne są wyłączone z odzyskiwania hasła. Link resetujący jest ważny przez 30 minut. Samo otwarcie linku lub prośba o kolejny pozostawia hasło i sesje bez zmian. Po udanym resecie użytkownik otrzymuje powiadomienie i musi ponownie zalogować się na każdym urządzeniu. Każda zmiana hasła, także w ustawieniach, unieważnia wcześniejsze linki resetujące. [Limity i obsługa linków](ARCHITECTURE.md#poczta-i-tokeny-konta).
+
+Po zwykłym logowaniu użytkownik trafia do biblioteki. Jeśli logowanie zostało wywołane próbą otwarcia strony wymagającej konta, po powodzeniu wraca do tej strony, o ile adres jest bezpieczną ścieżką wewnątrz aplikacji i użytkownik ma wymagane uprawnienia. Cel powrotu należy zachować również przy przejściu przez rejestrację i potwierdzanie adresu. Brak bezpiecznego, dostępnego celu oznacza powrót do biblioteki.
 
 Próba wejścia na stronę wymagającą konta przez osobę niezalogowaną prowadzi do logowania bez ujawniania chronionej zawartości. Brak uprawnień po zalogowaniu uniemożliwia odczyt i edycję danych. Serwer sprawdza dostęp także przy bezpośrednich żądaniach, niezależnie od widoczności odnośników.
 
@@ -376,7 +386,9 @@ Szkic `myra.txt` stanowi odniesienie do celu produktu. Normatywne reguły WorldG
 
 Użytkownik może przejść cały proces:
 
-**konto → prywatny świat → karty → relacje i wydarzenia → widoki grafów i chronologia → publikacja → odczyt przez gościa.**
+**rejestracja → potwierdzenie adresu e-mail → logowanie → prywatny świat → karty → relacje i wydarzenia → widoki grafów i chronologia → publikacja → odczyt przez gościa.**
+
+Sprawdzenie kont obejmuje także ponowną wysyłkę linku weryfikacyjnego i odzyskanie dostępu po zapomnieniu hasła. Po resecie działa nowe hasło, a stare hasło i wykorzystany link są odrzucane. Scenariusze opisuje [etap 3](TODO.md#3-baza-danych-i-konta).
 
 Weryfikacja obejmuje współpracę i ochronę ról: Twórca nadaje `owner`, Właściciel nadaje rolę Redaktora lub zestaw Custom bez zwiększania własnych praw, a Redaktor edytuje i usuwa także cudzą treść. Właściciel nie może nadać `owner`, zmienić ani usunąć Twórcy lub całego świata. Przekazanie roli Twórcy istniejącemu Właścicielowi zachowuje dokładnie jednego Twórcę i zapisuje poprzedniego jako Właściciela.
 
@@ -400,7 +412,7 @@ Pierwszy zakres analizy obejmie 2–3 jawne, testowalne reguły, doprecyzowane p
 
 ## Dalsze etapy projektu
 
-- **Zaproszenia e-mail, poczta i CRON — etap 11:** rozszerzenie współpracy o zaproszenia z terminem ważności i ich obsługę.
+- **Zaproszenia i CRON w etapie 11.** Zaproszenia do świata korzystają z poczty wdrażanej w etapie 3. CRON usuwa wygasłe zaproszenia.
 - **Finalizacja i wdrożenie — etap 12:** końcowa weryfikacja, dokumentacja, eksport bazy i publikacja aplikacji.
 
 ## Funkcje odłożone poza pierwszą wersję
@@ -454,17 +466,17 @@ W 2.1 wartości wyglądu wydzielono do osobnego `public/assets/css/tokens.css`, 
 
 W 2.2 przygotowano wspólne fragmenty PHP dla przycisku, pola formularza, komunikatu i karty wizualnej oraz osobny `components.css`. Istniejące widoki korzystają ze wspólnych przycisków i kart informacyjnych. Komponenty przyjmują jawne parametry i kodują tekst; nie dodają modelu danych kart świata, zapisu formularzy ani reguł dostępu. Wybrany podział ogranicza powtarzanie struktury HTML i stylów w kolejnych modułach. Kontrakty i sposób weryfikacji opisuje [README — Komponenty interfejsu](README.md#komponenty-interfejsu).
 
-W 2.3 przygotowano 12 podglądów stron w osobnej przestrzeni `/preview`, aby ocenić układy i przejścia przed wdrożeniem kont i danych świata. Szablony podzielono według przyszłych modułów; korzystają ze wspólnego layoutu Sahara Dark, nagłówka i nawigacji zwijanej na małych ekranach. Podgląd świata otwiera O świecie, ma pięć zakładek z osobnymi adresami i przewijanym poziomo paskiem oraz oddzielny odnośnik ustawień. Bez JavaScript główne odnośniki pozostają widoczne. Każdy podgląd oznacza dane przykładowe, a pola i operacje zapisu są wyłączone. Graf i Spójność mają TBI; TBI grafu jest etapem przygotowania interfejsu i nie usuwa grafów z podstawowego MVP.
+W etapie 2.3 przygotowano 12 podglądów do oceny układu i przejść. Po uruchomieniu modułu kont usunięto katalog `/preview` wraz z makietami i przykładowymi danymi. Główna nawigacja prowadzi do działających ekranów. Sposób sprawdzenia opisuje [README — Strony i nawigacja](README.md#strony-i-nawigacja--23).
 
-Podglądy nie zmieniają docelowej [mapy stron](#mapa-stron), reguł prywatności ani uprawnień. Ich nagłówek umożliwia przechodzenie między przykładami, bez rozpoznawania kont i ról; nie udostępnia danych prawdziwego świata. Docelowe adresy modułów nadal zwracają 404. Osobną przestrzeń podglądów wybrano zamiast przedwczesnego publikowania tych adresów. Lista tras, ograniczenia i sposób weryfikacji są w [README — Podglądy stron i nawigacja](README.md#podglądy-stron-i-nawigacja).
+W `templates/worlds/` pozostały puste szablony zakładek „O świecie”, „Graf”, „Karty”, „Wydarzenia” oraz „Spójność”. Nie mają jeszcze publicznych tras. Ich docelowe adresy i dostęp określają [mapa stron](#mapa-stron) i zasady prywatności świata.
 
 W 2.4 zastosowano dwustanowy przełącznik Jasny/Ciemny we wspólnym nagłówku, dostępny bez konta. Przy braku ręcznego wyboru obowiązuje motyw systemowy; wybór użytkownika zapisuje się lokalnie w przeglądarce i ma pierwszeństwo po odświeżeniu oraz między podstronami. Wybrano prosty przełącznik bez osobnej opcji „Systemowy”. Motyw jest ustawiany na `html` przed arkuszami. Bez JS CSS korzysta z preferencji systemowej; odmowa zapisu nie blokuje przełączania w bieżącym dokumencie. Preferencja dotyczy wyglądu strony, nie ustawień świata ani uprawnień. Zachowanie i weryfikację opisuje [README — Motywy Sahara](README.md#motywy-sahara--jasny-i-ciemny).
 
-W 2.5 wdrożono tłumaczenia obecnego interfejsu po stronie PHP: nawigacji, strony głównej, podglądów, etykiet pól, metadanych i komunikatów błędów. Przełącznik PL/EN we wspólnym nagłówku działa również bez JavaScript. Jawny poprawny `?lang=pl` lub `?lang=en` ma pierwszeństwo przed cookie `worldgraph_language`, a domyślny język to polski. Wybór z odnośnika jest zachowywany również w lokalnych adresach, dzięki czemu przejścia działają bez cookies. Słowniki nie tłumaczą nazw ani autorskich treści świata. Przygotowano komunikat wymaganego pola i sposób przekazywania przetłumaczonego błędu do komponentu; walidacja biznesowa powstanie wraz z formularzami modułów. Wybrano renderowanie PHP ze słownikami zamiast podmiany tekstów przez JS, aby język był znany przy tworzeniu całej odpowiedzi, także błędu. Zasady zapamiętywania, polecenia testów i ograniczenia: [README — Tłumaczenia PL/EN](README.md#tłumaczenia-plen).
+W 2.5 wdrożono tłumaczenia obecnego interfejsu po stronie PHP: nawigacji, strony głównej, etykiet pól, metadanych i komunikatów błędów. Przełącznik PL/EN we wspólnym nagłówku działa również bez JavaScript. Jawny poprawny `?lang=pl` lub `?lang=en` ma pierwszeństwo przed cookie `worldgraph_language`, a domyślny język to polski. Wybór z odnośnika jest zachowywany również w lokalnych adresach, dzięki czemu przejścia działają bez cookies. Słowniki nie tłumaczą nazw ani autorskich treści świata. Przygotowano komunikat wymaganego pola i sposób przekazywania przetłumaczonego błędu do komponentu; walidacja biznesowa powstanie wraz z formularzami modułów. Wybrano renderowanie PHP ze słownikami zamiast podmiany tekstów przez JS, aby język był znany przy tworzeniu całej odpowiedzi, także błędu. Zasady zapamiętywania, polecenia testów i ograniczenia: [README — Tłumaczenia PL/EN](README.md#tłumaczenia-plen).
 
 ### Stany interfejsu — 2.6
 
-Wspólne wzorce obejmują pustą listę, ładowanie, powodzenie i błąd. Statyczne, oznaczone przykłady znajdują się na istniejącym `/preview#interface-states`, korzystają z kart i komunikatów oraz mają teksty PL/EN i obie palety Sahara. Wybrano przykłady w obecnym katalogu, aby ocenić treść i wygląd przed wdrożeniem operacji modułów; nie dodano osobnej interaktywnej demonstracji ani symulowanego zapisu.
+Wspólne wzorce obejmują pustą listę, ładowanie, powodzenie i błąd. Odkrywaj i biblioteka korzystają z karty pustej listy. Formularze konta wyświetlają informację o wyniku zapisu. Galeria statycznych przykładów została wycofana razem z podglądami.
 
 | Stan | Zasada użycia w rzeczywistym module |
 |---|---|
@@ -473,9 +485,9 @@ Wspólne wzorce obejmują pustą listę, ładowanie, powodzenie i błąd. Statyc
 | Powodzenie | Potwierdzaj dopiero zakończoną operację. Dla zapisu świata oznacza to zatwierdzenie danych i wymaganej historii; samo rozpoczęcie żądania nie potwierdza zapisu. |
 | Błąd | Podaj bezpieczne, zrozumiałe wyjaśnienie i rzeczywiście dostępną dalszą czynność. Zachowuj roboczą treść przy błędzie możliwym do poprawienia oraz konflikcie 409 zgodnie z ustaleniami 0.8. Ponowienie jest dostępne tylko dla istniejącej operacji, którą można bezpiecznie powtórzyć. |
 
-Komunikat nie powinien samoczynnie przenosić fokusu. W rzeczywistym przepływie dobierz pilność ogłoszenia do sytuacji, a `aria-busy` ustawiaj tylko na aktualizowanym obszarze i usuwaj po zakończeniu. Statyczna galeria nie ogłasza przykładowych alertów i nie pozostaje w stanie zajętości. Wzorce prezentacji nie zmieniają zasad autoryzacji ani izolacji światów; połączenie ich z pobieraniem, zapisem i walidacją należy do odpowiednich modułów. Kontrakt i sposób sprawdzenia opisuje [README — Stany interfejsu](README.md#stany-interfejsu--26).
+Komunikat nie powinien samoczynnie przenosić fokusu. W rzeczywistym przepływie dobierz pilność ogłoszenia do sytuacji, a `aria-busy` ustawiaj tylko na aktualizowanym obszarze i usuwaj po zakończeniu. Wzorce prezentacji nie zmieniają zasad autoryzacji ani izolacji światów; połączenie ich z pobieraniem, zapisem i walidacją należy do odpowiednich modułów. Kontrakt i sposób sprawdzenia opisuje [README — Stany interfejsu](README.md#stany-interfejsu--26).
 
-Etap 2 przygotowuje wspólne elementy i podglądy, a operacje biznesowe stron powstają w swoich modułach: konta w etapie 3, biblioteka i światy w 4, karty w 5, grafy w 7, Odkrywaj w 8 oraz wydarzenia w 9. Przy implementacji należy porównywać oba motywy i widok mobilny ze wskazanymi materiałami oraz powtarzać [kontrole dostępności z 2.7](README.md#kontrola-dostępności--27). Kontrola podglądów nie potwierdza dostępności przyszłych procesów biznesowych; końcową ocenę gotowej aplikacji przewiduje 12.4.
+Etap 2 przygotował wspólne elementy interfejsu. Etap 3 dodał działające formularze konta, menu użytkownika i ochronę biblioteki. Kolejne etapy obejmują światy (4), karty (5), relacje (6), grafy (7), publikację w Odkrywaj (8) i wydarzenia (9). Przy implementacji należy porównywać oba motywy i widok mobilny ze wskazanymi materiałami oraz powtarzać [kontrole dostępności z 2.7](README.md#kontrola-dostępności--27). Końcową ocenę dostępności przewiduje punkt 12.4.
 
 ## Realizacja na WdPAI
 

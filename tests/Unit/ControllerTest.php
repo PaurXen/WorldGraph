@@ -5,7 +5,6 @@ declare(strict_types=1);
 use WorldGraph\Controller\BaseController;
 use WorldGraph\Controller\ErrorController;
 use WorldGraph\Controller\HomeController;
-use WorldGraph\Controller\PreviewController;
 use WorldGraph\Core\Http\Router;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -58,9 +57,6 @@ $renderThemePages = static function () use ($capture): array {
     $previousStatus = http_response_code() ?: 200;
     try {
         $pages = ['home' => $capture(static fn () => (new HomeController())->index([], []))];
-        foreach (PreviewController::PATHS as $page => $path) {
-            $pages[$path] = $capture(static fn () => (new PreviewController())->show($page));
-        }
         foreach ([400, 404, 405, 500] as $status) {
             $pages['error ' . $status] = $capture(static fn () => (new ErrorController())->show($status));
         }
@@ -71,34 +67,30 @@ $renderThemePages = static function () use ($capture): array {
 };
 
 $expectHome = static function (string $html) use ($expectSame): void {
-    foreach (['html', 'head', 'body', 'header', 'nav', 'main', 'footer'] as $element) {
+    foreach (['html', 'head', 'body', 'nav', 'main', 'footer', 'h1'] as $element) {
         $expectSame(1, preg_match_all('~<' . $element . '\\b~i', $html));
         $expectSame(1, preg_match_all('~</' . $element . '\\s*>~i', $html));
     }
     foreach ([
         '<!DOCTYPE html>',
         '<html lang="pl">',
-        '<title>WorldGraph — wszystko jest połączone</title>',
+        '<title>Odkrywaj — WorldGraph</title>',
         '<link rel="stylesheet" href="/assets/css/style.css">',
         '<a class="skip-link" href="#main">',
         '<main id="main">',
-        'id="hero-title"',
-        'Twój świat.<br>Wszystko jest<br><em>połączone.</em>',
-        'id="world-preview"',
-        'id="graph-title">Powiązania Elary w świecie Asteria</title>',
-        'id="idea"',
-        'href="/preview/discover"',
-        'href="/preview/library"',
-        'href="/preview/world"',
-        'href="/preview/account/settings"',
-        'href="/preview"',
+        'id="main-navigation"',
+        'href="/login"',
+        'href="/register"',
         '<a class="brand" href="/"',
         '<a class="back-to-top" href="#top">',
-        'Szablon demonstracyjny. Przedstawione postacie i powiązania są przykładowe.',
     ] as $fragment) {
         if (!str_contains($html, $fragment)) {
             throw new RuntimeException('Home page is missing expected markup: ' . $fragment);
         }
+    }
+    $expectSame(1, preg_match_all('~<header\b[^>]*\bdata-navigation\b~i', $html));
+    foreach (['href="/preview', 'href="/account/settings', 'href="/library', 'id="world-preview"'] as $fragment) {
+        $expectSame(false, str_contains($html, $fragment));
     }
 };
 

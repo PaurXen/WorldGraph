@@ -19,12 +19,21 @@ services:
       dockerfile: docker/php/Dockerfile
     volumes:
       - .:/var/www/html
+      - ./docker/php/zz-worldgraph.conf:/usr/local/etc/php-fpm.d/zz-worldgraph.conf:ro
     environment:
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-worldgraph}
       DB_USER: ${POSTGRES_USER:-worldgraph}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_TIMEOUT: ${SMTP_TIMEOUT:-5}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@worldgraph.test}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-WorldGraph}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -44,5 +53,41 @@ services:
       retries: 10
       start_period: 10s
 
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${MAILPIT_WEB_PORT:-8025}:8025"
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@worldgraph.example.com}
+      PGADMIN_DEFAULT_PASSWORD_FILE: /run/secrets/pgadmin_password
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_CONFIG_MAIL_SERVER: "None"
+    secrets:
+      - pgadmin_password
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/misc/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 4m
+
+secrets:
+  pgadmin_password:
+    file: ./.env.pgadmin-password
+
 volumes:
   postgres_data:
+  pgadmin_data:

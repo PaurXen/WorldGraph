@@ -18,8 +18,8 @@ declare(strict_types=1);
     <link rel="stylesheet" href="/assets/css/components.css">
     <link rel="stylesheet" href="/assets/css/navigation.css">
     <link rel="stylesheet" href="/assets/css/style.css">
-<?php if ($data['isPreview'] ?? false): ?>
-    <link rel="stylesheet" href="/assets/css/preview.css">
+<?php if ($data['isAuth'] ?? false): ?>
+    <link rel="stylesheet" href="/assets/css/auth.css">
 <?php endif; ?>
     <script src="/assets/js/navigation.js" defer></script>
 </head>
@@ -29,14 +29,6 @@ declare(strict_types=1);
 <?php require dirname(__DIR__) . '/partials/header.php'; ?>
 
     <main id="main">
-<?php if ($data['isPreview'] ?? false): ?>
-        <div class="container preview-notice">
-            <?= $components->render('alert', [
-                'title' => $translator->t('common.preview.title'),
-                'message' => $translator->t('common.preview.message'),
-            ]) ?>
-        </div>
-<?php endif; ?>
 <?= $content ?>    </main>
 
 <?php require dirname(__DIR__) . '/partials/footer.php'; ?>

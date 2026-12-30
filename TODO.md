@@ -1,6 +1,6 @@
 # TODO — WorldGraph
 
-Plan implementacji, wersja 2026-11-13.
+Plan implementacji, wersja 2026-12-26.
 
 ## Spis treści
 
@@ -17,7 +17,7 @@ Plan implementacji, wersja 2026-11-13.
 - [8. Prywatność, udostępnianie i Odkrywaj](#8-prywatność-udostępnianie-i-odkrywaj)
 - [9. Wydarzenia i chronologia](#9-wydarzenia-i-chronologia)
 - [10. Kontrola spójności](#10-kontrola-spójności)
-- [11. Zaproszenia, poczta i CRON](#11-zaproszenia-poczta-i-cron)
+- [11. Zaproszenia i CRON](#11-zaproszenia-i-cron)
 - [12. Finalizacja i wdrożenie](#12-finalizacja-i-wdrożenie)
 - [Poza pierwszą wersją](#poza-pierwszą-wersją)
 - [Szablon pojedynczego zadania dla agenta](#szablon-pojedynczego-zadania-dla-agenta)
@@ -38,7 +38,13 @@ Plan implementacji, wersja 2026-11-13.
 
 WorldGraph służy do organizacji wiedzy o fikcyjnych światach: kart, relacji, wydarzeń i chronologii. Jeden projekt świata przechowuje dane, a graf i lista są sposobami ich prezentacji. Ta sama karta nie jest kopiowana dla różnych widoków grafu.
 
-Podstawowy proces MVP: konto → prywatny świat → współpraca i komentarze → karty → relacje i wpływ postaci → graf → ustawienie prywatności → przeglądanie przez gościa → wydarzenia i chronologia. Każda udana zmiana danych i plików świata jest zapisywana w historii wersji. Kontrola spójności i zaproszenia e-mail pozostają dalszymi etapami.
+W MVP użytkownik rejestruje konto, potwierdza adres e-mail i loguje się. Może też odzyskać dostęp po zapomnieniu hasła.
+
+**Praca ze światem w MVP**
+
+Prywatny świat → współpraca i komentarze → karty → relacje i wpływ postaci → graf → ustawienie prywatności → przeglądanie przez gościa → wydarzenia i chronologia.
+
+Każda udana zmiana danych i plików świata jest zapisywana w historii wersji. Kontrola spójności i zaproszenia e-mail pozostają dalszymi etapami.
 
 Nowy projekt jest prywatny. Poziomy prywatności: publiczny — Gość odczytuje aktualną zawartość świata, ograniczony — Gość odczytuje tylko „O świecie”, prywatny — Gość nie ma dostępu. Gość oznacza brak przydzielonej roli, także po zalogowaniu. Publiczne komentowanie wymaga konta, ale nie członkostwa. Role członków: jeden Twórca, zero lub więcej Właścicieli, Redaktor, Czytelnik i Custom; zakres oraz macierz określa PROJECT.md. Historia nie staje się publiczna wraz z bieżącą zawartością.
 
@@ -84,32 +90,43 @@ Materiały koncepcyjne Sahara light/dark, ich ograniczenia i ustalenia do realiz
 
 - [x] 2.1 Uporządkuj tokeny CSS: kolory, typografia, odstępy i zaokrąglenia; minimum 8 zmiennych. Wydzielono 66 używanych tokenów do osobnego `public/assets/css/tokens.css`, ładowanego przed regułami strony; zastosowano Sahara Dark i lokalne fonty w istniejących widokach. Podział i źródła: [README — Tokeny CSS i typografia](README.md#tokeny-css-i-typografia); testy PHP/HTTP, zasoby oraz kontrola widoków przy 320–1440 px: [wyniki z 2026-12-02](README.md#weryfikacja-konfiguracji). Jasny motyw i przełączanie pozostają w 2.4.
 - [x] 2.2 Przygotuj współdzielone przyciski, formularze, komunikaty i karty. Dodano cztery szablony PHP z jawnymi parametrami i `ComponentRenderer`, wspólny `components.css` oraz zastosowanie przycisków i kart w istniejących widokach. Pola i komunikaty sprawdzono w usuwanym roboczym podglądzie, bez nowych tras lub formularzy biznesowych. Kontrakty: [README — Komponenty interfejsu](README.md#komponenty-interfejsu); 33 scenariusze komponentów, regresja PHP/HTTP i kontrola 320–1440 px: [wyniki z 2026-12-05](README.md#weryfikacja-konfiguracji).
-- [x] 2.3 Przygotuj nawigację desktopową i mobilną. Dodano podglądy osobnych stron oraz wspólną nawigację Sahara Dark. Zakres i adresy: [README — Podglądy stron i nawigacja](README.md#podglądy-stron-i-nawigacja); testy PHP/HTTP, kontrola 320–1440 px, klawiatury i dostępu bez JS: [wyniki z 2026-12-05](README.md#weryfikacja-konfiguracji).
-  - [x] 2.3.1 Przygotuj osobne podglądy stron w `/preview/...`: Odkrywaj, bibliotekę, pięć zakładek świata, ustawienia świata i konta, logowanie i rejestrację oraz katalog podglądów. Wspólny layout Sahara, wyraźne oznaczenie danych przykładowych i nieaktywne operacje zapisu; bez publikowania docelowych tras modułów ani wdrażania ich backendu.
-  - [x] 2.3.2 Zastosuj wspólną nawigację do podglądów i obecnej strony: odnośniki desktopowe, rozwijane menu mobilne, klawiatura i dostęp bez JavaScript. Sprawdź również przewijanie aktywnej zakładki świata.
+- [x] 2.3 Przygotuj nawigację desktopową i mobilną. [Bieżące strony i nawigacja](README.md#strony-i-nawigacja--23) oraz [wyniki testów](README.md#weryfikacja-konfiguracji).
+  - [x] 2.3.1 W etapie projektowania przygotowano 12 podglądów z danymi przykładowymi. Po wdrożeniu kont wycofano `/preview`. Dla przyszłych zakładek świata zachowano pięć pustych szablonów bez tras.
+  - [x] 2.3.2 Zastosowano wspólną nawigację, menu mobilne, obsługę klawiaturą i dostęp bez JavaScript. Po zalogowaniu biblioteka i ustawienia konta są dostępne zarówno w nawigacji, jak i w menu użytkownika.
 - [x] 2.4 Dodaj motywy light/dark przez data-theme na html, localStorage i prefers-color-scheme; ustawiaj motyw przed renderowaniem. Dodano dwustanowy przełącznik Jasny/Ciemny we wspólnym nagłówku, paletę Sahara Light, wczesny `theme.js` i zapis `worldgraph.theme`. Bez ręcznej preferencji obowiązuje system; bez JS motyw ustala CSS. Opis: [README — Motywy Sahara](README.md#motywy-sahara--jasny-i-ciemny); testy PHP/HTTP, 112 widoków z JS, 16 bez JS, klawiatura i odmowa zapisu: [wyniki z 2026-12-09](README.md#weryfikacja-konfiguracji).
 - [x] 2.5 Dodaj podstawowy mechanizm tłumaczeń PL/EN, również dla walidacji i błędów. Dodano słowniki PHP po 227 kluczy, wspólny Translator, wybór PL/EN bez konta i JS, cookie oraz zachowanie jawnego języka w linkach. Przetłumaczono obecny interfejs i błędy PHP, zachowując treści świata; komunikat pola sprawdzono bez wdrażania walidacji biznesowej. Opis: [README — Tłumaczenia PL/EN](README.md#tłumaczenia-plen); 260 scenariuszy PHP/HTTP, 224 kombinacje widoków z JS i 32 bez JS: [wyniki z 2026-12-09](README.md#weryfikacja-konfiguracji).
-- [x] 2.6 Ustal stany pustej listy, ładowania, powodzenia i błędu. Zasady i statyczne przykłady PL/EN są zapisane na `/preview#interface-states`; `announce=false` wyłącza ogłaszanie demonstracyjnych komunikatów. Implementację sprawdziło 265 scenariuszy PHP/HTTP 9 grudnia. Kontrolę wizualną uzupełniono 11 grudnia 2026 w Edge: oba języki i motywy, szerokości mobilne i desktopowe, bez JS oraz przy natywnym zoomie 200%. To wzorce prezentacji, bez rzeczywistego pobierania lub zapisu danych. Opis: [README — Stany interfejsu](README.md#stany-interfejsu--26); [wyniki](README.md#weryfikacja-konfiguracji).
+- [x] 2.6 Ustal stany pustej listy, ładowania, powodzenia i błędu. Statyczne przykłady PL/EN służyły weryfikacji przed wdrożeniem kont. Wycofano je wraz z katalogiem podglądów. Implementację sprawdziło 265 scenariuszy PHP/HTTP 9 grudnia. Kontrolę wizualną uzupełniono 11 grudnia 2026 w Edge: oba języki i motywy, szerokości mobilne i desktopowe, bez JS oraz przy natywnym zoomie 200%. To wzorce prezentacji, bez rzeczywistego pobierania lub zapisu danych. Opis: [README — Stany interfejsu](README.md#stany-interfejsu--26); [wyniki](README.md#weryfikacja-konfiguracji).
 - [x] 2.7 Sprawdź klawiaturę, focus-visible, etykiety, kontrast, powiększenie 200% i długie treści. Poprawiono zawijanie długich ciągów, przewijanie zakładki świata z fokusem i nazwy PL/EN. 11 grudnia 2026 sprawdzono obecny interfejs w Edge: 224 kombinacje widoków, 112 przy natywnym zoomie 200%, 56 przejść klawiaturą i 8 kontroli zachowania, 8 prób długich treści oraz 8 galerii bez JS; obliczono 62 pary kontrastu. Przeszło 266 scenariuszy PHP/HTTP. To kontrola obecnych ekranów, bez deklaracji pełnej zgodności WCAG; ocena całej gotowej aplikacji pozostaje w 12.4. [Instrukcja](README.md#kontrola-dostępności--27) i [wyniki z ograniczeniami](README.md#weryfikacja-konfiguracji).
 
 **Warunek ukończenia:** kolejne ekrany mogą korzystać ze wspólnego zestawu elementów, a motyw i język zachowują się spójnie między podstronami.
 
 ## 3. Baza danych i konta
 
-Zależność: etap 2.
+**Etap ukończony.** Zależność od etapu 2 jest spełniona. [Wyniki testów końcowych](README.md#weryfikacja-konfiguracji) obejmują PostgreSQL i lokalny Mailpit.
 
-- [ ] 3.1 Dodaj połączenie PDO konfigurowane przez zmienne środowiskowe.
-- [ ] 3.2 Ustal i udokumentuj uruchamianie migracji oraz danych demonstracyjnych.
-- [ ] 3.3 Dodaj tabelę użytkowników, model i repozytorium; unikalność e-maila wymuś także w bazie.
-- [ ] 3.4 Dodaj rejestrację: walidacja serwerowa, hashowanie hasła, bezpieczne komunikaty.
-- [ ] 3.5 Dodaj logowanie, regenerację identyfikatora sesji i właściwe ustawienia cookie.
-- [ ] 3.6 Dodaj ochronę tras i powrót po logowaniu wyłącznie do bezpiecznego adresu wewnętrznego.
-- [ ] 3.7 Dodaj wylogowanie unieważniające sesję i cookie.
-- [ ] 3.8 Dodaj ustawienia konta: nazwa wyświetlana i zmiana hasła po weryfikacji obecnego hasła.
-- [ ] 3.9 Stosuj CSRF od pierwszej operacji zapisującej, kodowanie wyjścia i parametryzowane SQL.
-- [ ] 3.10 Zweryfikuj poprawne i błędne logowanie, duplikat e-maila oraz brak dostępu po wylogowaniu.
+- [x] 3.1 [Połączenie PDO](README.md#połączenie-postgresql--31) z konfiguracją `DB_*` i otwarciem przy pierwszym użyciu.
+- [x] 3.2 [Procedura migracji i danych demonstracyjnych](README.md#migracje-i-dane-demonstracyjne--32), w tym bezpieczne ponawianie poleceń.
+- [x] 3.3 [Model konta, repozytorium i ERD](README.md#konta-i-schemat-bazy--33) oraz polecenia CLI do migracji i tworzenia kont demo.
+- [x] 3.4 [Rejestracja](README.md#rejestracja--34) z walidacją po stronie serwera, Argon2id i ochroną przed nadpisaniem konta.
+- [x] 3.5 [Logowanie i sesja](README.md#logowanie-i-sesja--3537) z regeneracją identyfikatora oraz menu konta. Liczba prób logowania pozostaje nieograniczona.
+- [x] 3.6 [Ochrona biblioteki i ustawień](src/Security/AuthGuard.php) z powrotem po zalogowaniu. Odkrywaj pozostaje publiczne.
+- [x] 3.7 [Wylogowanie](tests/Integration/LoginHttpTest.php) przez POST z CSRF. Kończy tylko bieżącą sesję.
+- [x] 3.8 [Ustawienia konta](README.md#ustawienia-konta--38) z osobną zmianą nazwy i hasła. Zmiana hasła wymaga obecnego hasła i kończy pozostałe sesje.
+- [x] 3.9 [Ochrona formularzy konta](README.md#ochrona-formularzy-konta--39) przez CSRF, kodowanie HTML i parametryzowane zapytania.
+- [x] 3.10 [Testy rejestracji, logowania i wylogowania](README.md#testy-logowania-i-wylogowania--310), w tym duplikat adresu oraz próba zapisu po wylogowaniu.
+- [x] 3.11 [Lokalna poczta SMTP i Mailpit](README.md#lokalna-poczta-smtp-i-mailpit--311).
+- [x] 3.12 [Wspólny serwis pocztowy](README.md#wspólny-serwis-pocztowy--312) z PHPMailerem i obsługą awarii SMTP.
+- [x] 3.13 [Potwierdzenie adresu](README.md#potwierdzenie-adresu-i-ponowna-wysyłka--313314) wymagane przed logowaniem na zwykłe konto. Link jest ważny 24 godziny. Konta demo są zwolnione z weryfikacji.
+- [x] 3.14 [Ponowna wysyłka](ARCHITECTURE.md#poczta-i-tokeny-konta) z neutralną odpowiedzią i limitem jednego linku na minutę oraz pięciu na godzinę na konto.
+- [x] 3.15 [Reset hasła](README.md#reset-zapomnianego-hasła--315) przez jednorazowy link ważny 30 minut z odrębnym limitem wysyłki. Reset kończy wszystkie wcześniejsze sesje.
+- [x] 3.16 [Testy końcowe kont](README.md#testy-końcowe-kont--316) obejmujące reguły tokenów, limity, awarie, odpowiedzi, logi i ponowienie testów z 3.10.
 
-**Warunek ukończenia:** pełny przepływ rejestracja → logowanie → chroniony widok → wylogowanie działa na danych PostgreSQL.
+**Sprawdzone scenariusze**
+
+1. Rejestracja → ponowna wysyłka → potwierdzenie adresu z wiadomości → logowanie → chroniony widok → wylogowanie → odmowa dostępu.
+2. Zgłoszenie zapomnianego hasła → link z wiadomości → ustawienie nowego hasła → logowanie nowym hasłem. Stare hasło i ponownie użyty link są odrzucane.
+
+[Mapa stron](PROJECT.md#mapa-stron) rozróżnia ekrany kont od planowanych widoków światów. Dostęp do światów według członkostwa i prywatności obejmują punkty 4.4 i 8.4.
 
 ## 4. Biblioteka i światy
 
@@ -232,19 +249,19 @@ Zależność: etap 9.
 
 **Warunek ukończenia:** użytkownik rozumie ostrzeżenie i może poprawić dane lub uzasadnić wyjątek. Walidator nie naprawia historii samodzielnie; brak daty nie jest błędem.
 
-## 11. Zaproszenia, poczta i CRON
+## 11. Zaproszenia i CRON
 
-Zależność: etap 10; rozszerza członkostwo z etapu 4.
+Etap 11 następuje po etapie 10. Rozszerza członkostwo z etapu 4 i korzysta z poczty przygotowanej w 3.11–3.12.
 
 - [ ] 11.1 Dodaj zaproszenie e-mail z rolą, bezpiecznym tokenem i terminem ważności. Nadanie Właściciela przez zaproszenie może autoryzować tylko Twórca; zaproszenie nie zastępuje osobnej operacji przekazania roli Twórcy.
 - [ ] 11.2 Dodaj przyjęcie zaproszenia po zalogowaniu na właściwe konto; token jest jednorazowy. Ponownie sprawdź aktualne uprawnienia wystawcy i odbiorcy oraz zapisz zmianę członkostwa w historii.
-- [ ] 11.3 Dodaj konfigurację SMTP przez środowisko i Mailpit do lokalnego demo.
-- [ ] 11.4 Wydziel wysyłkę od kontrolera i obsłuż awarię bez utraty danych ani ujawniania szczegółów SMTP.
+- [ ] 11.3 Przygotuj wiadomość z linkiem do przyjęcia zaproszenia i terminem ważności. Wyślij ją przez wspólny serwis z 3.12.
+- [ ] 11.4 W razie błędu wysyłki zachowaj zaproszenie bez nadawania dostępu. Wyświetl bezpieczny komunikat bez szczegółów SMTP.
 - [ ] 11.5 Dodaj idempotentny CRON czyszczący wygasłe zaproszenia.
 - [ ] 11.6 Udokumentuj harmonogram, polecenie, logowanie wyniku i test ręczny.
 - [ ] 11.7 Sprawdź poprawne, wygasłe, wykorzystane i skierowane do innego konta zaproszenie oraz awarię poczty.
 
-**Warunek ukończenia:** zaproszenie prowadzi do nadania właściwego dostępu, a poczta i CRON mają działający scenariusz demonstracyjny.
+**Warunkiem ukończenia** jest nadanie właściwego dostępu po przyjęciu zaproszenia z wiadomości oraz sprawdzenie, że CRON usuwa wygasłe zaproszenia zgodnie z harmonogramem.
 
 ## 12. Finalizacja i wdrożenie
 

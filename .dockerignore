@@ -4,6 +4,9 @@
 !.env.example
 .idea
 .vscode
+.postman
+postman
+.user_pass
 vendor
 node_modules
 storage/cache/*
